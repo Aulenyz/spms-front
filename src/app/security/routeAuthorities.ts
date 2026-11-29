@@ -10,6 +10,7 @@ const routeAuthorityRules: RouteAuthorityRule[] = [
 
     {pattern: /^\/students(\/list)?$/, authority: AuthorityKey.STUDENTS_VIEW},
     {pattern: /^\/students\/\d+$/, authority: AuthorityKey.STUDENTS_VIEW},
+    {pattern: /^\/students\/bulk-upload$/, authority: AuthorityKey.STUDENT_CREATE},
 
     {pattern: /^\/courses\/templates\/\d+$/, authority: AuthorityKey.COURSE_TEMPLATE_DETAILS_VIEW},
     {pattern: /^\/courses\/templates$/, authority: AuthorityKey.COURSE_TEMPLATES_VIEW},
@@ -20,7 +21,7 @@ const routeAuthorityRules: RouteAuthorityRule[] = [
 
     {pattern: /^\/subjects(\/list)?$/, authority: AuthorityKey.SUBJECTS_VIEW},
 
-    {pattern: /^\/specializations\/\d+$/, authority: AuthorityKey.SPECIALIZATION_DETAILS_VIEW},
+    {pattern: /^\/specializations\/create$/, authority: AuthorityKey.SPECIALIZATION_CREATE},
     {pattern: /^\/specializations(\/list)?$/, authority: AuthorityKey.SPECIALIZATIONS_VIEW},
 
     {pattern: /^\/guardians(\/list)?$/, authority: AuthorityKey.GUARDIANS_VIEW},

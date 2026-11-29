@@ -3,7 +3,7 @@
 import {BaseService} from "../BaseService.ts";
 import {Student, StudentFormValues, StudentStatus} from "../../domain/student/Student.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
-import {BulkValidationResponse} from "../../domain/student/BulkValidation.ts";
+import {BulkImportResponse, BulkValidationResponse} from "../../domain/student/BulkValidation.ts";
 import {GuardianFormValues, Relationship, StudentGuardian} from "../../domain/student/Guardian.ts";
 
 export type LinkGuardianValues = {guardianId?: number; guardian?: GuardianFormValues; relationship: Relationship};
@@ -58,6 +58,14 @@ export class StudentService extends BaseService<Student> {
     }
 
     validateBulk(file: File): Promise<BulkValidationResponse> {
-        return this.form<BulkValidationResponse>('/bulk/validate', { file });
+        return this.multipart<BulkValidationResponse>('/bulk/validate', {file});
+    }
+
+    /**
+     * Registra los estudiantes del archivo. Es todo o nada: si alguna fila tiene errores no se registra
+     * ninguna y la API responde 400 con las filas rechazadas.
+     */
+    loadBulk(file: File): Promise<BulkImportResponse> {
+        return this.multipart<BulkImportResponse>('/bulk/load', {file});
     }
 }

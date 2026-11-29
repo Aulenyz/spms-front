@@ -6,7 +6,8 @@ export const ProductCategoryCard = ({
     onEdit,
 }: {
     category: ProductCategory;
-    onEdit: (category: ProductCategory) => void;
+    /** Sin ella no se muestra el botón de editar (el usuario no puede editar el catálogo). */
+    onEdit?: (category: ProductCategory) => void;
 }) => {
     return (
         <article
@@ -60,7 +61,7 @@ export const ProductCategoryCard = ({
                         </div>
                     </div>
 
-                    <Tooltip
+                    {onEdit && <Tooltip
                         placement="top"
                         className="mr-5 shrink-0"
                         message={category.isSystem
@@ -71,12 +72,13 @@ export const ProductCategoryCard = ({
                             type="button"
                             className="icon-button h-9 w-9"
                             disabled={category.isSystem}
+                            aria-label={category.isSystem ? `${category.name}: categoría del sistema, no se puede editar` : `Editar ${category.name}`}
                             onClick={() => onEdit(category)}
                             style={category.isSystem ? {opacity: 0.28, cursor: "not-allowed", filter: "grayscale(1)"} : undefined}
                         >
                             <i className="fa fa-pen text-xs"/>
                         </button>
-                    </Tooltip>
+                    </Tooltip>}
                 </div>
 
                 <p className="break-words text-sm leading-6" style={{color: "var(--text-secondary)"}}>

@@ -13,12 +13,14 @@ const errorMessage = (error: unknown, fallback: string): string => {
 
 export const CHANNEL_ICON: Record<string, string> = {
     WEB: "fa-desktop",
-    TEACHER_APP: "fa-mobile-screen-button",
 };
 
+/** La app móvil la usa cualquier usuario activo de la organización: no se concede usuario por usuario. */
+const MOBILE_APP_CHANNEL = "TEACHER_APP";
+
 /**
- * Apps del usuario en la organización activa y cómo habilitarlas o quitarlas. Lo comparten la sección y el menú de
- * opciones del detalle, así ambos muestran lo mismo.
+ * Apps del usuario en la organización activa que se habilitan o quitan usuario por usuario. Lo comparten la sección y
+ * el menú de opciones del detalle, así ambos muestran lo mismo.
  */
 export const useUserChannels = (userId?: number | string) => {
     const [channels, setChannels] = useState<UserChannel[]>([]);
@@ -29,7 +31,7 @@ export const useUserChannels = (userId?: number | string) => {
         if (!userId) return;
         setLoading(true);
         userService.channels(userId)
-            .then((response) => setChannels(response ?? []))
+            .then((response) => setChannels((response ?? []).filter((channel) => channel.key !== MOBILE_APP_CHANNEL)))
             .catch((error) => toast.error(errorMessage(error, "No se pudieron cargar las aplicaciones del usuario.")))
             .finally(() => setLoading(false));
     }, [userId]);

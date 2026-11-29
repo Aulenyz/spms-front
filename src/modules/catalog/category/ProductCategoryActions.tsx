@@ -3,7 +3,8 @@ export const ProductCategoryActions = ({
     onCreate,
 }: {
     counts: Record<string, number>;
-    onCreate: () => void;
+    /** Sin ella no se muestra el botón (el usuario no puede editar el catálogo). */
+    onCreate?: () => void;
 }) => {
     return (
         <div
@@ -31,10 +32,12 @@ export const ProductCategoryActions = ({
                 </span>
             </div>
 
-            <button type="button" className="btn btn-sm btn-primary" onClick={onCreate}>
-                <i className="fa fa-plus me-1"/>
-                Nueva categoría
-            </button>
+            {onCreate && (
+                <button type="button" className="btn btn-sm btn-primary" onClick={onCreate}>
+                    <i className="fa fa-plus me-1"/>
+                    Nueva categoría
+                </button>
+            )}
         </div>
     );
 };

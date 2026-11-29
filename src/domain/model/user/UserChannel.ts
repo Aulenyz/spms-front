@@ -1,4 +1,4 @@
-/** App (canal) que un administrador habilita usuario por usuario, p. ej. la app de profesores. */
+/** App (canal) que un administrador habilita usuario por usuario, p. ej. el panel web. */
 export type UserChannel = {
     key: string;
     name: string;
