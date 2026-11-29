@@ -1,0 +1,113 @@
+/* Tokens de diseño (docs/design/front-design-system.md, sección 3). Fuente única de variables CSS. */
+:root {
+  /* Superficies y texto */
+  --app-bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-muted: #f9fafc;
+  --surface-soft: #eef0f6;
+  --surface-overlay: #ffffff;               /* modales, popovers, menús */
+  --text-primary: #1b2038;                  /* 16,0:1 */
+  --text-secondary: #555c78;                /* 6,6:1 */
+  --text-tertiary: #646a88;                 /* 5,3:1 (antes #8a90a8, 3,16:1) */
+  --text-on-accent: #ffffff;
+  --border-soft: rgba(31, 37, 68, 0.09);
+  --border-strong: rgba(31, 37, 68, 0.17);
+  --focus-ring: #2563eb;                    /* 5,2:1 sobre blanco; no depende del acento del módulo */
+
+  /* Estado (siempre texto + icono, nunca solo color) */
+  --success: #047857;  --success-soft: #d1fae5;
+  --warning: #b45309;  --warning-soft: #fef3c7;
+  --partial: #a16207;  --partial-soft: #fef9c3;
+  --danger:  #be123c;  --danger-soft:  #ffe4e6;
+  --info:    #0369a1;  --info-soft:    #e0f2fe;
+
+  /* Acento del módulo (se redefine con [data-tone]) */
+  --tone-bright: #818cf8;
+  --accent: #4f46e5;                        /* 6,3:1 con texto blanco */
+  --accent-deep: #3730a3;
+  --accent-soft: #e0e7ff;
+
+  /* Radios: 5 pasos (sustituyen los 10 valores arbitrarios) */
+  --radius-sm: 8px;      /* chips, inputs pequeños */
+  --radius-md: 12px;     /* botones, inputs, menús */
+  --radius-lg: 16px;     /* tarjetas internas, tablas */
+  --radius-xl: 22px;     /* tarjetas de página, modales, cabeceras */
+  --radius-full: 9999px;
+
+  /* Sombras */
+  --shadow-card: 0 1px 2px rgba(27, 32, 56, 0.05), 0 8px 24px rgba(27, 32, 56, 0.05);
+  --shadow-soft: 0 8px 22px rgba(31, 37, 68, 0.06);
+  --shadow-pop: 0 10px 30px rgba(27, 32, 56, 0.14);     /* menús, popovers */
+  --shadow-modal: 0 24px 60px rgba(27, 32, 56, 0.22);   /* modales y drawers */
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+
+  /* Nombres previos que el código ya usa */
+  --radius-card: 26px;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Puente temporal con el kit (se elimina en la fase 3) */
+  --tw-primary: var(--accent);
+  --tw-primary-active: var(--accent-deep);
+  --tw-primary-light: var(--accent-soft);
+}
+
+[data-tone="sky"]     { --tone-bright: #38bdf8; --accent: #0369a1; --accent-deep: #075985; --accent-soft: #e0f2fe; }
+[data-tone="violet"]  { --tone-bright: #a78bfa; --accent: #7c3aed; --accent-deep: #5b21b6; --accent-soft: #ede9fe; }
+[data-tone="emerald"] { --tone-bright: #34d399; --accent: #047857; --accent-deep: #065f46; --accent-soft: #d1fae5; }
+[data-tone="pink"]    { --tone-bright: #f472b6; --accent: #be185d; --accent-deep: #9d174d; --accent-soft: #fce7f3; }
+[data-tone="amber"]   { --tone-bright: #fbbf24; --accent: #b45309; --accent-deep: #92400e; --accent-soft: #fef3c7; }
+[data-tone="teal"]    { --tone-bright: #2dd4bf; --accent: #0f766e; --accent-deep: #115e59; --accent-soft: #ccfbf1; }
+[data-tone="indigo"]  { --tone-bright: #818cf8; --accent: #4f46e5; --accent-deep: #3730a3; --accent-soft: #e0e7ff; }
+[data-tone] { --tw-primary: var(--accent); --tw-primary-active: var(--accent-deep); --tw-primary-light: var(--accent-soft); }
+
+.dark {
+  --app-bg: #12142a;
+  --surface: #1b1e3a;
+  --surface-muted: #20244a;
+  --surface-soft: #272b55;
+  --surface-overlay: #20244a;
+  --text-primary: #f1f2ff;
+  --text-secondary: #b4b8d8;
+  --text-tertiary: #9499c0;
+  --border-soft: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --focus-ring: #93c5fd;
+  --success: #34d399; --success-soft: rgba(52, 211, 153, 0.16);
+  --warning: #fbbf24; --warning-soft: rgba(251, 191, 36, 0.16);
+  --partial: #fde047; --partial-soft: rgba(253, 224, 71, 0.16);
+  --danger:  #fb7185; --danger-soft:  rgba(251, 113, 133, 0.16);
+  --info:    #7dd3fc; --info-soft:    rgba(125, 211, 252, 0.16);
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 28px 70px rgba(0, 0, 0, 0.6);
+}
+
+.dark [data-tone], .dark[data-tone] {
+  --accent: var(--tone-bright);
+  --accent-soft: color-mix(in srgb, var(--tone-bright) 18%, transparent);
+  --text-on-accent: #0b0d1c;
+}
+
+/* Movimiento reducido: se anulan duraciones y animaciones decorativas */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Foco visible unificado (WCAG 2.4.7, 2.4.11) */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

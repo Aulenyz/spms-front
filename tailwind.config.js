@@ -1,5 +1,11 @@
 const defaultTheme = require('tailwindcss/defaultTheme');
 
+// Color desde una variable CSS con soporte de opacidad (bg-accent/10).
+const alpha = (variable) => ({opacityValue} = {}) =>
+    opacityValue === undefined
+        ? `var(${variable})`
+        : `color-mix(in srgb, var(${variable}) calc(${opacityValue} * 100%), transparent)`;
+
 export default {
     content: [
         "./index.html",
@@ -203,6 +209,35 @@ export default {
                 sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
             },
             colors: {
+                // Tokens semánticos (src/styles/tokens.css)
+                app: alpha('--app-bg'),
+                surface: {
+                    DEFAULT: alpha('--surface'),
+                    muted: alpha('--surface-muted'),
+                    soft: alpha('--surface-soft'),
+                    overlay: alpha('--surface-overlay'),
+                },
+                fg: {
+                    DEFAULT: alpha('--text-primary'),
+                    secondary: alpha('--text-secondary'),
+                    muted: alpha('--text-tertiary'),
+                    onaccent: alpha('--text-on-accent'),
+                },
+                line: {DEFAULT: alpha('--border-soft'), strong: alpha('--border-strong')},
+                accent: {
+                    DEFAULT: alpha('--accent'),
+                    deep: alpha('--accent-deep'),
+                    soft: alpha('--accent-soft'),
+                    bright: alpha('--tone-bright'),
+                },
+                status: {
+                    success: {DEFAULT: alpha('--success'), soft: alpha('--success-soft')},
+                    warning: {DEFAULT: alpha('--warning'), soft: alpha('--warning-soft')},
+                    partial: {DEFAULT: alpha('--partial'), soft: alpha('--partial-soft')},
+                    danger: {DEFAULT: alpha('--danger'), soft: alpha('--danger-soft')},
+                    info: {DEFAULT: alpha('--info'), soft: alpha('--info-soft')},
+                },
+                focus: alpha('--focus-ring'),
                 gray: {
                     100: 'var(--tw-gray-100)',
                     200: 'var(--tw-gray-200)',
@@ -288,7 +323,35 @@ export default {
                     clarity: 'rgba(24, 25, 31, 0.50)',
                 }
             },
+            // Escala del sistema de diseño con prefijo `ds-` para no alterar radios ni sombras del kit
+            // (rounded-md/lg/xl y shadow-card); el prefijo se retira cuando el kit se elimine (fase 3).
+            borderRadius: {
+                'ds-sm': 'var(--radius-sm)',
+                'ds-md': 'var(--radius-md)',
+                'ds-lg': 'var(--radius-lg)',
+                'ds-xl': 'var(--radius-xl)',
+            },
+            transitionDuration: {fast: 'var(--dur-fast)', base: 'var(--dur-base)', slow: 'var(--dur-slow)'},
+            transitionTimingFunction: {out: 'var(--ease-out)', standard: 'var(--ease-standard)'},
+            keyframes: {
+                'fade-in': {from: {opacity: '0'}, to: {opacity: '1'}},
+                'fade-out': {from: {opacity: '1'}, to: {opacity: '0'}},
+                'pop-in': {from: {opacity: '0', transform: 'translateY(4px) scale(0.98)'}, to: {opacity: '1', transform: 'none'}},
+                'slide-in-right': {from: {transform: 'translateX(100%)'}, to: {transform: 'none'}},
+                'slide-in-left': {from: {transform: 'translateX(-100%)'}, to: {transform: 'none'}},
+                shimmer: {'100%': {transform: 'translateX(100%)'}},
+            },
+            animation: {
+                'fade-in': 'fade-in var(--dur-base) var(--ease-out)',
+                'pop-in': 'pop-in var(--dur-base) var(--ease-out)',
+                'slide-in-right': 'slide-in-right var(--dur-slow) var(--ease-out)',
+                'slide-in-left': 'slide-in-left var(--dur-slow) var(--ease-out)',
+            },
             boxShadow: {
+                'ds-card': 'var(--shadow-card)',
+                soft: 'var(--shadow-soft)',
+                pop: 'var(--shadow-pop)',
+                modal: 'var(--shadow-modal)',
                 card: 'var(--tw-card-box-shadow)',
                 default: 'var(--tw-default-box-shadow)',
                 light: 'var(--tw-light-box-shadow)',
@@ -348,6 +411,8 @@ export default {
                 '5.5': '1.375rem', 	// 22px
             },
             zIndex: {
+                base: '0', sticky: '10', header: '20', sidebar: '30',
+                dropdown: '40', overlay: '50', modal: '60', toast: '70', tooltip: '80',
                 1: '1',
                 5: '5',
                 15: '15',
