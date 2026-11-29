@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Optional } from "../../domain/types/steoreotype";
+import {fieldAria, useFieldIds} from "../forms/fieldIds.ts";
 import {ForwardedRef, forwardRef, ForwardRefExoticComponent, PropsWithoutRef, ReactNode} from "react";
 
 export interface SelectInputParams
@@ -11,15 +12,16 @@ export interface SelectInputParams
 }
 
 const SelectInputRender = ({ error, label, children, ...props }: SelectInputParams, ref: ForwardedRef<HTMLSelectElement>) => {
+    const ids = useFieldIds(props.id);
     const labelClassName = clsx("form-label text-md mb-1", {
-        "text-red-500": Boolean(error),
+        "text-status-danger": Boolean(error),
     });
 
     return (
         <div className={clsx("relative", props.className)}>
             {label && (
                 <div className="relative w-fit">
-                    <label className={labelClassName}>
+                    <label htmlFor={ids.id} className={labelClassName}>
                         {label}
                         {props.required && (
                             <small className="text-4xs absolute -right-2">
@@ -33,13 +35,15 @@ const SelectInputRender = ({ error, label, children, ...props }: SelectInputPara
             <select
                 ref={ref}
                 {...props}
-                className={clsx("select", {"border-red-500": Boolean(error)})}
+                id={ids.id}
+                {...fieldAria(ids, {error: Boolean(error)})}
+                className={clsx("select", {"border-status-danger": Boolean(error)})}
             >
                 {children}
             </select>
             {error && (
-                <p className="text-red-500 text-xs absolute right-0">
-                    <i className="fa fa-warning mr-1" />
+                <p id={ids.errorId} className="mt-1 text-xs font-medium text-status-danger">
+                    <i className="fa fa-warning mr-1" aria-hidden="true"/>
                     {error}
                 </p>
             )}

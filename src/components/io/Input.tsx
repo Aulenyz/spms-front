@@ -1,6 +1,7 @@
 import {ForwardedRef, forwardRef, ForwardRefExoticComponent, JSX, PropsWithoutRef} from 'react';
 import clsx from "clsx";
 import {Optional} from "../../domain/types/steoreotype.ts";
+import {fieldAria, useFieldIds} from "../forms/fieldIds.ts";
 
 export interface InputParams extends PropsWithoutRef<JSX.IntrinsicElements["input"]> {
     isPassword?: boolean;
@@ -14,15 +15,16 @@ export interface SimpleInputParams extends PropsWithoutRef<JSX.IntrinsicElements
 }
 
 const InputRender = ({error, label, isPassword, ...props}: InputParams, ref: ForwardedRef<HTMLInputElement>) => {
+    const ids = useFieldIds(props.id);
     const labelClassName: string = clsx('form-label text-md mb-1', {
-        'text-red-500': Boolean(error),
+        'text-status-danger': Boolean(error),
     });
 
     return (
         <div className={clsx('relative', props.className)}>
             {label && (
                 <div className="relative w-fit">
-                    <label htmlFor="email" className={labelClassName}>
+                    <label htmlFor={ids.id} className={labelClassName}>
                         {label}
                         {props.required && <small className="text-4xs absolute -right-2">
                             <i className="fa fa-asterisk"/>
@@ -31,14 +33,16 @@ const InputRender = ({error, label, isPassword, ...props}: InputParams, ref: For
                 </div>
             )}
             <input ref={ref} autoComplete={isPassword ? 'new-password' : 'off'} {...props}
-                   required={false} className={clsx('input bg-transparent', {
-                'border-red-500': Boolean(error)
+                   id={ids.id} required={false} aria-required={props.required || undefined}
+                   {...fieldAria(ids, {error: Boolean(error)})}
+                   className={clsx('input bg-transparent', {
+                'border-status-danger': Boolean(error)
             })}/>
 
             {error &&
                 (
-                    <p className="text-red-500 text-xs absolute right-0">
-                        <i className="fa fa-warning mr-1"/>
+                    <p id={ids.errorId} className="mt-1 text-xs font-medium text-status-danger">
+                        <i className="fa fa-warning mr-1" aria-hidden="true"/>
                         {error}
                     </p>
                 )

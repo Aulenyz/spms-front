@@ -1616,3 +1616,10 @@
     font-size: 13px;
     font-weight: 600;
 }
+
+/* Dentro de un diálogo modal (Radix desactiva los eventos de puntero fuera del contenido),
+   las listas con portal y los toasts siguen siendo clicables. */
+.search-select-dropdown,
+.Toastify__toast {
+    pointer-events: auto;
+}

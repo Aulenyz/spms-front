@@ -1,5 +1,5 @@
 import ReactDOM from "react-dom";
-import {ChangeEvent, forwardRef, KeyboardEvent, RefObject, useEffect, useRef, useState} from "react";
+import {ChangeEvent, forwardRef, KeyboardEvent, useId, RefObject, useEffect, useRef, useState} from "react";
 import clsx from "clsx";
 import {SelectOption} from "../output/Select.tsx";
 import {nonNil, Optional, PlainValue, State} from "../../../domain/types/steoreotype.ts";
@@ -23,6 +23,8 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
         const {options, onSelect, onSearch, value, hasError, className, text, portal = false, searchDelay = 300} = props;
         const [isFirst, setIsFirst]: State<boolean> = useState(true);
         const [isOpen, setIsOpen]: State<boolean> = useState(false);
+        const listId = useId();
+        const optionId = (index: number) => `${listId}-option-${index}`;
         const [searchTerm, setSearchTerm]: State<string> = useState('');
         const dropdownRef: RefObject<HTMLDivElement> = useRef(null);
         const listRef: RefObject<HTMLUListElement> = useRef(null);
@@ -106,6 +108,12 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                 return;
             }
 
+            if (event.key === "Escape") {
+                event.preventDefault();
+                setIsOpen(false);
+                return;
+            }
+
             if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setHighlightedIndex(prev => Math.min(prev + 1, options.length - 1));
@@ -140,11 +148,20 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                             "border-red-500": hasError,
                         })}
                         placeholder={text}
+                        role="combobox"
+                        aria-label={text}
+                        aria-expanded={isOpen}
+                        aria-haspopup="listbox"
+                        aria-controls={isOpen ? listId : undefined}
+                        aria-activedescendant={isOpen && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined}
+                        aria-invalid={hasError || undefined}
                     />
                 </div>
 
                 {isOpen && (portal ? ReactDOM.createPortal(
                     <ul
+                        id={listId}
+                        role="listbox"
                         ref={listRef}
                         className="search-select-dropdown z-[9999]"
                         style={{
@@ -159,6 +176,9 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                             options.map((option, index) => (
                                 <li
                                     key={String(option.value ?? option.description ?? index)}
+                                    id={optionId(index)}
+                                    role="option"
+                                    aria-selected={index === highlightedIndex}
                                     onClick={() => handleOptionClick(option)}
                                     className={clsx("search-select-option cursor-pointer", {
                                         "search-select-option-active": index === highlightedIndex,
@@ -168,18 +188,21 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                                 </li>
                             ))
                         ) : (
-                            <li className="search-select-option">
+                            <li role="option" aria-disabled="true" aria-selected="false" className="search-select-option">
                                 No hay opciones disponibles
                             </li>
                         )}
                     </ul>,
                     document.body
                 ) : (
-                    <ul ref={listRef} className="search-select-dropdown" style={{maxHeight: "min(50vh, 320px)"}}>
+                    <ul id={listId} role="listbox" ref={listRef} className="search-select-dropdown" style={{maxHeight: "min(50vh, 320px)"}}>
                         {options.length > 0 ? (
                             options.map((option, index) => (
                                 <li
                                     key={String(option.value ?? option.description ?? index)}
+                                    id={optionId(index)}
+                                    role="option"
+                                    aria-selected={index === highlightedIndex}
                                     onClick={() => handleOptionClick(option)}
                                     className={clsx("search-select-option cursor-pointer", {
                                         "search-select-option-active": index === highlightedIndex,
@@ -189,7 +212,7 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                                 </li>
                             ))
                         ) : (
-                            <li className="search-select-option">No hay opciones disponibles</li>
+                            <li role="option" aria-disabled="true" aria-selected="false" className="search-select-option">No hay opciones disponibles</li>
                         )}
                     </ul>
                 ))}
