@@ -140,6 +140,18 @@ export const navigationSections: NavigationSection[] = [
                 to: "/specializations/list",
                 authority: AuthorityKey.SPECIALIZATIONS_VIEW,
             },
+            {
+                label: "Perfil del colegio",
+                icon: "fa-school",
+                to: "/school-profile",
+                authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW,
+            },
+            {
+                label: "Esquemas de evaluación",
+                icon: "fa-scale-unbalanced",
+                to: "/evaluation-schemes",
+                authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW,
+            },
         ],
     },
     {
@@ -152,6 +164,12 @@ export const navigationSections: NavigationSection[] = [
                 icon: "fa-building",
                 to: "/organizations",
                 authority: AuthorityKey.ORGANIZATIONS_VIEW
+            },
+            {
+                label: "Asistente de IA",
+                icon: "fa-wand-magic-sparkles",
+                to: "/settings/assistant",
+                authority: AuthorityKey.AI_SETTINGS_EDIT,
             },
         ],
     },
@@ -187,6 +205,9 @@ const defaultAuthorizedRoutes: Array<{ to: string; authority: AuthorityKey }> = 
     {to: "/guardians/list", authority: AuthorityKey.GUARDIANS_VIEW},
     {to: "/subjects/list", authority: AuthorityKey.SUBJECTS_VIEW},
     {to: "/courses/templates", authority: AuthorityKey.COURSE_TEMPLATES_VIEW},
+    {to: "/school-profile", authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW},
+    {to: "/evaluation-schemes", authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW},
+    {to: "/settings/assistant", authority: AuthorityKey.AI_SETTINGS_EDIT},
     {to: "/help", authority: AuthorityKey.HELP_VIEW},
     {to: "/organizations", authority: AuthorityKey.ORGANIZATIONS_VIEW},
 ];

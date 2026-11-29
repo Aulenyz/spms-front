@@ -37,6 +37,10 @@ const routeAuthorityRules: RouteAuthorityRule[] = [
     {pattern: /^\/users$/, authority: AuthorityKey.USERS_VIEW},
     {pattern: /^\/organizations$/, authority: AuthorityKey.ORGANIZATIONS_VIEW},
 
+    {pattern: /^\/school-profile$/, authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW},
+    {pattern: /^\/evaluation-schemes$/, authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW},
+    {pattern: /^\/settings\/assistant$/, authority: AuthorityKey.AI_SETTINGS_EDIT},
+
     {pattern: /^\/help$/, authority: AuthorityKey.HELP_VIEW},
 ];
 

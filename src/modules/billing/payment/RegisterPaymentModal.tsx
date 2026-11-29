@@ -8,6 +8,8 @@ import {toast} from "react-toastify";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {InvoiceService, ReceiptService, UpcomingCharge} from "../../../services/billing/BillingService.ts";
 import {AssistantService} from "../../../services/assistant/AssistantService.ts";
+import {useAiAssistant} from "../../assistant/useAiAssistant.ts";
+import {AiNoticeMessage} from "../../assistant/AiNoticeMessage.tsx";
 import {ProductService} from "../../../services/product/ProductService.ts";
 import {Pagination} from "../../../domain/filters/Page.ts";
 import {Product, ProductStatus, RecurrenceType} from "../../../domain/model/product/Product.ts";
@@ -252,33 +254,28 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     };
     const noteKey = JSON.stringify(noteInput);
 
+    const {enabled: aiEnabled, notice: aiNotice, report: reportAi, clear: clearAi} = useAiAssistant({enabled: isOpen});
     const writeNote = async () => {
         setWritingNote(true);
+        clearAi();
         try {
             const {note} = await AssistantService.instance.paymentNote({...noteInput, method});
             setNotes(note);
             setNoteByHand(false);
             setNoteFor(noteKey);
-        } catch {
-            // Sin IA, la nota se escribe a mano.
+        } catch (error) {
+            reportAi(error, "No se pudo escribir la nota."); // Sin IA, la nota se escribe a mano.
         } finally {
             setWritingNote(false);
         }
     };
 
-    const {data: assistant} = useQuery({
-        queryKey: ["assistant", "status"],
-        queryFn: ({signal}) => AssistantService.instance.withSignal(signal).status(),
-        enabled: isOpen,
-        staleTime: Infinity,
-        meta: {silent: true},
-    });
     useEffect(() => {
-        if (step !== "REVIEW" || !assistant?.enabled || noteByHand || noteFor === noteKey || writingNote) return;
+        if (step !== "REVIEW" || !aiEnabled || noteByHand || noteFor === noteKey || writingNote || aiNotice?.code === "AI_LIMIT") return;
         if (noteInput.concepts.length === 0 && noteInput.invoices.length === 0) return;
         void writeNote();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step, assistant?.enabled, noteByHand, noteFor, noteKey]);
+    }, [step, aiEnabled, noteByHand, noteFor, noteKey]);
 
     const canContinue = (target: Step) => {
         if (target === "STUDENT") return true;
@@ -751,23 +748,24 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                     <Label>Nota del recibo</Label>
                                                     <div className="flex items-start gap-2">
                                                         <textarea className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
-                                                                  value={notes} placeholder={assistant?.enabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
+                                                                  value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
                                                                   onChange={(event) => {
                                                                       setNotes(event.target.value);
                                                                       setNoteByHand(true);
                                                                   }}/>
-                                                        {assistant?.enabled && (
+                                                        {aiEnabled && (
                                                             <button type="button" className="btn btn-sm btn-square shrink-0" disabled={writingNote}
                                                                     title="Escribir otra nota con IA" aria-label="Escribir otra nota con IA" onClick={() => void writeNote()}>
                                                                 <i className={`fa ${writingNote ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}}/>
                                                             </button>
                                                         )}
                                                     </div>
-                                                    {assistant?.enabled && (
+                                                    {aiEnabled && (
                                                         <p className="mt-1 text-xs" style={{color: "var(--text-tertiary)"}}>
                                                             {writingNote ? "La IA está escribiendo la nota…" : noteByHand ? "Nota escrita a mano." : notes ? "Escrita por IA; puedes editarla o pedir otra." : ""}
                                                         </p>
                                                     )}
+                                                    <AiNoticeMessage notice={aiNotice} onRetry={() => void writeNote()} busy={writingNote}/>
                                                 </div>
                                             </div>
                                         )}

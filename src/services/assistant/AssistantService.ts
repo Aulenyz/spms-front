@@ -31,6 +31,30 @@ export interface AssistantStatus {
     providers: string[];
 }
 
+/** Interruptor y límites diarios de llamadas de la organización. */
+export interface AssistantSettings {
+    enabled: boolean;
+    organizationDailyLimit: number;
+    userDailyLimit: number;
+    /** Límite diario más alto que se acepta. */
+    maxDailyLimit: number;
+}
+
+export type AssistantSettingsRequest = Partial<Pick<AssistantSettings, "enabled" | "organizationDailyLimit" | "userDailyLimit">>;
+
+export interface AssistantUsage {
+    today: {
+        day?: string;
+        organizationCalls: number;
+        organizationLimit: number;
+        userCalls: number;
+        userLimit: number;
+        /** Cuándo se reinicia el conteo diario (fecha y hora con zona). */
+        resetsAt: string;
+    };
+    month: {month?: string; calls: number; byFeature: Record<string, number>};
+}
+
 export class AssistantService extends BaseService<ChatReply> {
     private static factory = new AssistantService();
 
@@ -59,5 +83,17 @@ export class AssistantService extends BaseService<ChatReply> {
 
     chat(messages: ChatMessage[]): Promise<ChatReply> {
         return this.post<ChatReply>("/chat", {messages});
+    }
+
+    settings(): Promise<AssistantSettings> {
+        return this.get<AssistantSettings>("/settings");
+    }
+
+    updateSettings(request: AssistantSettingsRequest): Promise<AssistantSettings> {
+        return this.put<AssistantSettings>("/settings", request);
+    }
+
+    usage(): Promise<AssistantUsage> {
+        return this.get<AssistantUsage>("/usage");
     }
 }
