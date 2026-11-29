@@ -23,6 +23,7 @@ export enum AuthorityKey {
     INVOICE_VOID = "INVOICE_VOID",
     PAYMENT_VOID = "PAYMENT_VOID",
     ASSISTANT_USE = "ASSISTANT_USE",
+    AI_SETTINGS_EDIT = "AI_SETTINGS_EDIT",
     TUITION_VIEW = "TUITION_VIEW",
     DISCOUNTS_VIEW = "DISCOUNTS_VIEW",
     ENROLLMENTS_VIEW = "ENROLLMENTS_VIEW",
@@ -63,6 +64,10 @@ export enum AuthorityKey {
     SUBJECT_EDIT = "SUBJECT_EDIT",
     SUBJECT_STATUS_UPDATE = "SUBJECT_STATUS_UPDATE",
 
+    SCHOOL_PROFILE_EDIT = "SCHOOL_PROFILE_EDIT",
+    ACADEMIC_CONFIGURATION_VIEW = "ACADEMIC_CONFIGURATION_VIEW",
+    ACADEMIC_CONFIGURATION_EDIT = "ACADEMIC_CONFIGURATION_EDIT",
+
     REPORTS_VIEW = "REPORTS_VIEW",
     HELP_VIEW = "HELP_VIEW",
 }
@@ -98,6 +103,7 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
     [AuthorityKey.INVOICE_VOID]: "Permite anular facturas que no tienen pagos.",
     [AuthorityKey.PAYMENT_VOID]: "Permite anular recibos de pago.",
     [AuthorityKey.ASSISTANT_USE]: "Permite usar el chat del asistente de IA.",
+    [AuthorityKey.AI_SETTINGS_EDIT]: "Permite activar o apagar el asistente de IA, cambiar sus límites diarios y ver su uso.",
     [AuthorityKey.TUITION_VIEW]: "Permite acceder al módulo de pendientes de cobro.",
     [AuthorityKey.DISCOUNTS_VIEW]: "Permite acceder al módulo de descuentos.",
 
@@ -141,6 +147,10 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
     [AuthorityKey.SUBJECT_CREATE]: "Permite crear nuevas materias.",
     [AuthorityKey.SUBJECT_EDIT]: "Permite editar materias existentes.",
     [AuthorityKey.SUBJECT_STATUS_UPDATE]: "Permite activar o inactivar materias.",
+
+    [AuthorityKey.SCHOOL_PROFILE_EDIT]: "Permite editar el perfil del colegio (SIGERD, regional, distrito, director y jornadas).",
+    [AuthorityKey.ACADEMIC_CONFIGURATION_VIEW]: "Permite ver el perfil del colegio y los esquemas de evaluación por nivel.",
+    [AuthorityKey.ACADEMIC_CONFIGURATION_EDIT]: "Permite editar los esquemas de evaluación por nivel.",
 
     [AuthorityKey.REPORTS_VIEW]: "Permite acceder a la opcion de reportes.",
     [AuthorityKey.HELP_VIEW]: "Permite acceder a la opcion de ayuda.",

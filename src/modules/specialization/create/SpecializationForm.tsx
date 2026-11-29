@@ -8,8 +8,9 @@ import {toast} from "react-toastify";
 import {Form} from "../../../components/io/Form.tsx";
 import {useForm, useWatch} from "react-hook-form";
 import {useState} from "react";
-import {useQuery} from "@tanstack/react-query";
 import {AssistantService} from "../../../services/assistant/AssistantService.ts";
+import {useAiAssistant} from "../../assistant/useAiAssistant.ts";
+import {AiNoticeMessage} from "../../assistant/AiNoticeMessage.tsx";
 import {Input} from "../../../components/io/Input.tsx";
 import {TextareaInput} from "../../../components/io/TextareaInput.tsx";
 import {SelectInput} from "../../../components/io/SelectInput.tsx";
@@ -38,30 +39,26 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
     });
 
     // La IA escribe la descripción a partir del nombre solo cuando se pulsa el botón.
-    const {data: assistant} = useQuery({
-        queryKey: ["assistant", "status"],
-        queryFn: ({signal}) => AssistantService.instance.withSignal(signal).status(),
-        staleTime: Infinity,
-        meta: {silent: true},
-    });
+    const {enabled: aiEnabled, notice: aiNotice, report: reportAi, clear: clearAi} = useAiAssistant();
     const [name, type] = useWatch({control, name: ["name", "type"]});
     const trimmedName = (name ?? "").trim();
     const [manual, setManual] = useState(false);
     const [suggesting, setSuggesting] = useState(false);
     const [suggested, setSuggested] = useState(false);
-    const canSuggest = Boolean(assistant?.enabled) && trimmedName.length >= 4;
+    const canSuggest = aiEnabled && trimmedName.length >= 4;
 
     const suggest = async () => {
         if (!canSuggest) return;
         setSuggesting(true);
+        clearAi();
         try {
             const {description} = await AssistantService.instance
                 .describe("specialization", trimmedName, type ? GradeTypeLabel[type as GradeType] : undefined);
             setValue("description", description, {shouldValidate: true, shouldDirty: true});
             setManual(false);
             setSuggested(true);
-        } catch {
-            // Si la IA no responde, la descripción se escribe a mano.
+        } catch (error) {
+            reportAi(error); // Sin IA, la descripción se escribe a mano.
         } finally {
             setSuggesting(false);
         }
@@ -106,11 +103,11 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
                 <TextareaInput className="min-w-0 flex-1"
                                label="Descripción*"
                                rows={4}
-                               placeholder={assistant?.enabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción de la especialidad"}
+                               placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción de la especialidad"}
                                error={errors.description?.message}
                                {...descriptionField}
                 />
-                {assistant?.enabled ? (
+                {aiEnabled ? (
                     <button type="button" className="btn btn-sm btn-square mt-8 shrink-0" disabled={!canSuggest || suggesting}
                             title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir descripción con IA"
                             onClick={() => void suggest()}>
@@ -123,6 +120,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
                     ? "La IA está escribiendo la descripción…"
                     : suggested && !manual ? "Sugerida por IA; puedes editarla." : ""}
             </p>
+            <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
             {/* Tipo */}
             <SelectInput className="mt-4" label="Tipo*" error={errors.type?.message}{...register("type")}>
                 <option value="">Seleccione un tipo</option>

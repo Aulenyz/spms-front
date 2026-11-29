@@ -1,16 +1,18 @@
 import {FormEvent, Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState} from "react";
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {Link} from "react-router-dom";
-import {AssistantService, ChatMessage, PaymentDraft} from "../../services/assistant/AssistantService.ts";
+import {AssistantService, AssistantStatus, ChatMessage, PaymentDraft} from "../../services/assistant/AssistantService.ts";
 import {ReceiptService} from "../../services/billing/BillingService.ts";
 import {money, PaymentMethodLabel, receiptLink} from "../../domain/billing/Invoice.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useCompany} from "../../contexts/CompanyContext.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {describeAiError} from "./aiErrors.ts";
+import {ASSISTANT_STATUS_KEY, useAssistantStatus} from "./useAiAssistant.ts";
 
 type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
-type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; draftStates?: DraftState[]; failed?: boolean};
+type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
 
 const SUGGESTIONS = [
     "¿Cuánto se ha cobrado este mes?",
@@ -48,12 +50,7 @@ export const AssistantChat = () => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
-    const statusQuery = useQuery({
-        queryKey: ["assistant", "status"],
-        queryFn: ({signal}) => AssistantService.instance.withSignal(signal).status(),
-        staleTime: Infinity,
-        meta: {silent: true},
-    });
+    const statusQuery = useAssistantStatus();
 
     // Cada organización tiene su propia conversación.
     useEffect(() => setEntries([]), [rnc]);
@@ -72,10 +69,17 @@ export const AssistantChat = () => {
             id: Date.now(), role: "assistant", content: reply.reply,
             drafts: reply.drafts, draftStates: reply.drafts.map(() => ({status: "pending"})),
         }]),
-        onError: (error) => setEntries((current) => [...current, {
-            id: Date.now(), role: "assistant", failed: true,
-            content: (error as {message?: string})?.message ?? "No pude responder. Intenta de nuevo.",
-        }]),
+        onError: (error) => {
+            const notice = describeAiError(error, "No pude responder. Intenta de nuevo.");
+            // Con la IA apagada el asistente desaparece sin esperar a recargar la página.
+            if (notice.code === "AI_DISABLED") {
+                queryClient.setQueryData<AssistantStatus>(ASSISTANT_STATUS_KEY, {enabled: false, providers: []});
+                return;
+            }
+            setEntries((current) => [...current, {
+                id: Date.now(), role: "assistant", failed: true, retryable: notice.retryable, content: notice.message,
+            }]);
+        },
     });
 
     const ask = (text: string) => {
@@ -85,6 +89,14 @@ export const AssistantChat = () => {
         setEntries(next);
         setInput("");
         send.mutate(next.filter((entry) => !entry.failed).map(({role, content: body}) => ({role, content: body})));
+    };
+
+    /** Vuelve a enviar la conversación sin el aviso de error. */
+    const retry = () => {
+        if (send.isPending) return;
+        const history = entries.filter((entry) => !entry.failed);
+        setEntries(history);
+        send.mutate(history.map(({role, content: body}) => ({role, content: body})));
     };
 
     const updateDraft = (entryId: number, index: number, state: DraftState) => setEntries((current) => current.map((entry) =>
@@ -172,6 +184,11 @@ export const AssistantChat = () => {
                                      style={entry.role === "user" ? {background: "var(--accent)"} : {color: entry.failed ? "var(--danger)" : "var(--text-primary)"}}>
                                     {entry.role === "user" ? <p className="whitespace-pre-wrap">{entry.content}</p> : <RichText text={entry.content}/>}
                                 </div>
+                                {entry.failed && entry.retryable && entry === entries[entries.length - 1] && (
+                                    <button type="button" className="btn btn-xs" onClick={retry} disabled={send.isPending}>
+                                        <i className="fa fa-rotate-right me-1" aria-hidden="true"/>Reintentar
+                                    </button>
+                                )}
                                 {entry.drafts?.map((draft, index) => {
                                     const state = entry.draftStates?.[index] ?? {status: "pending"};
                                     return (
