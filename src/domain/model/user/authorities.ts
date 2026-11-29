@@ -11,6 +11,9 @@ export enum AuthorityKey {
     COURSES_VIEW = "COURSES_VIEW",
     COURSE_DETAILS_VIEW = "COURSE_DETAILS_VIEW",
     GRADES_VIEW = "GRADES_VIEW",
+    GRADES_REOPEN = "GRADES_REOPEN",
+    ATTENDANCE_VIEW = "ATTENDANCE_VIEW",
+    EXCUSE_MANAGE = "EXCUSE_MANAGE",
     SPECIALIZATIONS_VIEW = "SPECIALIZATIONS_VIEW",
     SPECIALIZATION_CREATE = "SPECIALIZATION_CREATE",
     SPECIALIZATION_EDIT = "SPECIALIZATION_EDIT",
@@ -67,6 +70,7 @@ export enum AuthorityKey {
     SCHOOL_PROFILE_EDIT = "SCHOOL_PROFILE_EDIT",
     ACADEMIC_CONFIGURATION_VIEW = "ACADEMIC_CONFIGURATION_VIEW",
     ACADEMIC_CONFIGURATION_EDIT = "ACADEMIC_CONFIGURATION_EDIT",
+    CURRICULUM_EDIT = "CURRICULUM_EDIT",
 
     REPORTS_VIEW = "REPORTS_VIEW",
     HELP_VIEW = "HELP_VIEW",
@@ -87,7 +91,10 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
     [AuthorityKey.COURSES_VIEW]: "Permite ver el listado de cursos.",
     [AuthorityKey.COURSE_DETAILS_VIEW]: "Permite acceder a la pantalla de detalles de un curso.",
 
-    [AuthorityKey.GRADES_VIEW]: "Permite acceder al módulo de calificaciones.",
+    [AuthorityKey.GRADES_VIEW]: "Permite acceder al módulo de calificaciones y ver las planillas y notas finales de un curso.",
+    [AuthorityKey.GRADES_REOPEN]: "Permite bloquear y reabrir períodos de calificación, indicando el motivo.",
+    [AuthorityKey.ATTENDANCE_VIEW]: "Permite ver la asistencia de los cursos.",
+    [AuthorityKey.EXCUSE_MANAGE]: "Permite registrar y resolver excusas de inasistencia.",
 
     [AuthorityKey.SPECIALIZATIONS_VIEW]: "Permite ver el listado de áreas especializadas.",
     [AuthorityKey.SPECIALIZATION_CREATE]: "Permite crear nuevas áreas especializadas.",
@@ -151,6 +158,8 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
     [AuthorityKey.SCHOOL_PROFILE_EDIT]: "Permite editar el perfil del colegio (SIGERD, regional, distrito, director y jornadas).",
     [AuthorityKey.ACADEMIC_CONFIGURATION_VIEW]: "Permite ver el perfil del colegio y los esquemas de evaluación por nivel.",
     [AuthorityKey.ACADEMIC_CONFIGURATION_EDIT]: "Permite editar los esquemas de evaluación por nivel.",
+
+    [AuthorityKey.CURRICULUM_EDIT]: "Permite crear, editar y eliminar las competencias específicas de cada materia y grado.",
 
     [AuthorityKey.REPORTS_VIEW]: "Permite acceder a la opcion de reportes.",
     [AuthorityKey.HELP_VIEW]: "Permite acceder a la opcion de ayuda.",
