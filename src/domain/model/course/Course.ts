@@ -1,4 +1,5 @@
 import {BaseModel} from "../BaseModel.ts";
+import {GradeLevel, Shift} from "../academic/Academic.ts";
 import {Subject} from "./Subject.ts";
 import {TemplateSlot} from "../../../modules/course/template/schedule.ts";
 
@@ -32,6 +33,9 @@ export interface CourseTemplate extends BaseModel {
     count: number;
     type?: GradeType;
     specialization: Specialization | null;
+    /** Grado y jornada; vacíos en los cursos base creados antes de que existieran. */
+    gradeLevel?: GradeLevel | null;
+    shift?: Shift | null;
     /** Un curso base inactivo ya no genera cursos. */
     active?: boolean;
 }

@@ -1,25 +1,35 @@
 import {useEffect, useMemo, useState} from "react";
+import {Controller, useForm, useWatch} from "react-hook-form";
+import {yupResolver} from "@hookform/resolvers/yup";
 import {toast} from "react-toastify";
 
-import {CourseTemplate, GradeType, GradeTypeLabel, Specialization} from "../../../domain/model/course/Course.ts";
+import {CourseTemplate, GradeType, GradeTypeLabel} from "../../../domain/model/course/Course.ts";
+import {EducationLevelCode} from "../../../domain/model/academic/Academic.ts";
 import {CourseTemplateService} from "../../../services/course/CourseTemplateService.ts";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {
+    CourseTemplateContext,
+    courseTemplateSchema,
+    CourseTemplateFormValues,
+    MAX_TEMPLATE_SECTIONS,
+} from "../../../schemas/CourseTemplateSchema.ts";
+import {apiErrorMessage, apiFieldErrors} from "../../../utils/apiError.ts";
+import {useEducationLevels, useGradeLevels, useShifts} from "../../academic/useAcademicCatalog.ts";
 import {SpecializationSelect} from "./SpecializationSelect.tsx";
-
-type FormValues = {
-    name: string;
-    count: string;
-    type: GradeType | "";
-    specialization: Specialization | null;
-};
 
 const courseTemplateService = CourseTemplateService.instance;
 
-const typeOptions: SelectOption[] = Object.values(GradeType).map((type) => ({
-    value: type,
-    description: GradeTypeLabel[type],
-}));
+/** Tipos de curso que admite cada nivel (el nivel Inicial aún no tiene tipo, así que no se puede elegir). */
+const TYPES_BY_LEVEL: Record<EducationLevelCode, GradeType[]> = {
+    INITIAL: [],
+    PRIMARY: [GradeType.PRIMARY],
+    SECONDARY: [GradeType.SECONDARY, GradeType.TECHNICAL],
+};
+
+const labelStyle = {color: "var(--text-secondary)"};
+
+const FieldError = ({id, message}: { id: string; message?: string }) => message
+    ? <p id={id} role="alert" className="mt-1 text-xs text-red-600"><i className="fa fa-warning mr-1" aria-hidden="true"/>{message}</p>
+    : null;
 
 export const CourseTemplateForm = ({
     initial,
@@ -30,65 +40,79 @@ export const CourseTemplateForm = ({
     onDone: () => void;
     onSaved?: () => void;
 }) => {
-    const [submitting, setSubmitting] = useState(false);
-    const [values, setValues] = useState<FormValues>({
-        name: "",
-        count: "1",
-        type: "",
-        specialization: null,
-    });
-
+    const [formError, setFormError] = useState<string | null>(null);
     const isEdit = Boolean(initial?.id);
+
+    const levels = useEducationLevels();
+    const grades = useGradeLevels();
+    const shifts = useShifts();
+    const catalogsLoading = levels.isPending || grades.isPending || shifts.isPending;
+    const catalogsFailed = levels.isError || grades.isError || shifts.isError;
+
+    const context: CourseTemplateContext = {
+        editing: isEdit,
+        hasGrades: (grades.data?.length ?? 0) > 0,
+        hasShifts: (shifts.data?.length ?? 0) > 0,
+    };
+
+    const {
+        register, handleSubmit, control, setValue, getValues, reset, setError,
+        formState: {errors, isSubmitting},
+    } = useForm<CourseTemplateFormValues>({
+        resolver: yupResolver(courseTemplateSchema),
+        context,
+        defaultValues: {
+            name: "", count: 1, type: undefined, educationLevelId: null, gradeLevelId: null, shiftId: null, specialization: null,
+        },
+    });
 
     useEffect(() => {
         if (!initial) return;
-        setValues({
+        reset({
             name: (initial.name ?? "").toString(),
-            count: Number.isFinite(initial.count) ? String(initial.count) : "1",
-            type: (initial.type as GradeType) ?? "",
+            count: Number.isFinite(initial.count) ? initial.count : 1,
+            type: initial.type,
+            educationLevelId: initial.gradeLevel?.educationLevelId ?? null,
+            gradeLevelId: initial.gradeLevel?.id ?? null,
+            shiftId: initial.shift?.id ?? null,
             specialization: initial.specialization ?? null,
         });
-    }, [initial]);
+    }, [initial, reset]);
 
-    const canSubmit = useMemo(() => {
-        const name = values.name.trim();
-        const count = Number.parseInt(values.count, 10);
-        return Boolean(name) && name.length <= 40 && Boolean(values.type) && Number.isFinite(count) && count >= 1;
-    }, [values.name, values.type, values.count]);
+    const [educationLevelId, type] = useWatch({control, name: ["educationLevelId", "type"]});
+    const selectedLevel = levels.data?.find((level) => level.id === educationLevelId);
+    const gradeOptions = useMemo(
+        () => (grades.data ?? []).filter((grade) => grade.educationLevelId === educationLevelId),
+        [grades.data, educationLevelId]);
 
-    const submit = async () => {
-        if (!canSubmit) {
-            const name = values.name.trim();
-            const count = Number.parseInt(values.count, 10);
-            if (!name) {
-                toast.error("El nombre es obligatorio.");
-                return;
-            }
-            if (name.length > 40) {
-                toast.error("El nombre no puede exceder 40 caracteres.");
-                return;
-            }
-            if (!values.type) {
-                toast.error("Selecciona un tipo.");
-                return;
-            }
-            if (!Number.isFinite(count) || count < 1) {
-                toast.error("La cantidad de secciones debe ser mayor a 0.");
-                return;
-            }
-            toast.error("Completa los campos obligatorios.");
-            return;
-        }
-        setSubmitting(true);
+    // Los selects nativos pierden el valor si sus opciones llegan después de asignarlo; se reasigna al llegar.
+    useEffect(() => {
+        setValue("gradeLevelId", getValues("gradeLevelId"));
+        setValue("shiftId", getValues("shiftId"));
+    }, [gradeOptions, shifts.data, getValues, setValue]);
+    const typeOptions = selectedLevel ? TYPES_BY_LEVEL[selectedLevel.code] : Object.values(GradeType);
+
+    const onLevelChange = (value: string) => {
+        const id = value === "" ? null : Number(value);
+        setValue("educationLevelId", id, {shouldValidate: Boolean(errors.educationLevelId)});
+        setValue("gradeLevelId", null);
+        const level = levels.data?.find((item) => item.id === id);
+        if (!level) return;
+        const allowed = TYPES_BY_LEVEL[level.code];
+        if (!type || !allowed.includes(type)) setValue("type", allowed.length === 1 ? allowed[0] : undefined as unknown as GradeType);
+    };
+
+    const submit = handleSubmit(async (values) => {
+        setFormError(null);
+        const payload = {
+            name: values.name.trim(),
+            count: values.count,
+            type: values.type,
+            specializationId: values.specialization?.id ?? null,
+            gradeLevelId: values.gradeLevelId ?? undefined,
+            shiftId: values.shiftId ?? undefined,
+        };
         try {
-            const count = Number.parseInt(values.count, 10);
-            const payload = {
-                name: values.name.trim(),
-                count,
-                type: values.type,
-                specializationId: values.specialization?.id ?? null,
-            };
-
             if (isEdit) {
                 await courseTemplateService.update(initial?.id, payload);
                 toast.success("Curso base actualizado.");
@@ -96,129 +120,133 @@ export const CourseTemplateForm = ({
                 await courseTemplateService.create("", payload);
                 toast.success("Curso base creado.");
             }
-
             onSaved?.();
             onDone();
         } catch (error) {
-            const message = (error as {message?: string})?.message;
-            toast.error(message?.trim() || "No se pudo guardar el curso base.");
-        } finally {
-            setSubmitting(false);
+            // El 400 de la API puede traer errores por campo; los demás se muestran arriba del formulario.
+            const fields = apiFieldErrors(error);
+            const known = (["name", "count", "type", "gradeLevelId", "shiftId"] as const).filter((field) => fields[field]);
+            known.forEach((field) => setError(field, {type: "server", message: fields[field]}));
+            if (known.length === 0) setFormError(apiErrorMessage(error, "No se pudo guardar el curso base."));
         }
+    });
+
+    const retryCatalogs = () => {
+        void levels.refetch();
+        void grades.refetch();
+        void shifts.refetch();
     };
+    const blocked = catalogsLoading || catalogsFailed;
 
     return (
-        <form
-            className="relative flex h-full flex-col gap-2 px-5 pb-20 pt-4"
-            onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-            }}
-        >
-            <div
-                className="rounded-[20px] border px-4 py-3"
-                style={{
-                    borderColor: "var(--border-soft)",
-                    background: "var(--surface-muted)",
-                }}
-            >
-                <div className="flex items-start gap-3">
-                    <span
-                        className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
-                        style={{background: "var(--accent-soft)", color: "var(--accent)"}}
-                    >
-                        <i className="fa fa-calendar"/>
-                    </span>
-                    <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{color: "var(--text-tertiary)"}}>
-                            Nota
-                        </p>
-                        <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                            Estos cambios se reflejaran en el sistema para el próximo ano escolar.
-                        </p>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)} noValidate>
+            <div className="flex-1 space-y-3 overflow-y-auto px-1 pb-4 pt-1">
+                <div className="rounded-[20px] border px-4 py-3" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
+                    <div className="flex items-start gap-3">
+                        <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
+                              style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
+                            <i className="fa fa-calendar" aria-hidden="true"/>
+                        </span>
+                        <div className="min-w-0">
+                            <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{color: "var(--text-tertiary)"}}>Nota</p>
+                            <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
+                                Estos cambios se reflejarán en el sistema para el próximo año escolar.
+                            </p>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-layer-group me-1"/>
-                    <input
-                        placeholder="Nombre de la Curso"
-                        value={values.name}
-                        maxLength={40}
-                        onChange={(event) => setValues((prev) => ({...prev, name: event.target.value}))}
-                    />
-                </label>
-            </div>
+                {formError && (
+                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        <i className="fa fa-warning mr-2" aria-hidden="true"/>{formError}
+                    </div>
+                )}
+                {catalogsFailed && (
+                    <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        <span>No se pudieron cargar los niveles, grados y jornadas.</span>
+                        <button type="button" className="btn btn-xs" onClick={retryCatalogs}>Reintentar</button>
+                    </div>
+                )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                    <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                        Cantidad de secciones*
-                    </label>
-                    <label className="input input-sm w-full">
-                        <i className="fa fa-hashtag me-1"/>
-                        <input
-                            type="number"
-                            min={1}
-                            placeholder="Ej: 3"
-                            value={values.count}
-                            onChange={(event) => {
-                                // Allow clearing the field to type another number (e.g. delete "1" then type "2").
-                                setValues((prev) => ({...prev, count: event.target.value}));
-                            }}
-                            onBlur={() => {
-                                const raw = Number.parseInt(values.count, 10);
-                                if (!Number.isFinite(raw) || raw < 1) {
-                                    setValues((prev) => ({...prev, count: "1"}));
-                                } else {
-                                    setValues((prev) => ({...prev, count: String(raw)}));
-                                }
-                            }}
-                        />
-                    </label>
+                <div>
+                    <label htmlFor="template-name" className="mb-1 block text-xs font-semibold" style={labelStyle}>Nombre*</label>
+                    <input id="template-name" className="input input-sm w-full" placeholder="Nombre del curso" maxLength={40}
+                           aria-invalid={Boolean(errors.name)} aria-describedby="template-name-error" {...register("name")}/>
+                    <FieldError id="template-name-error" message={errors.name?.message}/>
                 </div>
 
-                <div className="space-y-1">
-                    <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                        Tipo*
-                    </label>
-                    <DropdownSelect
-                        text="Seleccionar tipo"
-                        hasError={false}
-                        options={typeOptions}
-                        value={values.type}
-                        onSelect={(value) => setValues((prev) => ({...prev, type: value as GradeType}))}
-                        className="w-full"
-                    />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="template-level" className="mb-1 block text-xs font-semibold" style={labelStyle}>
+                            Nivel{isEdit ? "" : "*"}
+                        </label>
+                        <select id="template-level" className="select select-sm w-full" disabled={catalogsLoading}
+                                value={educationLevelId ?? ""} onChange={(event) => onLevelChange(event.target.value)}>
+                            <option value="">{catalogsLoading ? "Cargando..." : "Seleccionar nivel"}</option>
+                            {(levels.data ?? []).map((level) => (
+                                <option key={level.id} value={level.id} disabled={TYPES_BY_LEVEL[level.code].length === 0}>
+                                    {level.name}{TYPES_BY_LEVEL[level.code].length === 0 ? " (aún no disponible)" : ""}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label htmlFor="template-grade" className="mb-1 block text-xs font-semibold" style={labelStyle}>
+                            Grado{isEdit ? "" : "*"}
+                        </label>
+                        <select id="template-grade" className="select select-sm w-full" disabled={!educationLevelId}
+                                aria-invalid={Boolean(errors.gradeLevelId)} aria-describedby="template-grade-error"
+                                {...register("gradeLevelId", {setValueAs: (value) => value === "" || value == null ? null : Number(value)})}>
+                            <option value="">{educationLevelId ? "Seleccionar grado" : "Elige primero el nivel"}</option>
+                            {gradeOptions.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
+                        </select>
+                        <FieldError id="template-grade-error" message={errors.gradeLevelId?.message}/>
+                    </div>
                 </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor="template-shift" className="mb-1 block text-xs font-semibold" style={labelStyle}>
+                            Jornada{isEdit ? "" : "*"}
+                        </label>
+                        <select id="template-shift" className="select select-sm w-full" disabled={catalogsLoading}
+                                aria-invalid={Boolean(errors.shiftId)} aria-describedby="template-shift-error"
+                                {...register("shiftId", {setValueAs: (value) => value === "" || value == null ? null : Number(value)})}>
+                            <option value="">{catalogsLoading ? "Cargando..." : "Seleccionar jornada"}</option>
+                            {(shifts.data ?? []).map((shift) => <option key={shift.id} value={shift.id}>{shift.name}</option>)}
+                        </select>
+                        <FieldError id="template-shift-error" message={errors.shiftId?.message}/>
+                    </div>
+                    <div>
+                        <label htmlFor="template-type" className="mb-1 block text-xs font-semibold" style={labelStyle}>Tipo*</label>
+                        <select id="template-type" className="select select-sm w-full"
+                                aria-invalid={Boolean(errors.type)} aria-describedby="template-type-error" {...register("type")}>
+                            <option value="">Seleccionar tipo</option>
+                            {typeOptions.map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
+                        </select>
+                        <FieldError id="template-type-error" message={errors.type?.message}/>
+                    </div>
+                </div>
+
+                <div>
+                    <label htmlFor="template-count" className="mb-1 block text-xs font-semibold" style={labelStyle}>Cantidad de secciones*</label>
+                    <input id="template-count" type="number" inputMode="numeric" min={1} max={MAX_TEMPLATE_SECTIONS}
+                           className="input input-sm w-full" placeholder="Ej: 3"
+                           aria-invalid={Boolean(errors.count)} aria-describedby="template-count-error"
+                           {...register("count", {setValueAs: (value) => value === "" || value == null ? NaN : Number(value)})}/>
+                    <FieldError id="template-count-error" message={errors.count?.message}/>
+                </div>
+
+                <Controller control={control} name="specialization" render={({field}) => (
+                    <SpecializationSelect value={field.value ?? null} onChange={field.onChange}/>
+                )}/>
             </div>
 
-            <SpecializationSelect
-                value={values.specialization}
-                onChange={(specialization) => setValues((prev) => ({...prev, specialization}))}
-            />
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={onDone}
-                    disabled={submitting}
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="submit"
-                    className="btn btn-sm btn-primary"
-                    disabled={submitting || !canSubmit}
-                >
-                    {submitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
+            <div className="flex items-center justify-end gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
+                <button type="button" className="btn btn-sm" onClick={onDone} disabled={isSubmitting}>Cancelar</button>
+                <button type="submit" className="btn btn-sm btn-primary" disabled={isSubmitting || blocked}>
+                    {isSubmitting ? "Guardando..." : "Guardar"}
+                    <i className="fa fa-save ms-2" aria-hidden="true"/>
                 </button>
             </div>
         </form>

@@ -190,7 +190,7 @@ export const CourseTemplateDetailsPage = () => {
         {tab === "evaluations" && canView && <TemplateEvaluationPeriods templateId={id} canEdit={canEdit}/>}
 
         <RightModal title="Editar curso base" isOpen={canEdit && showEdit} onClose={() => setShowEdit(false)}
-                    className="h-full w-[420px] z-[9999]">
+                    className="h-full w-[min(420px,100vw)] z-[9999]">
             <CourseTemplateForm initial={template} onDone={() => setShowEdit(false)}
                                 onSaved={() => void queryClient.invalidateQueries({queryKey: templateKey})}/>
         </RightModal>
