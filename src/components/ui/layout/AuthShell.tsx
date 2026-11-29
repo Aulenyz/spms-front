@@ -1,6 +1,5 @@
 import {CSSProperties, ReactNode} from "react";
 import {Link} from "react-router-dom";
-import {motion} from "framer-motion";
 import logo from "../../../assets/images/logo.webp";
 import {APP_DESCRIPTOR, APP_FULL_NAME, APP_SHORT_NAME} from "../../../app/config/branding.ts";
 import {APPVersion} from "../../io/output/shared/APPVersion.tsx";
@@ -16,6 +15,26 @@ type AuthShellProps = {
 };
 
 type AuthVariant = NonNullable<AuthShellProps["variant"]>;
+
+/** Duración y retardo de las animaciones CSS (ver `auth-anim-*` en index.css). */
+const motionTiming = ({delay, duration}: {delay: number; duration: number}) => ({
+    "--anim-delay": `${delay}s`,
+    "--anim-duration": `${duration}s`,
+}) as CSSProperties;
+
+type Decoration = {
+    size: number;
+    delay: number;
+    duration: number;
+    top?: string;
+    bottom?: string;
+    left?: string;
+    right?: string;
+};
+
+/** Posición de un elemento decorativo más su temporización; `size` no es una propiedad CSS y no se aplica. */
+const motionStyle = ({delay, duration, top, bottom, left, right}: Decoration) =>
+    ({top, bottom, left, right, ...motionTiming({delay, duration})}) as CSSProperties;
 
 const variantTheme: Record<AuthVariant, {
     accent: string;
@@ -149,30 +168,12 @@ export const AuthShell = ({
     return (
         <div className="auth-screen">
             <div className="auth-shell">
-                <motion.div
-                    className="auth-erp-stage"
-                    style={shellStyle}
-                    initial={{opacity: 0}}
-                    animate={{opacity: 1}}
-                    transition={{duration: 0.35, ease: "easeOut"}}
-                >
+                <div className="auth-erp-stage auth-anim-fade" style={shellStyle}>
                     {backgroundParticles.map((particle, index) => (
-                        <motion.span
+                        <span
                             key={`bg-particle-${index}`}
-                            className="auth-erp-screen-particle"
-                            style={particle}
-                            animate={{
-                                y: [0, -22, 0],
-                                x: [0, 12, 0],
-                                opacity: [0.18, 0.58, 0.18],
-                                scale: [1, 1.2, 1],
-                            }}
-                            transition={{
-                                duration: particle.duration,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                                delay: particle.delay,
-                            }}
+                            className="auth-erp-screen-particle auth-anim-particle"
+                            style={motionStyle(particle)}
                         />
                     ))}
 
@@ -203,60 +204,32 @@ export const AuthShell = ({
                                 aria-hidden="true"
                             >
                                 {wavePaths.map((path, index) => (
-                                    <motion.path
+                                    <path
                                         key={`wave-${index}`}
                                         d={path.d}
-                                        className="auth-erp-wave-path"
+                                        className="auth-erp-wave-path auth-anim-wave"
                                         style={{
                                             strokeWidth: path.width,
                                             opacity: path.opacity,
-                                        }}
-                                        initial={{strokeDashoffset: 240}}
-                                        animate={{strokeDashoffset: [240, 0, -240]}}
-                                        transition={{
-                                            duration: path.duration,
-                                            repeat: Infinity,
-                                            ease: "linear",
-                                            delay: path.delay,
+                                            ...motionTiming(path),
                                         }}
                                     />
                                 ))}
                             </svg>
 
                             {visualRings.map((ring, index) => (
-                                <motion.span
+                                <span
                                     key={`ring-${index}`}
-                                    className="auth-erp-ring"
-                                    style={ring}
-                                    animate={{
-                                        rotate: [0, 12, 0],
-                                        scale: [1, 1.04, 1],
-                                    }}
-                                    transition={{
-                                        duration: ring.duration,
-                                        repeat: Infinity,
-                                        ease: "easeInOut",
-                                        delay: ring.delay,
-                                    }}
+                                    className="auth-erp-ring auth-anim-ring"
+                                    style={motionStyle(ring)}
                                 />
                             ))}
 
                             {floatingNodes.map((node, index) => (
-                                <motion.span
+                                <span
                                     key={`node-${index}`}
-                                    className="auth-erp-orb"
-                                    style={node}
-                                    animate={{
-                                        y: [0, -18, 0],
-                                        x: [0, 10, 0],
-                                        scale: [1, 1.06, 1],
-                                    }}
-                                    transition={{
-                                        duration: node.duration,
-                                        repeat: Infinity,
-                                        ease: "easeInOut",
-                                        delay: node.delay,
-                                    }}
+                                    className="auth-erp-orb auth-anim-orb"
+                                    style={motionStyle(node)}
                                 />
                             ))}
 
@@ -296,12 +269,7 @@ export const AuthShell = ({
                             </div>
                         </aside>
 
-                        <motion.section
-                            className="auth-erp-panel"
-                            initial={{opacity: 0}}
-                            animate={{opacity: 1}}
-                            transition={{duration: 0.3, delay: 0.08}}
-                        >
+                        <section className="auth-erp-panel auth-anim-fade auth-anim-fade-panel">
                             {backTo && backLabel && (
                                 <div className="mb-6">
                                     <Link to={backTo} className="table-link text-sm">
@@ -323,13 +291,13 @@ export const AuthShell = ({
                             </div>
 
                             {form}
-                        </motion.section>
+                        </section>
                     </div>
 
                     <div className="auth-erp-corner-version">
                         <APPVersion className="text-[var(--text-tertiary)]"/>
                     </div>
-                </motion.div>
+                </div>
             </div>
         </div>
     );

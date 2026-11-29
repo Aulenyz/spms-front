@@ -1,3 +1,13 @@
+/* Plus Jakarta Sans variable (subconjunto latino, autoalojada, licencia OFL en src/assets/fonts). */
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("./assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -1160,6 +1170,65 @@
         stroke-linejoin: round;
         stroke-dasharray: 12 20 80 18;
         filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.12));
+    }
+
+    /* Animaciones decorativas del login (CSS en lugar de framer-motion). */
+    .auth-anim-fade {
+        animation: auth-fade-in 0.35s ease-out both;
+    }
+
+    .auth-anim-fade-panel {
+        animation-duration: 0.3s;
+        animation-delay: 0.08s;
+    }
+
+    .auth-anim-particle {
+        animation: auth-float-particle var(--anim-duration) ease-in-out var(--anim-delay) infinite both;
+    }
+
+    .auth-anim-orb {
+        animation: auth-float-orb var(--anim-duration) ease-in-out var(--anim-delay) infinite both;
+    }
+
+    .auth-anim-ring {
+        animation: auth-spin-ring var(--anim-duration) ease-in-out var(--anim-delay) infinite both;
+    }
+
+    .auth-anim-wave {
+        stroke-dashoffset: 240;
+        animation: auth-wave-dash var(--anim-duration) linear var(--anim-delay) infinite both;
+    }
+
+    @keyframes auth-fade-in {
+        from {opacity: 0;}
+        to {opacity: 1;}
+    }
+
+    @keyframes auth-float-particle {
+        0%, 100% {transform: translate(0, 0) scale(1); opacity: 0.18;}
+        50% {transform: translate(12px, -22px) scale(1.2); opacity: 0.58;}
+    }
+
+    @keyframes auth-float-orb {
+        0%, 100% {transform: translate(0, 0) scale(1);}
+        50% {transform: translate(10px, -18px) scale(1.06);}
+    }
+
+    @keyframes auth-spin-ring {
+        0%, 100% {transform: rotate(0deg) scale(1);}
+        50% {transform: rotate(12deg) scale(1.04);}
+    }
+
+    @keyframes auth-wave-dash {
+        0% {stroke-dashoffset: 240;}
+        50% {stroke-dashoffset: 0;}
+        100% {stroke-dashoffset: -240;}
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .auth-anim-fade, .auth-anim-particle, .auth-anim-orb, .auth-anim-ring, .auth-anim-wave {
+            animation: none;
+        }
     }
 
     .auth-erp-screen-particle {

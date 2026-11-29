@@ -1,8 +1,12 @@
-import {memo, useCallback, useState} from "react";
+import {memo, Suspense, useCallback, useState} from "react";
 import {configurationValue, formatShortDate} from "./navbarUtils.ts";
 import {useSchoolCalendar} from "./useSchoolCalendar.ts";
-import {SchoolYearModal} from "./SchoolYearModal.tsx";
-import {SettingsModal} from "./SettingsModal.tsx";
+import {lazyPage} from "../../../app/routing/lazyPage.ts";
+import {useMountOnOpen} from "../../../hooks/useMountOnOpen.ts";
+
+// Los modales (y react-datepicker) se descargan al abrirlos por primera vez, no con el shell.
+const SchoolYearModal = lazyPage(() => import("./SchoolYearModal.tsx"), "SchoolYearModal");
+const SettingsModal = lazyPage(() => import("./SettingsModal.tsx"), "SettingsModal");
 
 /** Estado del calendario escolar, inicio de año escolar y acceso a la configuración (barra superior). */
 export const SchoolCalendarControls = memo(() => {
@@ -13,6 +17,8 @@ export const SchoolCalendarControls = memo(() => {
     const closeSchoolYearForm = useCallback(() => setShowSchoolYearForm(false), []);
 
     const startLabel = formatShortDate(configurationValue(settings, "SCHOOL_YEAR_START_DATE"));
+    const mountSchoolYear = useMountOnOpen(showSchoolYearForm);
+    const mountSettings = useMountOnOpen(showSettings);
     const endLabel = formatShortDate(currentPeriod?.end);
 
     return (
@@ -45,8 +51,12 @@ export const SchoolCalendarControls = memo(() => {
                 </button>
             )}
 
-            {canConfigure && <SchoolYearModal isOpen={showSchoolYearForm} onClose={closeSchoolYearForm}/>}
-            {canConfigure && <SettingsModal isOpen={showSettings} onClose={closeSettings}/>}
+            {canConfigure && (mountSchoolYear || mountSettings) && (
+                <Suspense fallback={null}>
+                    {mountSchoolYear && <SchoolYearModal isOpen={showSchoolYearForm} onClose={closeSchoolYearForm}/>}
+                    {mountSettings && <SettingsModal isOpen={showSettings} onClose={closeSettings}/>}
+                </Suspense>
+            )}
         </>
     );
 });

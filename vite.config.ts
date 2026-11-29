@@ -8,7 +8,6 @@ const vendorChunks: Record<string, string[]> = {
     'vendor-charts': ['chart.js', 'react-chartjs-2', '@kurkle/color'],
     'vendor-forms': ['react-hook-form', '@hookform/resolvers', 'yup', 'property-expr', 'tiny-case', 'toposort'],
     'vendor-date': ['react-datepicker', 'date-fns', '@floating-ui'],
-    'vendor-motion': ['framer-motion', 'motion-dom', 'motion-utils'],
     'vendor-ui': ['react-toastify', 'clsx'],
 };
 
