@@ -13,6 +13,8 @@ import {StudentFilter} from "../../domain/filters/student/StudentFilter.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
+import {Button} from "../../components/ui/Button.tsx";
+import {SkeletonRows} from "../../components/ui/Skeleton.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {StudentForm} from "./StudentForm.tsx";
 import {queryKeys} from "../../app/query/queryKeys.ts";
@@ -28,7 +30,7 @@ export const ListStudentPage = () => {
     });
     const [showCreate, setShowCreate] = useState(false);
 
-    const {data: students = EMPTY_PAGE} = useQuery({
+    const {data: students = EMPTY_PAGE, isPending, isError, refetch} = useQuery({
         queryKey: queryKeys.students.list({filters, pagination}),
         queryFn: ({signal}) => studentService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
@@ -63,7 +65,8 @@ export const ListStudentPage = () => {
                 filters={<StudentFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={students}/>}
             >
-                <table className="table-shell">
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Listado de estudiantes</caption>
                     <thead>
                     <tr>
                         <th scope="col">Documento</th>
@@ -75,7 +78,26 @@ export const ListStudentPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {students.content.length === 0 && (
+                    {isPending && (
+                        <tr>
+                            <td colSpan={6}><SkeletonRows rows={6} className="p-4"/></td>
+                        </tr>
+                    )}
+
+                    {isError && students.content.length === 0 && (
+                        <tr>
+                            <td colSpan={6}>
+                                <EmptyState
+                                    variant="error"
+                                    title="No se pudieron cargar los estudiantes"
+                                    description="Revisa tu conexión e inténtalo de nuevo."
+                                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void refetch()}>Reintentar</Button>}
+                                />
+                            </td>
+                        </tr>
+                    )}
+
+                    {!isPending && !isError && students.content.length === 0 && (
                         <tr>
                             <td colSpan={6}>
                                 <EmptyState

@@ -5,6 +5,8 @@ import {queryKeys} from "../../app/query/queryKeys.ts";
 import {statusColors, StudentStatus, StudentStatusLabel} from "../../domain/student/Student.ts";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {Icon} from "../../components/ui/Icon.tsx";
 
 
 const studentService: StudentService = StudentService.instance;
@@ -19,14 +21,7 @@ export const StudentBreadcrumb = ({onCreate}: { onCreate?: () => void }) => {
     });
 
     return (
-        <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border px-4 py-3"
-            style={{
-                borderColor: "var(--border-soft)",
-                background: "color-mix(in srgb, var(--surface) 95%, transparent)",
-                boxShadow: "var(--shadow-soft)",
-            }}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-ds-xl border border-line bg-surface px-4 py-3 shadow-soft">
             <div className="flex flex-wrap items-center gap-2">
                 {Object.keys(status).map((value: string) => {
                     const key = value as keyof typeof StudentStatus;
@@ -45,14 +40,15 @@ export const StudentBreadcrumb = ({onCreate}: { onCreate?: () => void }) => {
 
             {hasAuthority(AuthorityKey.STUDENT_CREATE) && (
                 <div className="flex items-center gap-2">
-                    <Link className="btn btn-sm btn-light" to="/students/bulk-upload">
-                        <i className="fa fa-upload me-1"/>
-                        Carga masiva
-                    </Link>
-                    <button className="btn btn-sm btn-primary" type="button" onClick={onCreate}>
-                        <i className="fa fa-user-plus me-1"/>
+                    <Button asChild variant="secondary" size="sm">
+                        <Link to="/students/bulk-upload">
+                            <Icon name="fa-upload"/>
+                            Carga masiva
+                        </Link>
+                    </Button>
+                    <Button size="sm" leadingIcon="fa-user-plus" onClick={onCreate}>
                         Registrar
-                    </button>
+                    </Button>
                 </div>
             )}
         </div>

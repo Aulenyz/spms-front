@@ -7,6 +7,8 @@ import {LoginSchema} from '../../schemas/AuthSchemas.ts';
 import {Input} from '../../components/io/Input.tsx';
 import {Form} from "../../components/io/Form.tsx";
 import {Link} from "react-router-dom";
+import {Button} from "../../components/ui/Button.tsx";
+import {Icon} from "../../components/ui/Icon.tsx";
 import {ErrorMessage} from "../../components/io/output/ErrorMessage.tsx";
 
 export const LoginForm = () => {
@@ -42,14 +44,13 @@ export const LoginForm = () => {
                 />
             </div>
 
-            <button className="btn btn-primary flex justify-center grow">
+            <Button type="submit" size="lg" loading={loading} className="w-full">
                 Iniciar sesión
-                {loading && <i className="fa fa-spin fa-spinner"/>}
-            </button>
+            </Button>
 
             <Link to="/auth/send-recover"
-                  className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center justify-center gap-2 transition-colors mt-1">
-                <i className="fa fa-unlock-alt text-blue-500"></i>
+                  className="mt-1 flex items-center justify-center gap-2 rounded-ds-sm text-sm font-medium text-accent-deep transition-colors duration-fast hover:underline">
+                <Icon name="fa-unlock-alt"/>
                 Recuperar contraseña
             </Link>
 

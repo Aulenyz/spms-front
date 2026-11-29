@@ -1,7 +1,6 @@
 import {lazy, Suspense, useEffect, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Link, useParams} from "react-router-dom";
-import clsx from "clsx";
 import {toast} from "react-toastify";
 
 import {queryKeys} from "../../app/query/queryKeys.ts";
@@ -17,7 +16,12 @@ import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {LoadingContent} from "../../components/io/output/LoadingContent.tsx";
 import {DetailHeader} from "../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
-import {Badge, StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
+import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
+import {Badge} from "../../components/ui/Badge.tsx";
+import {Button} from "../../components/ui/Button.tsx";
+import {Icon} from "../../components/ui/Icon.tsx";
+import {Tabs} from "../../components/ui/Tabs.tsx";
+import {SkeletonCard, SkeletonRows} from "../../components/ui/Skeleton.tsx";
 import {CourseAssignmentModal} from "./CourseAssignmentModal.tsx";
 import {PermittedLink} from "../../components/auth/PermittedLink.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
@@ -120,7 +124,17 @@ export const CourseDetailsPage = () => {
         setShowAssignmentModal(true);
     };
 
-    if (courseQuery.isLoading) return <LoadingContent loading className="py-16"/>;
+    if (courseQuery.isLoading) return (
+        <div className="space-y-4" aria-busy="true">
+            <SkeletonCard className="h-28"/>
+            <SkeletonRows rows={4}/>
+        </div>
+    );
+    if (courseQuery.isError && !course) return (
+        <EmptyState variant="error" title="No se pudo cargar el curso"
+                    description="Revisa tu conexión e inténtalo de nuevo."
+                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void courseQuery.refetch()}>Reintentar</Button>}/>
+    );
     if (!course) return <EmptyState title="No se encontró el curso"
                                     description="Vuelve al listado e intenta nuevamente." icon="fa-book"/>;
 
@@ -135,39 +149,37 @@ export const CourseDetailsPage = () => {
                 subtitle={subtitle || "Sin área especializada"}
                 badges={<>
                     <StatusBadge active={course.active}/>
-                    <Badge>{assignments.length} {assignments.length === 1 ? "materia" : "materias"}</Badge>
-                    {withoutTeacher > 0 && <Badge>{withoutTeacher} sin profesor</Badge>}
+                    <Badge>{`${assignments.length} ${assignments.length === 1 ? "materia" : "materias"}`}</Badge>
+                    {withoutTeacher > 0 && <Badge tone="warning" icon="fa-user-slash">{`${withoutTeacher} sin profesor`}</Badge>}
                 </>}
             />
 
-            <nav className="section-tabs w-fit">
-                {visibleTabs.map((item) => (
-                    <button key={item.key} type="button" onClick={() => setTab(item.key)}
-                            className={clsx("section-tab", tab === item.key && "section-tab-active")}>
-                        <i className={`fa ${item.icon}`}/><span>{item.label}</span>
-                    </button>
-                ))}
-            </nav>
+            <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
+                <Tabs.List aria-label="Secciones del curso">
+                    {visibleTabs.map((item) => (
+                        <Tabs.Trigger key={item.key} value={item.key} icon={item.icon}>{item.label}</Tabs.Trigger>
+                    ))}
+                </Tabs.List>
 
+                <Tabs.Content value={tab} className="space-y-4">
             {tab === "subjects" && (
                 <DetailSection title="Materias y profesores" flush
                                actions={managed && course?.templateId ? (
-                                   <Link to={`/courses/templates/${course.templateId}`} className="btn btn-sm">
-                                       <i className="fa fa-layer-group"/>Ver curso base
-                                   </Link>
+                                   <Button asChild variant="secondary" size="sm">
+                                       <Link to={`/courses/templates/${course.templateId}`}><Icon name="fa-layer-group"/>Ver curso base</Link>
+                                   </Button>
                                ) : editableAssignments && (
-                                   <button type="button" className="btn btn-sm btn-primary" onClick={() => openAssignmentModal()}>
-                                       <i className="fa fa-plus"/>Agregar materia
-                                   </button>
+                                   <Button size="sm" leadingIcon="fa-plus" onClick={() => openAssignmentModal()}>Agregar materia</Button>
                                )}>
                     {assignments.length ? (
                         <table className="table-shell">
+                            <caption className="sr-only">Materias y profesores del curso</caption>
                             <thead>
                             <tr>
-                                <th>Materia</th>
-                                <th>Profesor</th>
-                                <th>Horario</th>
-                                {editableAssignments && <th className="w-12"/>}
+                                <th scope="col">Materia</th>
+                                <th scope="col">Profesor</th>
+                                <th scope="col">Horario</th>
+                                {editableAssignments && <th scope="col" className="w-12"><span className="sr-only">Acciones</span></th>}
                             </tr>
                             </thead>
                             <tbody>
@@ -255,20 +267,21 @@ export const CourseDetailsPage = () => {
             {tab === "students" && (
                 <DetailSection title="Estudiantes inscritos" flush
                                actions={<label className="input input-sm w-full sm:w-72">
-                                   <i className="fa fa-search me-1 text-[var(--text-tertiary)]"/>
-                                   <input value={studentTerm} placeholder="Buscar por nombre o matrícula"
+                                   <Icon name="fa-search" className="me-1 text-fg-muted"/>
+                                   <input aria-label="Buscar estudiantes" value={studentTerm} placeholder="Buscar por nombre o matrícula"
                                           onChange={(event) => {
                                               setStudentTerm(event.target.value);
                                               setStudentPagination((prev) => ({...prev, page: 0}));
                                           }}/>
                                </label>}>
-                    {enrollmentsQuery.isLoading ? <LoadingContent loading className="py-16"/> : enrollments.content.length ? (
+                    {enrollmentsQuery.isLoading ? <SkeletonRows rows={5} className="p-4"/> : enrollments.content.length ? (
                         <table className="table-shell">
+                            <caption className="sr-only">Estudiantes inscritos en el curso</caption>
                             <thead>
                             <tr>
-                                <th>Matrícula</th>
-                                <th>Estudiante</th>
-                                <th>Inscripción</th>
+                                <th scope="col">Matrícula</th>
+                                <th scope="col">Estudiante</th>
+                                <th scope="col">Inscripción</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -296,6 +309,9 @@ export const CourseDetailsPage = () => {
                     )}
                 </DetailSection>
             )}
+
+                </Tabs.Content>
+            </Tabs>
 
             <CourseAssignmentModal courseId={id} assignment={assignmentToEdit} open={editableAssignments && showAssignmentModal}
                                    onClose={() => setShowAssignmentModal(false)} onSaved={reloadCourse}/>
