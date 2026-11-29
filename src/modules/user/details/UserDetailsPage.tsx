@@ -173,6 +173,14 @@ export const UserDetailsPage = () => {
                                 </span>),
                         },
                         ...(roleDetails?.description ? [{label: "Sobre su rol", value: roleDetails.description, full: true}] : []),
+                        {
+                            label: "App móvil", full: true, value: (
+                                <span className="inline-flex items-center gap-2 text-sm" style={{color: "var(--text-secondary)"}}>
+                                    <i className="fa fa-mobile-screen-button" aria-hidden="true"/>
+                                    La app móvil está disponible para todos los usuarios activos de la organización.
+                                </span>
+                            ),
+                        },
                     ]}/>
                 </DetailSection>
             )}

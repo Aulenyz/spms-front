@@ -3,9 +3,10 @@ import { BulkValidationResult, BulkValidationItem } from "../../../domain/studen
 interface Props {
     result: BulkValidationResult;
     validatedAt: Date;
+    title?: string;
 }
 
-export const ValidationConsole = ({ result }: Props) => {
+export const ValidationConsole = ({ result, title = 'Consola de validación' }: Props) => {
     const { totalRows, summary, errors, warnings } = result;
     const rows: BulkValidationItem[] = [...errors, ...warnings];
 
@@ -23,7 +24,7 @@ export const ValidationConsole = ({ result }: Props) => {
                     <div className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white shadow-sm">
                         <i className="fa fa-terminal text-slate-600 text-xs" />
                     </div>
-                    <span className="text-base font-semibold text-slate-800 tracking-tight">Consola de validación</span>
+                    <span className="text-base font-semibold text-slate-800 tracking-tight">{title}</span>
                 </div>
                 
                 <div className="flex items-center gap-3">

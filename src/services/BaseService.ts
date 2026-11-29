@@ -67,6 +67,18 @@ export abstract class BaseService<R = unknown> {
         return this.execRequest<T>(url, options, false);
     }
 
+    /**
+     * POST multipart/form-data (p. ej. archivos). El navegador pone el Content-Type con su boundary,
+     * por eso no se define aquí.
+     */
+    protected multipart<T>(endpoint: string = '', data: Record<string, string | Blob> = {}, headers: Record<string, string> = {}): Promise<T> {
+        const formData = new FormData();
+        Object.entries(data).forEach(([key, value]) => formData.append(key, value));
+        const url: string = (this.isFull ? '' : environment.apiURL) + this.baseURL + endpoint;
+        const options: RequestInit = {method: 'POST', headers, body: formData};
+        return this.execRequest<T>(url, options, false);
+    }
+
     protected put<T>(endpoint: string = '', body?: any, headers: Record<string, string> = {}): Promise<T> {
         const url: string = (this.isFull ? '' : environment.apiURL) + this.baseURL + endpoint;
         const options: RequestInit = {method: 'PUT', headers, body: JSON.stringify(body)};

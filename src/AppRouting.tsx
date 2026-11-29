@@ -58,7 +58,7 @@ export const AppRouting = () => {
                 <Route path="catalog/*" element={<RequireAuthority authority={AuthorityKey.CATALOG_VIEW}><CatalogRouting/></RequireAuthority>}/>
                 <Route path="guardians/*" element={<RequireAuthority authority={AuthorityKey.GUARDIANS_VIEW}><GuardianRouting/></RequireAuthority>}/>
                 <Route path="specializations/*" element={<SpecializationRouting/>}/>
-                <Route path="specializations/create" element={<SpecializationForm/>}/>
+                <Route path="specializations/create" element={<RequireAuthority authority={AuthorityKey.SPECIALIZATION_CREATE}><SpecializationForm/></RequireAuthority>}/>
                 <Route path="/users" element={<UserOptionsPage/>}>
                     <Route index element={<UserListPage/>}/>
                     <Route path="roles" element={<RoleListPage/>}/>

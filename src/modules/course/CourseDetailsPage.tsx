@@ -21,6 +21,7 @@ import {Badge, StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
 import {CourseAssignmentModal} from "./CourseAssignmentModal.tsx";
 import {PermittedLink} from "../../components/auth/PermittedLink.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {CourseWeekSchedule} from "./CourseWeekSchedule.tsx";
 import {CourseEvaluationPeriods} from "./CourseEvaluationPeriods.tsx";
 import {describeSlots} from "./template/schedule.ts";
@@ -46,6 +47,9 @@ const studentName = (enrollment: Enrollment) =>
 export const CourseDetailsPage = () => {
     const {id} = useParams<{ id: string }>();
     const queryClient = useQueryClient();
+    const {hasAuthority} = useAuthContext();
+    /** Asignar materias y profesores es editar la estructura académica, igual que en el curso base. */
+    const canEditAssignments = hasAuthority(AuthorityKey.COURSE_TEMPLATE_EDIT);
     const [studentTerm, setStudentTerm] = useState("");
     const [studentPagination, setStudentPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [showAssignmentModal, setShowAssignmentModal] = useState(false);
@@ -80,6 +84,7 @@ export const CourseDetailsPage = () => {
     /** Un curso generado desde un curso base no cambia sus materias ni profesores: vienen de allá. */
     const managed = Boolean(course?.templateId);
     const withoutTeacher = assignments.filter((assignment) => !assignment.teacher).length;
+    const editableAssignments = !managed && canEditAssignments;
 
     const reloadCourse = () => void queryClient.invalidateQueries({queryKey: queryKeys.courses.all});
     const hasSchedule = assignments.some((assignment) => assignment.slots?.length);
@@ -102,6 +107,7 @@ export const CourseDetailsPage = () => {
     };
 
     const openAssignmentModal = (assignment?: CourseAcademicAssignment | null) => {
+        if (!editableAssignments) return;
         setAssignmentToEdit(assignment ?? null);
         setShowAssignmentModal(true);
     };
@@ -141,7 +147,7 @@ export const CourseDetailsPage = () => {
                                    <Link to={`/courses/templates/${course.templateId}`} className="btn btn-sm">
                                        <i className="fa fa-layer-group"/>Ver curso base
                                    </Link>
-                               ) : (
+                               ) : editableAssignments && (
                                    <button type="button" className="btn btn-sm btn-primary" onClick={() => openAssignmentModal()}>
                                        <i className="fa fa-plus"/>Agregar materia
                                    </button>
@@ -153,7 +159,7 @@ export const CourseDetailsPage = () => {
                                 <th>Materia</th>
                                 <th>Profesor</th>
                                 <th>Horario</th>
-                                {!managed && <th className="w-12"/>}
+                                {editableAssignments && <th className="w-12"/>}
                             </tr>
                             </thead>
                             <tbody>
@@ -177,7 +183,7 @@ export const CourseDetailsPage = () => {
                                             ? describeSlots(assignment.slots).map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)
                                             : <span className="text-[var(--text-tertiary)]">Sin horario</span>}
                                     </td>
-                                    {!managed && (
+                                    {editableAssignments && (
                                         <td className="text-right">
                                             <button type="button" className="row-action" title="Cambiar profesor"
                                                     aria-label="Cambiar profesor" onClick={() => openAssignmentModal(assignment)}>
@@ -194,7 +200,9 @@ export const CourseDetailsPage = () => {
                             <EmptyState title="Sin materias" icon="fa-book"
                                         description={managed
                                             ? "Las materias y profesores se definen en el curso base y llegan con \"Generar o actualizar curso\"."
-                                            : "Agrega materias y su profesor a este curso."}/>
+                                            : editableAssignments
+                                                ? "Agrega materias y su profesor a este curso."
+                                                : "Este curso todavía no tiene materias asignadas."}/>
                         </div>
                     )}
                 </DetailSection>
@@ -219,7 +227,8 @@ export const CourseDetailsPage = () => {
                 </DetailSection>
             )}
 
-            {tab === "evaluations" && id && <CourseEvaluationPeriods courseId={id} templateId={course.templateId}/>}
+            {tab === "evaluations" && id && <CourseEvaluationPeriods courseId={id} templateId={course.templateId}
+                                                                       canEdit={canEditAssignments}/>}
 
             {tab === "students" && (
                 <DetailSection title="Estudiantes inscritos" flush
@@ -266,7 +275,7 @@ export const CourseDetailsPage = () => {
                 </DetailSection>
             )}
 
-            <CourseAssignmentModal courseId={id} assignment={assignmentToEdit} open={showAssignmentModal}
+            <CourseAssignmentModal courseId={id} assignment={assignmentToEdit} open={editableAssignments && showAssignmentModal}
                                    onClose={() => setShowAssignmentModal(false)} onSaved={reloadCourse}/>
         </div>
     );

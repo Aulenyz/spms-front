@@ -15,6 +15,8 @@ import {ProductCategoryCard} from "./ProductCategoryCard.tsx";
 import {ProductCategoryActions} from "./ProductCategoryActions.tsx";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {ProductCategoryForm} from "./ProductCategoryForm.tsx";
+import {useAuthContext} from "../../../contexts/AuthContext.tsx";
+import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 
 const productCategoryService = ProductCategoryService.instance;
 const EMPTY_PAGE: Page<ProductCategory> = Pagination.empty<ProductCategory>();
@@ -27,6 +29,8 @@ const getApiErrorMessage = (error: unknown) => {
 };
 
 export const ListProductCategoryPage = () => {
+    const {hasAuthority} = useAuthContext();
+    const canEdit = hasAuthority(AuthorityKey.CATALOG_EDIT);
     const [pagination, setPagination] = useState(Pagination.ofSize(6));
     const [filters, setFilters] = useState<ProductCategorySearchFilters>({term: "", active: true});
     const [showCreate, setShowCreate] = useState(false);
@@ -59,7 +63,7 @@ export const ListProductCategoryPage = () => {
     }, []);
 
     const handleEdit = async (category: ProductCategory) => {
-        if (!category.id || category.isSystem || loadingEdit) return;
+        if (!canEdit || !category.id || category.isSystem || loadingEdit) return;
         setLoadingEdit(true);
         try {
             setEditing(await productCategoryService.getCategory(category.id));
@@ -77,7 +81,7 @@ export const ListProductCategoryPage = () => {
                 description="Agrupa los conceptos de pago: inscripciones, mensualidades, materiales y otros cargos."
             />
 
-            <ProductCategoryActions counts={statusCounts} onCreate={() => setShowCreate(true)}/>
+            <ProductCategoryActions counts={statusCounts} onCreate={canEdit ? () => setShowCreate(true) : undefined}/>
 
             <DataTableCard
                 title="Categorías"
@@ -105,7 +109,7 @@ export const ListProductCategoryPage = () => {
                                 <ProductCategoryCard
                                     key={category.id ?? category.code}
                                     category={category}
-                                    onEdit={handleEdit}
+                                    onEdit={canEdit ? handleEdit : undefined}
                                 />
                             ))}
                         </div>
@@ -115,7 +119,7 @@ export const ListProductCategoryPage = () => {
 
             <LeftModal
                 title="Nueva categoría"
-                isOpen={showCreate}
+                isOpen={canEdit && showCreate}
                 onClose={() => setShowCreate(false)}
                 className="w-[420px] h-full z-[9999]"
             >
@@ -127,7 +131,7 @@ export const ListProductCategoryPage = () => {
 
             <LeftModal
                 title="Editar categoría"
-                isOpen={Boolean(editing)}
+                isOpen={canEdit && Boolean(editing)}
                 onClose={() => setEditing(null)}
                 className="w-[420px] h-full z-[9999]"
             >

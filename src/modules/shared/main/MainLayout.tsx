@@ -9,6 +9,7 @@ import {RouteErrorBoundary} from "../../../app/routing/RouteErrorBoundary.tsx";
 import {resolveRouteAuthority} from "../../../app/security/routeAuthorities.ts";
 import {resolveFirstAuthorizedPath, resolveRouteTone} from "../../../app/navigation/menu.ts";
 import {AssistantChat} from "../../assistant/AssistantChat.tsx";
+import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 
 const resolvePageMeta = (pathname: string) => {
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
@@ -216,7 +217,7 @@ export const MainLayout = () => {
                     </div>
                 </main>
             </div>
-            <AssistantChat/>
+            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <AssistantChat/>}
         </div>
     );
 };

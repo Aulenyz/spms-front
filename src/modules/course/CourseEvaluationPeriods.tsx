@@ -14,6 +14,7 @@ import {LoadingContent} from "../../components/io/output/LoadingContent.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {DatePicker} from "../../components/io/DatePicker.tsx";
 import {PeriodList} from "../../components/ui/detail/PeriodList.tsx";
+import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 
 const courseService = CourseService.instance;
 
@@ -41,7 +42,12 @@ const daysBetween = (from: string, to: string): number =>
  * Períodos de evaluación del curso (P1, P2...): los profesores califican cada materia por período y publican
  * desde la app. Son sucesivos y van dentro del año escolar.
  */
-export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: string; templateId?: number | null }) => {
+export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
+    courseId: string;
+    templateId?: number | null;
+    /** Puede crear, editar, extender y eliminar períodos; sin el permiso la sección es de solo lectura. */
+    canEdit: boolean;
+}) => {
     /** Un curso generado desde un curso base no define sus períodos: vienen de allá. */
     const managed = Boolean(templateId);
     const queryClient = useQueryClient();
@@ -90,13 +96,21 @@ export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: stri
                 <Link to={`/courses/templates/${templateId}`} className="btn btn-sm">
                     <i className="fa fa-layer-group"/>Ver curso base
                 </Link>
-            ) : periods.length > 0 && (
+            ) : canEdit && periods.length > 0 && (
                 <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setCreating(true)}>
                     <i className="fa fa-plus"/>Agregar período
                 </button>
             )}
         >
-            {periodsQuery.isLoading ? <LoadingContent loading className="py-12"/> : periods.length === 0 ? (
+            {periodsQuery.isLoading ? <LoadingContent loading className="py-12"/> : periodsQuery.isError && !periodsQuery.data ? (
+                <div className="space-y-3 text-center">
+                    <EmptyState title="No se pudieron cargar los períodos" icon="fa-triangle-exclamation"
+                                description="Revisa tu conexión e inténtalo de nuevo."/>
+                    <button type="button" className="btn btn-sm" disabled={periodsQuery.isFetching} onClick={() => void periodsQuery.refetch()}>
+                        <i className={periodsQuery.isFetching ? "fa fa-spinner fa-spin" : "fa fa-rotate-right"}/>Reintentar
+                    </button>
+                </div>
+            ) : periods.length === 0 ? (
                 <div className="flex flex-col items-center gap-4 rounded-[18px] border border-dashed px-6 py-10 text-center"
                      style={{borderColor: "var(--border-strong)", background: "var(--surface-muted)"}}>
                     <span className="inline-flex h-14 w-14 items-center justify-center rounded-[18px] text-xl"
@@ -108,10 +122,12 @@ export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: stri
                         <p className="mt-1 max-w-md text-sm" style={{color: "var(--text-secondary)"}}>
                             {managed
                                 ? "Defínelos en el curso base y usa \"Generar o actualizar curso\": llegan a todas sus secciones."
-                                : "Reparte el año con un clic o créalos uno por uno."}
+                                : canEdit
+                                    ? "Reparte el año con un clic o créalos uno por uno."
+                                    : "Todavía no se han definido los períodos de evaluación de este curso."}
                         </p>
                     </div>
-                    {!managed && (
+                    {!managed && canEdit && (
                         <div className="flex flex-wrap items-center justify-center gap-2">
                             {GENERATE_OPTIONS.map((count) => (
                                 <button key={count} type="button" className="btn btn-sm" disabled={busy} onClick={() => void generate(count)}>
@@ -128,8 +144,8 @@ export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: stri
                 <div className="space-y-3">
                     <PeriodList rows={periods.map((period, index) => {
                         const ended = period.state === "ENDED";
-                        const extendable = ended && period.extendable === true;
-                        const deletable = !managed && period.id === last?.id && !period.used && !ended;
+                        const extendable = canEdit && ended && period.extendable === true;
+                        const deletable = canEdit && !managed && period.id === last?.id && !period.used && !ended;
                         const next = periods[index + 1];
                         return {
                             key: period.id,
@@ -163,7 +179,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: stri
                                             title="Extender el fin, por si se alargan los días" aria-label={`Extender el fin de ${period.code}`}>
                                         <i className="fa fa-calendar-plus"/>Extender
                                     </button>
-                                ) : !managed && (
+                                ) : canEdit && !managed && (
                                     <button type="button" className="row-action" title="Editar" aria-label={`Editar ${period.code}`}
                                             disabled={busy} onClick={() => setEditing(period)}>
                                         <i className="fa fa-pen"/>
@@ -197,7 +213,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId}: { courseId: stri
             )}
 
             <PeriodFormModal
-                open={creating || editing !== null}
+                open={canEdit && (creating || editing !== null)}
                 period={editing}
                 nextSequence={(last?.sequence ?? 0) + 1}
                 suggestedStart={last ? nextDay(last.endsAt) : undefined}
