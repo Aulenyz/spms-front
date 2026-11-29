@@ -103,7 +103,7 @@ export const ListCourseTemplatePage = () => {
                 title="Nuevo curso base"
                 isOpen={showCreate}
                 onClose={() => setShowCreate(false)}
-                className="w-[420px] h-full z-[9999]"
+                className="w-[min(420px,100vw)] h-full z-[9999]"
             >
                 <CourseTemplateForm
                     onDone={() => setShowCreate(false)}
