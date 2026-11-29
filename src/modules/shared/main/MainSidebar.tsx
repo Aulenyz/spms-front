@@ -1,13 +1,17 @@
-import {useMemo, useState} from "react";
+import {Suspense, useMemo, useState} from "react";
 import clsx from "clsx";
 import {NavLink, useLocation} from "react-router-dom";
 import {toast} from "react-toastify";
 import logo from "../../../assets/images/logo.webp";
 import {navigationSections, secondaryQuickLinks} from "../../../app/navigation/menu.ts";
 import {APP_DESCRIPTOR, APP_SHORT_NAME} from "../../../app/config/branding.ts";
-import {RegisterPaymentModal} from "../../billing/payment/RegisterPaymentModal.tsx";
+import {lazyPage} from "../../../app/routing/lazyPage.ts";
+import {useMountOnOpen} from "../../../hooks/useMountOnOpen.ts";
 import {useBillingSettings} from "../../billing/useBillingSettings.ts";
 import {AuthContextValue, useAuthContext} from "../../../contexts/AuthContext.tsx";
+
+// El modal de cobro (804 líneas y servicios de facturación) se descarga al abrirlo.
+const RegisterPaymentModal = lazyPage(() => import("../../billing/payment/RegisterPaymentModal.tsx"), "RegisterPaymentModal");
 
 type MainSidebarProps = {
     collapsed: boolean;
@@ -24,6 +28,7 @@ export const MainSidebar = ({
     const location = useLocation();
     const {current, hasAuthority}: AuthContextValue = useAuthContext();
     const [showCollectionModal, setShowCollectionModal] = useState(false);
+    const mountCollectionModal = useMountOnOpen(showCollectionModal);
     const [query, setQuery] = useState("");
     const [openSections, setOpenSections] = useState<string[]>([
         navigationSections[0]?.title ?? "",
@@ -276,7 +281,11 @@ export const MainSidebar = ({
                 </div>
             </aside>
 
-            <RegisterPaymentModal isOpen={showCollectionModal} onClose={() => setShowCollectionModal(false)}/>
+            {mountCollectionModal && (
+                <Suspense fallback={null}>
+                    <RegisterPaymentModal isOpen={showCollectionModal} onClose={() => setShowCollectionModal(false)}/>
+                </Suspense>
+            )}
         </>
     );
 };

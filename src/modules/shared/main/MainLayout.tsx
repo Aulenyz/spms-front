@@ -8,8 +8,11 @@ import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {RouteErrorBoundary} from "../../../app/routing/RouteErrorBoundary.tsx";
 import {resolveRouteAuthority} from "../../../app/security/routeAuthorities.ts";
 import {resolveFirstAuthorizedPath, resolveRouteTone} from "../../../app/navigation/menu.ts";
-import {AssistantChat} from "../../assistant/AssistantChat.tsx";
+import {lazyPage} from "../../../app/routing/lazyPage.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+
+// El asistente es opcional y no debe bloquear el pintado del shell.
+const AssistantChat = lazyPage(() => import("../../assistant/AssistantChat.tsx"), "AssistantChat");
 
 const resolvePageMeta = (pathname: string) => {
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
@@ -217,7 +220,7 @@ export const MainLayout = () => {
                     </div>
                 </main>
             </div>
-            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <AssistantChat/>}
+            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <Suspense fallback={null}><AssistantChat/></Suspense>}
         </div>
     );
 };
