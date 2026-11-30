@@ -1,4 +1,4 @@
-import {Suspense, useEffect, useState} from "react";
+import {lazy, Suspense, useEffect, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Link, useParams} from "react-router-dom";
 import clsx from "clsx";
@@ -29,14 +29,22 @@ import {describeSlots} from "./template/schedule.ts";
 import {ExportMenu} from "../../components/ui/ExportMenu.tsx";
 import {downloadScheduleImage, downloadSchedulePdf, fileNameOf} from "./scheduleExport.ts";
 
-type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students";
+const CourseGradesTab = lazy(() => import("./grades/CourseGradesTab.tsx").then((module) => ({default: module.CourseGradesTab})));
+const CourseFinalGradesTab = lazy(() => import("./grades/CourseFinalGradesTab.tsx").then((module) => ({default: module.CourseFinalGradesTab})));
 
-const TABS: Array<{ key: TabKey; label: string; icon: string }> = [
+
+type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students" | "grades" | "finals";
+
+/** Pestañas con `authority` solo aparecen a quien tiene el permiso. */
+const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: AuthorityKey }> = [
     {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
     {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
+    {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user", authority: AuthorityKey.ATTENDANCE_VIEW},
+    {key: "grades", label: "Calificaciones", icon: "fa-table-list", authority: AuthorityKey.GRADES_VIEW},
+    {key: "finals", label: "Notas finales", icon: "fa-award", authority: AuthorityKey.GRADES_VIEW},
 ];
 
 const courseService = CourseService.instance;
@@ -58,11 +66,12 @@ export const CourseDetailsPage = () => {
     const [showAssignmentModal, setShowAssignmentModal] = useState(false);
     const [assignmentToEdit, setAssignmentToEdit] = useState<CourseAcademicAssignment | null>(null);
     const canViewAttendance = hasAuthority(AuthorityKey.ATTENDANCE_VIEW);
-    const tabs = TABS.filter((item) => item.key !== "attendance" || canViewAttendance);
-    const [tab, setTab] = useState<TabKey>(() => {
+    const visibleTabs = TABS.filter((item) => !item.authority || hasAuthority(item.authority));
+    const [savedTab, setTab] = useState<TabKey>(() => {
         const saved = id ? localStorage.getItem(`course-details-tab-${id}`) : null;
-        return tabs.some((item) => item.key === saved) ? saved as TabKey : "subjects";
+        return TABS.some((item) => item.key === saved) ? saved as TabKey : "subjects";
     });
+    const tab: TabKey = visibleTabs.some((item) => item.key === savedTab) ? savedTab : "subjects";
 
     useEffect(() => {
         if (id) localStorage.setItem(`course-details-tab-${id}`, tab);
@@ -138,7 +147,7 @@ export const CourseDetailsPage = () => {
             />
 
             <nav className="section-tabs w-fit">
-                {tabs.map((item) => (
+                {visibleTabs.map((item) => (
                     <button key={item.key} type="button" onClick={() => setTab(item.key)}
                             className={clsx("section-tab", tab === item.key && "section-tab-active")}>
                         <i className={`fa ${item.icon}`}/><span>{item.label}</span>
@@ -238,6 +247,20 @@ export const CourseDetailsPage = () => {
             {tab === "attendance" && canViewAttendance && id && (
                 <Suspense fallback={<LoadingContent loading className="py-16"/>}>
                     <CourseAttendanceTab courseId={id} assignments={assignments}/>
+                </Suspense>
+            )}
+
+            {tab === "grades" && id && (
+                <Suspense fallback={<LoadingContent loading className="py-10"/>}>
+                    <CourseGradesTab courseId={id} assignments={assignments}
+                                     canReopen={hasAuthority(AuthorityKey.GRADES_REOPEN)}
+                                     canEditDeadlines={hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_EDIT)}/>
+                </Suspense>
+            )}
+
+            {tab === "finals" && id && (
+                <Suspense fallback={<LoadingContent loading className="py-10"/>}>
+                    <CourseFinalGradesTab courseId={id}/>
                 </Suspense>
             )}
 
