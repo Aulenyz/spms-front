@@ -14,13 +14,16 @@ interface SearchableSelectProps {
     onSelect: (value: Optional<PlainValue>) => void;
     className?: string;
     portal?: boolean;
+    /** Id del campo (para enlazarlo con un `<label htmlFor>` y su `aria-describedby`). */
+    id?: string;
+    describedBy?: string;
     /** Milisegundos de espera antes de invocar `onSearch` (evita una petición por tecla). */
     searchDelay?: number;
 }
 
 export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
     (props: SearchableSelectProps, inputRef) => {
-        const {options, onSelect, onSearch, value, hasError, className, text, portal = false, searchDelay = 300} = props;
+        const {options, onSelect, onSearch, value, hasError, className, text, portal = false, searchDelay = 300, id, describedBy} = props;
         const [isFirst, setIsFirst]: State<boolean> = useState(true);
         const [isOpen, setIsOpen]: State<boolean> = useState(false);
         const listId = useId();
@@ -149,7 +152,9 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
                         })}
                         placeholder={text}
                         role="combobox"
-                        aria-label={text}
+                        id={id}
+                        aria-label={id ? undefined : text}
+                        aria-describedby={describedBy}
                         aria-expanded={isOpen}
                         aria-haspopup="listbox"
                         aria-controls={isOpen ? listId : undefined}
