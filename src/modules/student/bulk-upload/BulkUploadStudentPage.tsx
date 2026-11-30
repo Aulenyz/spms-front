@@ -9,6 +9,7 @@ import { StudentService } from '../../../services/student/StudentService';
 import { BulkLoadBreadcrumb } from '../../breadcrumb/BulkLoadBreadcrumb';
 import { ValidationConsole } from './ValidationConsole';
 import { BulkImportResult, BulkValidationResult } from '../../../domain/student/BulkValidation.ts';
+import { BulkOptionalColumnsGuide } from './BulkOptionalColumnsGuide';
 import { toBulkLoadFailure, useStudentBulkLoad } from './useStudentBulkLoad.ts';
 
 const studentService = StudentService.instance;
@@ -179,6 +180,8 @@ export const BulkUploadStudentPage = () => {
                 onDownload={handleDownloadTemplate}
                 downloading={downloading}
             />
+
+            <BulkOptionalColumnsGuide />
 
             {/* DROPZONE CARD */}
             <div className="border border-slate-200 rounded-xl p-4 bg-white">

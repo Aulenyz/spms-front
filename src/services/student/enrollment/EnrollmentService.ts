@@ -25,7 +25,20 @@ export class EnrollmentService extends BaseService<Enrollment> {
         return this.get<EnrollmentStanding>("/standing", {studentId});
     }
 
+    /** Retira la inscripción: fecha (primer día fuera) y motivo obligatorios. */
+    withdraw(id: number, payload: {date: string; reason: string}): Promise<Enrollment> {
+        return this.post<Enrollment>(`/${id}/withdraw`, payload);
+    }
 
+    /** Reintegra al estudiante retirado al mismo curso; la fecha por defecto es hoy. */
+    reinstate(id: number, payload: {date?: string; note?: string} = {}): Promise<Enrollment> {
+        return this.post<Enrollment>(`/${id}/reinstate`, payload);
+    }
+
+    /** Registra el centro de origen de un estudiante trasladado. */
+    registerTransfer(id: number, payload: {transferredFrom: string; notes?: string}): Promise<Enrollment> {
+        return this.put<Enrollment>(`/${id}/transfer`, payload);
+    }
 
     byCourse(courseId: number | string, term: string = "", pagination: Pagination = Pagination.default): Promise<Page<Enrollment>> {
         return this.getAll({courseId, term}, pagination);

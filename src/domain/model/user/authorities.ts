@@ -8,6 +8,8 @@ export enum AuthorityKey {
     DASHBOARD_VIEW = "DASHBOARD_VIEW",
     STUDENTS_VIEW = "STUDENTS_VIEW",
     STUDENT_CREATE = "STUDENT_CREATE",
+    STUDENT_EDIT = "STUDENT_EDIT",
+    STUDENT_HEALTH_VIEW = "STUDENT_HEALTH_VIEW",
     COURSES_VIEW = "COURSES_VIEW",
     COURSE_DETAILS_VIEW = "COURSE_DETAILS_VIEW",
     GRADES_VIEW = "GRADES_VIEW",
@@ -31,6 +33,7 @@ export enum AuthorityKey {
     DISCOUNTS_VIEW = "DISCOUNTS_VIEW",
     ENROLLMENTS_VIEW = "ENROLLMENTS_VIEW",
     ENROLLMENT_CREATE = "ENROLLMENT_CREATE",
+    ENROLLMENT_WITHDRAW = "ENROLLMENT_WITHDRAW",
     USERS_VIEW = "USERS_VIEW",
     USER_DETAILS_VIEW = "USER_DETAILS_VIEW",
     USER_EDIT = "USER_EDIT",
@@ -87,6 +90,8 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
 
     [AuthorityKey.STUDENTS_VIEW]: "Permite ver el listado de estudiantes.",
     [AuthorityKey.STUDENT_CREATE]: "Permite registrar estudiantes desde los flujos habilitados del sistema.",
+    [AuthorityKey.STUDENT_EDIT]: "Permite editar la ficha del estudiante: datos, acta de nacimiento y RNE.",
+    [AuthorityKey.STUDENT_HEALTH_VIEW]: "Permite ver y editar los datos de salud y el contacto de emergencia del estudiante.",
 
     [AuthorityKey.COURSES_VIEW]: "Permite ver el listado de cursos.",
     [AuthorityKey.COURSE_DETAILS_VIEW]: "Permite acceder a la pantalla de detalles de un curso.",
@@ -115,7 +120,8 @@ export const AuthorityDescriptionMap: Record<AuthorityKey, string> = {
     [AuthorityKey.DISCOUNTS_VIEW]: "Permite acceder al módulo de descuentos.",
 
     [AuthorityKey.ENROLLMENTS_VIEW]: "Permite ver el listado de inscripciones.",
-    [AuthorityKey.ENROLLMENT_CREATE]: "Permite registrar nuevas inscripciones.",
+    [AuthorityKey.ENROLLMENT_CREATE]: "Permite registrar nuevas inscripciones y registrar traslados.",
+    [AuthorityKey.ENROLLMENT_WITHDRAW]: "Permite retirar estudiantes de un curso y reintegrarlos.",
 
     [AuthorityKey.USERS_VIEW]: "Permite ver el listado de usuarios.",
     [AuthorityKey.USER_DETAILS_VIEW]: "Permite acceder a los detalles de un usuario.",

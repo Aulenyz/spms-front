@@ -7,13 +7,64 @@ export interface Student extends BaseModel {
     lastname: String
     gender: Gender
     status: StudentStatus
+    birthDate?: string
+    rne?: string
+    birthCertificateBook?: string
+    birthCertificateFolio?: string
+    initialCondition?: InitialCondition
+    /** Solo llega para quien tiene STUDENT_HEALTH_VIEW. */
+    health?: StudentHealth
 }
 
+export interface StudentHealth {
+    bloodType?: string
+    allergies?: string
+    medications?: string
+    healthConditions?: string
+    emergencyContactName?: string
+    emergencyContactRelationship?: string
+    emergencyContactPhone?: string
+}
+
+export enum InitialCondition {
+    PROMOTED = 'PROMOTED',
+    REPEATER = 'REPEATER',
+    REENTRY = 'REENTRY',
+    DEFERRED = 'DEFERRED'
+}
+
+export const InitialConditionLabel: Record<keyof typeof InitialCondition, string> = {
+    PROMOTED: 'Promovido',
+    REPEATER: 'Repitente',
+    REENTRY: 'Reingreso',
+    DEFERRED: 'Aplazado'
+}
+
+/** Valores del formulario de la ficha (crear y editar): todo texto; vacío significa "sin dato". */
 export interface StudentFormValues {
     firstname: string;
     lastname: string;
     gender: Gender;
     birthDate: string;
+    rne: string;
+    birthCertificateBook: string;
+    birthCertificateFolio: string;
+    initialCondition: InitialCondition | "";
+    health: Required<StudentHealth>;
+}
+
+/** Cuerpo de POST /students y PUT /students/{id}. */
+export interface StudentRequest {
+    firstname: string;
+    lastname: string;
+    gender: Gender;
+    birthDate: string;
+    rne?: string;
+    birthCertificateBook?: string;
+    birthCertificateFolio?: string;
+    initialCondition?: InitialCondition;
+    /** Solo se envía con STUDENT_HEALTH_VIEW. */
+    health?: StudentHealth;
 }
 
 export enum StudentStatus {
