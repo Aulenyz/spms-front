@@ -1,4 +1,5 @@
 import {memo, useCallback, useRef, useState} from "react";
+import {DEFAULT_AVATAR} from "../../../assets/images/defaultAvatar.ts";
 import {isNil} from "../../../utils/lang.ts";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
@@ -26,7 +27,7 @@ export const ProfileMenu = memo(() => {
                 >
                     <LoadingContent loading={isNil(current)}>
                         <img
-                            src={current?.info.image || "/default-avatar.png"}
+                            src={current?.info.image || DEFAULT_AVATAR}
                             alt="Avatar"
                             className="h-9 w-9 rounded-xl object-cover"
                         />

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import {DEFAULT_AVATAR} from "../../../assets/images/defaultAvatar.ts";
 import {User} from "../../../domain/model/user/user.ts";
 
 const SidebarUserCard = ({user, collapsed}: { user?: User, collapsed: boolean }) => (
@@ -10,17 +11,17 @@ const SidebarUserCard = ({user, collapsed}: { user?: User, collapsed: boolean })
     >
         <div className="flex items-center gap-3">
             <img
-                src={user?.info.image || '/default-avatar.png'}
+                src={user?.info.image || DEFAULT_AVATAR}
                 alt="User Avatar"
                 className="w-8 h-8 rounded-full border border-gray-200 object-cover"
             />
             {!collapsed && (
                 <div className="flex flex-col">
           <span className="text-sm font-semibold text-gray-800 leading-tight">
-            {user?.info.name || '/default-avatar.png'}
+            {user?.info.name || 'Usuario'}
           </span>
                     <span className="text-xs text-gray-500 truncate max-w-[140px]">
-           {user?.email || '/default-avatar.png'}
+           {user?.email || ''}
           </span>
                 </div>
             )}

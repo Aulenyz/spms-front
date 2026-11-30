@@ -1,4 +1,5 @@
 import {Suspense, useMemo, useState} from "react";
+import {DEFAULT_AVATAR} from "../../../assets/images/defaultAvatar.ts";
 import clsx from "clsx";
 import {NavLink, useLocation} from "react-router-dom";
 import {toast} from "react-toastify";
@@ -262,7 +263,7 @@ export const MainSidebar = ({
                     <div className="app-sidebar-footer">
                         <div className="app-user-card">
                             <img
-                                src={current?.info.image || "/default-avatar.png"}
+                                src={current?.info.image || DEFAULT_AVATAR}
                                 alt="Avatar"
                                 className="h-11 w-11 rounded-2xl object-cover"
                             />

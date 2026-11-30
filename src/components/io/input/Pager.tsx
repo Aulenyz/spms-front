@@ -82,10 +82,11 @@ export const Pager = ({
                     {start} - {end} de {totalElements}
                 </span>
 
-                <div className="pager-nav" data-datatable-pagination="true">
+                <nav className="pager-nav" aria-label="Paginación" data-datatable-pagination="true">
                     <button
                         type="button"
                         className="pager-button"
+                        aria-label="Primera página"
                         onClick={() => !isFirst && onChange(0)}
                         disabled={isFirst}
                     >
@@ -95,6 +96,7 @@ export const Pager = ({
                     <button
                         type="button"
                         className="pager-button"
+                        aria-label="Página anterior"
                         onClick={() => !isFirst && onChange(currentPage - 1)}
                         disabled={isFirst}
                     >
@@ -108,6 +110,8 @@ export const Pager = ({
                             className={clsx("pager-button", {
                                 "pager-button-active": pageNumber === currentPage,
                             })}
+                            aria-label={`Página ${pageNumber + 1}`}
+                            aria-current={pageNumber === currentPage ? "page" : undefined}
                             onClick={() => onChange(pageNumber)}
                         >
                             {pageNumber + 1}
@@ -117,6 +121,7 @@ export const Pager = ({
                     <button
                         type="button"
                         className="pager-button"
+                        aria-label="Página siguiente"
                         onClick={() => !isLast && onChange(currentPage + 1)}
                         disabled={isLast}
                     >
@@ -126,12 +131,13 @@ export const Pager = ({
                     <button
                         type="button"
                         className="pager-button"
+                        aria-label="Última página"
                         onClick={() => !isLast && onChange(totalPages - 1)}
                         disabled={isLast}
                     >
                         <i className="fa fa-angle-double-right !text-2xs"/>
                     </button>
-                </div>
+                </nav>
             </div>
         </div>
     );
