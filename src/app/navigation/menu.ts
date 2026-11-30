@@ -49,6 +49,18 @@ export const navigationSections: NavigationSection[] = [
                 to: "/courses/list",
                 authority: AuthorityKey.COURSES_VIEW,
             },
+            {
+                label: "Excusas",
+                icon: "fa-file-circle-check",
+                to: "/excuses",
+                authority: AuthorityKey.EXCUSE_MANAGE,
+            },
+            {
+                label: "Alertas académicas",
+                icon: "fa-bell",
+                to: "/alerts",
+                authority: AuthorityKey.ATTENDANCE_VIEW,
+            },
         ],
     },
     {
@@ -195,6 +207,8 @@ const defaultAuthorizedRoutes: Array<{ to: string; authority: AuthorityKey }> = 
     {to: "/home", authority: AuthorityKey.DASHBOARD_VIEW},
     {to: "/students/list", authority: AuthorityKey.STUDENTS_VIEW},
     {to: "/courses/list", authority: AuthorityKey.COURSES_VIEW},
+    {to: "/excuses", authority: AuthorityKey.EXCUSE_MANAGE},
+    {to: "/alerts", authority: AuthorityKey.ATTENDANCE_VIEW},
     {to: "/specializations/list", authority: AuthorityKey.SPECIALIZATIONS_VIEW},
     {to: "/enrollments/list", authority: AuthorityKey.ENROLLMENTS_VIEW},
     {to: "/payments/list", authority: AuthorityKey.PAYMENTS_VIEW},

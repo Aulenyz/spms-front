@@ -4,6 +4,7 @@ import {Link, useParams} from "react-router-dom";
 import clsx from "clsx";
 import {toast} from "react-toastify";
 
+import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useDebouncedValue} from "../../hooks/useDebouncedValue.ts";
 import {CourseAcademicAssignment, GradeTypeLabel} from "../../domain/model/course/Course.ts";
@@ -31,7 +32,8 @@ import {downloadScheduleImage, downloadSchedulePdf, fileNameOf} from "./schedule
 const CourseGradesTab = lazy(() => import("./grades/CourseGradesTab.tsx").then((module) => ({default: module.CourseGradesTab})));
 const CourseFinalGradesTab = lazy(() => import("./grades/CourseFinalGradesTab.tsx").then((module) => ({default: module.CourseFinalGradesTab})));
 
-type TabKey = "subjects" | "schedule" | "evaluations" | "students" | "grades" | "finals";
+
+type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students" | "grades" | "finals";
 
 /** Pestañas con `authority` solo aparecen a quien tiene el permiso. */
 const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: AuthorityKey }> = [
@@ -39,11 +41,13 @@ const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: Author
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
+    {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user", authority: AuthorityKey.ATTENDANCE_VIEW},
     {key: "grades", label: "Calificaciones", icon: "fa-table-list", authority: AuthorityKey.GRADES_VIEW},
     {key: "finals", label: "Notas finales", icon: "fa-award", authority: AuthorityKey.GRADES_VIEW},
 ];
 
 const courseService = CourseService.instance;
+const CourseAttendanceTab = lazyPage(() => import("../attendance/CourseAttendanceTab.tsx"), "CourseAttendanceTab");
 const enrollmentService = EnrollmentService.instance;
 const EMPTY_ENROLLMENTS: Page<Enrollment> = Pagination.empty<Enrollment>();
 
@@ -60,6 +64,7 @@ export const CourseDetailsPage = () => {
     const [studentPagination, setStudentPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [showAssignmentModal, setShowAssignmentModal] = useState(false);
     const [assignmentToEdit, setAssignmentToEdit] = useState<CourseAcademicAssignment | null>(null);
+    const canViewAttendance = hasAuthority(AuthorityKey.ATTENDANCE_VIEW);
     const visibleTabs = TABS.filter((item) => !item.authority || hasAuthority(item.authority));
     const [savedTab, setTab] = useState<TabKey>(() => {
         const saved = id ? localStorage.getItem(`course-details-tab-${id}`) : null;
@@ -237,6 +242,12 @@ export const CourseDetailsPage = () => {
 
             {tab === "evaluations" && id && <CourseEvaluationPeriods courseId={id} templateId={course.templateId}
                                                                        canEdit={canEditAssignments}/>}
+
+            {tab === "attendance" && canViewAttendance && id && (
+                <Suspense fallback={<LoadingContent loading className="py-16"/>}>
+                    <CourseAttendanceTab courseId={id} assignments={assignments}/>
+                </Suspense>
+            )}
 
             {tab === "grades" && id && (
                 <Suspense fallback={<LoadingContent loading className="py-10"/>}>

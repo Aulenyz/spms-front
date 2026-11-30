@@ -32,6 +32,8 @@ const UserInvitationListPage = lazyPage(() => import("./modules/user/invitation/
 const UserDetailsPage = lazyPage(() => import("./modules/user/details/UserDetailsPage.tsx"), "UserDetailsPage");
 const RoleDetailsPage = lazyPage(() => import("./modules/user/role/details/RoleDetailsPage.tsx"), "RoleDetailsPage");
 const CourseRouting = lazyPage(() => import("./modules/course/CourseRouting.tsx"), "CourseRouting");
+const ExcuseListPage = lazyPage(() => import("./modules/attendance/ExcuseListPage.tsx"), "ExcuseListPage");
+const AlertListPage = lazyPage(() => import("./modules/attendance/AlertListPage.tsx"), "AlertListPage");
 const GuardianRouting = lazyPage(() => import("./modules/guardian/GuardianRouting.tsx"), "GuardianRouting");
 const SubjectRouting = lazyPage(() => import("./modules/subject/SubjectRouting.tsx"), "SubjectRouting");
 const HelpCenterPage = lazyPage(() => import("./modules/help/HelpCenterPage.tsx"), "HelpCenterPage");
@@ -56,6 +58,8 @@ export const AppRouting = () => {
                 <Route path="invoices/*" element={<RequireAuthority authority={AuthorityKey.INVOICES_VIEW}><InvoiceRouting/></RequireAuthority>}/>
                 <Route path="accounts/*" element={<RequireAuthority authority={AuthorityKey.INVOICES_VIEW}><AccountRouting/></RequireAuthority>}/>
                 <Route path="courses/*" element={<CourseRouting/>}/>
+                <Route path="excuses" element={<RequireAuthority authority={AuthorityKey.EXCUSE_MANAGE}><ExcuseListPage/></RequireAuthority>}/>
+                <Route path="alerts" element={<RequireAuthority authority={AuthorityKey.ATTENDANCE_VIEW}><AlertListPage/></RequireAuthority>}/>
                 <Route path="subjects/*" element={<SubjectRouting/>}/>
                 <Route path="school-profile" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><SchoolProfilePage/></RequireAuthority>}/>
                 <Route path="evaluation-schemes" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><EvaluationSchemesPage/></RequireAuthority>}/>
