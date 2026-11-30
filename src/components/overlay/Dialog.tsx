@@ -4,6 +4,7 @@ import {cva, VariantProps} from "class-variance-authority";
 import {cn} from "../../lib/cn.ts";
 import {IconButton} from "../ui/Button.tsx";
 import {keepOpenOnSafeTargets} from "./safeTargets.ts";
+import {useRestoreFocus} from "./useRestoreFocus.ts";
 
 const panelVariants = cva(
     "flex max-h-[min(820px,calc(100vh-2rem))] w-full flex-col overflow-hidden rounded-ds-xl border border-line bg-surface-overlay text-fg shadow-modal animate-pop-in focus:outline-none",
@@ -36,7 +37,9 @@ export type DialogProps = VariantProps<typeof panelVariants> & {
 
 export const Dialog = ({
     open, onOpenChange, title, description, footer, dismissible = true, size, className, contentClassName, children,
-}: DialogProps) => (
+}: DialogProps) => {
+    const onCloseAutoFocus = useRestoreFocus(open);
+    return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
@@ -49,7 +52,8 @@ export const Dialog = ({
                         keepOpenOnSafeTargets(event);
                         if (!dismissible) event.preventDefault();
                     }}
-                    onEscapeKeyDown={(event) => !dismissible && event.preventDefault()}
+                    onCloseAutoFocus={onCloseAutoFocus}
+                onEscapeKeyDown={(event) => !dismissible && event.preventDefault()}
                 >
                     <header className="flex items-start justify-between gap-5 border-b border-line px-6 py-5">
                         <div className="min-w-0">
@@ -70,4 +74,5 @@ export const Dialog = ({
             </DialogPrimitive.Overlay>
         </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
-);
+    );
+};

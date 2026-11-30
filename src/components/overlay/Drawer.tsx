@@ -3,6 +3,7 @@ import {Dialog as DialogPrimitive} from "radix-ui";
 import {cn} from "../../lib/cn.ts";
 import {IconButton} from "../ui/Button.tsx";
 import {keepOpenOnSafeTargets} from "./safeTargets.ts";
+import {useRestoreFocus} from "./useRestoreFocus.ts";
 
 export type DrawerProps = {
     open: boolean;
@@ -21,7 +22,9 @@ export type DrawerProps = {
 /** Panel lateral modal: trampa de foco, retorno del foco al disparador, Escape y bloqueo de scroll (Radix). */
 export const Drawer = ({
     open, onOpenChange, title, description, side = "right", backdrop = true, dismissible = true, className, children,
-}: DrawerProps) => (
+}: DrawerProps) => {
+    const onCloseAutoFocus = useRestoreFocus(open);
+    return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
@@ -40,6 +43,7 @@ export const Drawer = ({
                     keepOpenOnSafeTargets(event);
                     if (!dismissible) event.preventDefault();
                 }}
+                onCloseAutoFocus={onCloseAutoFocus}
                 onEscapeKeyDown={(event) => !dismissible && event.preventDefault()}
             >
                 <div className="flex h-full flex-col p-4">
@@ -59,4 +63,5 @@ export const Drawer = ({
             </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
-);
+    );
+};
