@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useState} from "react";
 import {toast} from "react-toastify";
 
 import {UserInvitationFormValues, UserRole} from "../../../../domain/model/user/user.ts";
@@ -23,11 +23,6 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
         email: "",
         roleId: 0,
     });
-
-    const canSubmit = useMemo(() => {
-        const email = values.email.trim();
-        return Boolean(email) && /\S+@\S+\.\S+/.test(email) && Number(values.roleId) > 0;
-    }, [values]);
 
     const loadRoles = (term: string = "") => {
         roleService.search({term}, Pagination.ofSize(20)).then((page) => {
@@ -140,7 +135,7 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
                 <Button variant="secondary" size="sm" onClick={onSubmit} disabled={submitting}>
                     Cancelar
                 </Button>
-                <Button type="submit" size="sm" loading={submitting} disabled={!canSubmit} trailingIcon="fa-paper-plane">
+                <Button type="submit" size="sm" loading={submitting} trailingIcon="fa-paper-plane">
                     {submitting ? "Enviando..." : "Enviar invitación"}
                 </Button>
             </div>
