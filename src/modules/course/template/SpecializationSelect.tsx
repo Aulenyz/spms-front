@@ -1,4 +1,4 @@
-import {KeyboardEvent, useEffect, useMemo, useRef, useState} from "react";
+import {KeyboardEvent, useEffect, useId, useMemo, useRef, useState} from "react";
 import clsx from "clsx";
 import {toast} from "react-toastify";
 
@@ -32,6 +32,7 @@ export const SpecializationSelect = ({
     label = "Área especializada (opcional)",
     placeholder = "Escribe para buscar área especializada...",
 }: Props) => {
+    const inputId = useId();
     const containerRef = useRef<HTMLDivElement | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -134,12 +135,13 @@ export const SpecializationSelect = ({
 
     return (
         <div ref={containerRef} className="relative">
-            <label className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
+            <label htmlFor={inputId} className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                 {label}
             </label>
 
             <div className="relative">
                 <input
+                    id={inputId}
                     value={displayValue}
                     onChange={(event) => {
                         setTerm(event.target.value);
