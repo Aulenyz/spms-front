@@ -7,6 +7,7 @@ import {StudentService} from "../../services/student/StudentService.ts";
 import {EnrollmentService} from "../../services/student/enrollment/EnrollmentService.ts";
 import {Pagination} from "../../domain/filters/Page.ts";
 import {Student} from "../../domain/student/Student.ts";
+import {EnrollmentStatus} from "../../domain/student/Enrollment.ts";
 import {RelationshipLabel} from "../../domain/student/Guardian.ts";
 import {Gender, Genders} from "../../domain/model/user/user.ts";
 import {formatDate} from "../../domain/billing/Invoice.ts";
@@ -20,11 +21,13 @@ import {Pager} from "../../components/io/input/Pager.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {StudentStatusPill} from "../../components/io/output/pill/StudentStatusPill.tsx";
 import {EnrollmentStatusPill} from "../../components/io/output/pill/EnrollmentStatusPill.tsx";
+import {StudentFileSummary} from "./file/StudentFileSummary.tsx";
+import {StudentEditModal} from "./file/StudentEditModal.tsx";
+import {EnrollmentActions, EnrollmentNotes} from "./enrollment/EnrollmentActions.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
 
-/** El estudiante como lo devuelve el detalle: incluye la fecha de nacimiento. */
-type StudentDetails = Student & {birthDate?: string};
-type Tab = "guardians" | "enrollments";
+type StudentDetails = Student;
+type Tab = "file" | "guardians" | "enrollments";
 const GUARDIANS_PAGE = 6;
 const ENROLLMENTS_PAGE = 10;
 
@@ -43,11 +46,14 @@ export const StudentDetailsPage = () => {
     const {id = ""} = useParams();
     const {hasAuthority} = useAuthContext();
     const studentId = Number(id);
+    const canEditHealth = hasAuthority(AuthorityKey.STUDENT_HEALTH_VIEW);
     const tabs: {key: Tab; label: string; icon: string; visible: boolean}[] = [
+        {key: "file", label: "Ficha", icon: "fa-address-card", visible: true},
         {key: "guardians", label: "Representantes", icon: "fa-user-group", visible: true},
         {key: "enrollments", label: "Inscripciones", icon: "fa-file-signature", visible: hasAuthority(AuthorityKey.ENROLLMENTS_VIEW)},
     ];
-    const [tab, setTab] = useState<Tab>("guardians");
+    const [tab, setTab] = useState<Tab>("file")
+    const [editing, setEditing] = useState(false);
     // Las dos listas pueden crecer: se piden de a página
     const [guardiansPage, setGuardiansPage] = useState(0);
     const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -93,11 +99,20 @@ export const StudentDetailsPage = () => {
                     student.birthDate ? `Nació el ${formatDate(student.birthDate)} (${yearsOld(student.birthDate)} años)` : null,
                 ].filter(Boolean).join(" · ")}
                 badges={<StudentStatusPill status={student.status}/>}
-                actions={hasAuthority(AuthorityKey.INVOICES_VIEW) ? (
-                    <PermittedLink authority={AuthorityKey.INVOICES_VIEW} to={`/accounts/${student.id}`} className="btn btn-sm whitespace-nowrap">
-                        <i className="fa fa-scale-balanced"/>Estado de cuenta
-                    </PermittedLink>
-                ) : undefined}
+                actions={(
+                    <>
+                        {hasAuthority(AuthorityKey.STUDENT_EDIT) && (
+                            <button type="button" className="btn btn-sm whitespace-nowrap" onClick={() => setEditing(true)}>
+                                <i className="fa fa-pen" aria-hidden="true"/>Editar
+                            </button>
+                        )}
+                        {hasAuthority(AuthorityKey.INVOICES_VIEW) && (
+                            <PermittedLink authority={AuthorityKey.INVOICES_VIEW} to={`/accounts/${student.id}`} className="btn btn-sm whitespace-nowrap">
+                                <i className="fa fa-scale-balanced"/>Estado de cuenta
+                            </PermittedLink>
+                        )}
+                    </>
+                )}
             />
 
             <nav className="section-tabs w-fit">
@@ -108,6 +123,8 @@ export const StudentDetailsPage = () => {
                     </button>
                 ))}
             </nav>
+
+            {tab === "file" && <StudentFileSummary student={student}/>}
 
             {tab === "guardians" && (
                 <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él.">
@@ -146,11 +163,11 @@ export const StudentDetailsPage = () => {
                             <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>Sin inscripciones.</p>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="table-shell min-w-[560px]">
-                                    <thead><tr><th>Periodo</th><th>Curso</th><th>Fecha</th><th>Estado</th></tr></thead>
+                                <table className="table-shell min-w-[720px]">
+                                    <thead><tr><th>Periodo</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
                                     <tbody>
                                     {enrollments.map((enrollment) => (
-                                        <tr key={enrollment.id}>
+                                        <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
                                             <td className="whitespace-nowrap">{enrollment.period?.name ?? "—"}</td>
                                             <td>
                                                 <span className="flex items-center gap-2 whitespace-nowrap">
@@ -165,7 +182,11 @@ export const StudentDetailsPage = () => {
                                                 )}
                                             </td>
                                             <td className="whitespace-nowrap">{formatDate(enrollment.date)}</td>
-                                            <td><EnrollmentStatusPill status={enrollment.status}/></td>
+                                            <td>
+                                                <EnrollmentStatusPill status={enrollment.status}/>
+                                                <EnrollmentNotes enrollment={enrollment}/>
+                                            </td>
+                                            <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>
                                         </tr>
                                     ))}
                                     </tbody>
@@ -179,6 +200,7 @@ export const StudentDetailsPage = () => {
                     )}
                 </DetailSection>
             )}
+            <StudentEditModal open={editing} student={student} canEditHealth={canEditHealth} onClose={() => setEditing(false)}/>
         </div>
     );
 };

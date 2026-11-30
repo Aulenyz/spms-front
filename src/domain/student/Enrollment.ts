@@ -9,6 +9,10 @@ export interface Enrollment extends BaseModel {
     period: Period;
     date: string;
     status: EnrollmentStatus;
+    withdrawnAt?: string;
+    withdrawalReason?: string;
+    transferredFrom?: string;
+    transferNotes?: string;
 }
 
 export enum EnrollmentStatus {

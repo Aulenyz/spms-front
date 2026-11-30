@@ -9,6 +9,7 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {EnrollmentStatusPill} from "../../../components/io/output/pill/EnrollmentStatusPill.tsx";
 import {GradeTypePill} from "../../../components/io/output/pill/GradeTypePill.tsx";
 import {Pager} from "../../../components/io/input/Pager.tsx";
+import {EnrollmentActions, EnrollmentNotes} from "./EnrollmentActions.tsx";
 import {EnrollmentBreadcrumb} from "../../breadcrumb/EnrollmentBreadcrumb.tsx";
 import {EnrollmentFilter} from "../../../domain/filters/student/EnrollmentFilter.tsx";
 import {Page, Pagination} from "../../../domain/filters/Page.ts";
@@ -100,13 +101,14 @@ export const ListEnrollmentPage = () => {
                         <th scope="col">Estudiante</th>
                         <th scope="col">Curso</th>
                         <th scope="col">Estado</th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
 
                     {!isPageLoading && enrollments.content.length === 0 ? (
                         <tbody>
                         <tr>
-                            <td colSpan={5}>
+                            <td colSpan={6}>
                                 <EmptyState
                                     title="No se encontraron inscripciones"
                                     description="Ajusta el periodo o el estado para mostrar otros registros."
@@ -118,7 +120,7 @@ export const ListEnrollmentPage = () => {
                     ) : !isPageLoading && (
                         <tbody>
                         {enrollments.content.map((enrollment: Enrollment) => (
-                            <tr key={enrollment.id}>
+                            <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
                                 <td>{enrollment.date ? new Date(enrollment.date).toLocaleDateString() : "---"}</td>
                                 <td><strong>{enrollment.student.document}</strong></td>
                                 <td>
@@ -139,7 +141,11 @@ export const ListEnrollmentPage = () => {
                                         <span className="block text-xs text-[var(--text-tertiary)]">{enrollment.course.specialization.name}</span>
                                     )}
                                 </td>
-                                <td><EnrollmentStatusPill status={enrollment.status}/></td>
+                                <td>
+                                    <EnrollmentStatusPill status={enrollment.status}/>
+                                    <EnrollmentNotes enrollment={enrollment}/>
+                                </td>
+                                <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>
                             </tr>
                         ))}
                         </tbody>

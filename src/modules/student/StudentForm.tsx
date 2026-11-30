@@ -2,11 +2,14 @@ import {yupResolver} from "@hookform/resolvers/yup";
 import {useState} from "react";
 import {useForm} from "react-hook-form";
 import {toast} from "react-toastify";
-import {Gender, Genders} from "../../domain/model/user/user.ts";
 import {StudentFormValues} from "../../domain/student/Student.ts";
 import {StudentSchema} from "../../schemas/StudentSchema.ts";
 import {StudentService} from "../../services/student/StudentService.ts";
-import {DatePicker} from "../../components/io/DatePicker.tsx";
+import {useAuthContext} from "../../contexts/AuthContext.tsx";
+import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {ErrorNotice} from "../academic/ConfigField.tsx";
+import {StudentFileFields} from "./file/StudentFileFields.tsx";
+import {applyStudentServerErrors, emptyStudentValues, toStudentRequest} from "./file/studentFileForm.ts";
 
 const studentService = StudentService.instance;
 
@@ -17,46 +20,30 @@ export const StudentForm = ({
     onDone: () => void;
     onSaved?: () => void;
 }) => {
+    const {hasAuthority} = useAuthContext();
+    const canEditHealth = hasAuthority(AuthorityKey.STUDENT_HEALTH_VIEW);
     const [submitting, setSubmitting] = useState(false);
-    const {
-        register,
-        handleSubmit,
-        reset,
-        setValue,
-        watch,
-        formState: {errors, isValid},
-    } = useForm<StudentFormValues>({
-        resolver: yupResolver(StudentSchema),
-        defaultValues: {
-            firstname: "",
-            lastname: "",
-            gender: undefined as unknown as Gender,
-            birthDate: "",
-        },
+    const [formError, setFormError] = useState<string | null>(null);
+    const form = useForm<StudentFormValues>({
+        resolver: yupResolver(StudentSchema) as never,
+        defaultValues: emptyStudentValues(),
         mode: "onChange",
     });
-    const birthDate = watch("birthDate");
+    const {handleSubmit, reset, setError, formState: {isValid}} = form;
 
     const submit = async (values: StudentFormValues) => {
         if (submitting) return;
         setSubmitting(true);
+        setFormError(null);
 
         try {
-            const payload: StudentFormValues = {
-                firstname: values.firstname.trim(),
-                lastname: values.lastname.trim(),
-                gender: values.gender,
-                birthDate: values.birthDate,
-            };
-
-            await studentService.createStudent(payload);
+            await studentService.createStudent(toStudentRequest(values, {includeHealth: canEditHealth, clearEmpty: false}));
             toast.success("Estudiante registrado correctamente.");
             reset();
             onSaved?.();
             onDone();
         } catch (error) {
-            const message = (error as {message?: string})?.message;
-            toast.error(message?.trim() || "No se pudo registrar el estudiante.");
+            setFormError(applyStudentServerErrors(error, setError, "No se pudo registrar el estudiante."));
         } finally {
             setSubmitting(false);
         }
@@ -64,9 +51,11 @@ export const StudentForm = ({
 
     return (
         <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
+            noValidate
+            className="flex h-full min-h-0 flex-col"
             onSubmit={handleSubmit(submit)}
         >
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
             <div
                 className="rounded-[20px] border px-4 py-3"
                 style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}
@@ -86,63 +75,17 @@ export const StudentForm = ({
                             Datos principales
                         </p>
                         <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                            La matrícula será generada automáticamente por el sistema.
+                            La matrícula será generada automáticamente por el sistema. Acta, RNE y salud son opcionales.
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre(s)*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-user me-1"/>
-                    <input maxLength={64} placeholder="Nombre del estudiante" {...register("firstname")}/>
-                </label>
-                {errors.firstname?.message && <p className="text-xs font-semibold text-red-500">{errors.firstname.message}</p>}
+            {formError && <ErrorNotice>{formError}</ErrorNotice>}
+            <StudentFileFields form={form} showHealth={canEditHealth} compact/>
             </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Apellido(s)*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-id-card me-1"/>
-                    <input maxLength={64} placeholder="Apellido del estudiante" {...register("lastname")}/>
-                </label>
-                {errors.lastname?.message && <p className="text-xs font-semibold text-red-500">{errors.lastname.message}</p>}
-            </div>
-
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Género*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-venus-mars me-1"/>
-                    <select className="w-full bg-transparent outline-none" {...register("gender")}>
-                        <option value="">Selecciona</option>
-                        {Object.values(Gender).map((value) => (
-                            <option key={value} value={value}>
-                                {Genders[value as keyof typeof Gender]}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                {errors.gender?.message && <p className="text-xs font-semibold text-red-500">{errors.gender.message}</p>}
-            </div>
-
-            <div className="space-y-1">
-                <DatePicker
-                    label="Fecha de nacimiento*"
-                    value={birthDate ?? ""}
-                    required
-                    onChange={(value) => setValue("birthDate", value, {shouldDirty: true, shouldValidate: true})}
-                />
-                {errors.birthDate?.message && <p className="text-xs font-semibold text-red-500">{errors.birthDate.message}</p>}
-            </div>
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" className="btn btn-sm" onClick={onDone} disabled={submitting}>
                     Cancelar
                 </button>

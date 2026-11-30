@@ -1,7 +1,7 @@
 
 
 import {BaseService} from "../BaseService.ts";
-import {Student, StudentFormValues, StudentStatus} from "../../domain/student/Student.ts";
+import {Student, StudentRequest, StudentStatus} from "../../domain/student/Student.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
 import {BulkImportResponse, BulkValidationResponse} from "../../domain/student/BulkValidation.ts";
 import {GuardianFormValues, Relationship, StudentGuardian} from "../../domain/student/Guardian.ts";
@@ -43,8 +43,13 @@ export class StudentService extends BaseService<Student> {
         return this.post<StudentGuardian[]>(`/${studentId}/guardians`, payload);
     }
 
-    createStudent(payload: StudentFormValues): Promise<Student> {
+    createStudent(payload: StudentRequest): Promise<Student> {
         return this.create("", payload) as Promise<Student>;
+    }
+
+    /** Edita la ficha: lo no enviado conserva su valor y el texto vacío lo limpia. */
+    updateStudent(id: number, payload: StudentRequest): Promise<Student> {
+        return this.put<Student>(`/${id}`, payload);
     }
 
     async downloadTemplate(): Promise<void> {
