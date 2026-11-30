@@ -94,4 +94,16 @@ export const queryKeys = {
         totals: (periodId?: number) => ['enrollments', 'totals', periodId ?? null] as const,
         preview: (studentId?: number, courseId?: number) => ['enrollments', 'preview', studentId ?? null, courseId ?? null] as const,
     },
+    attendance: {
+        all: ['attendance'] as const,
+        summary: (courseId: unknown, month: unknown, assignmentId: unknown) => ['attendance', 'summary', courseId, month ?? null, assignmentId ?? null] as const,
+    },
+    excuses: {
+        all: ['absence-excuses'] as const,
+        list: (params: unknown) => ['absence-excuses', 'list', params] as const,
+    },
+    alerts: {
+        all: ['alerts'] as const,
+        list: (params: unknown) => ['alerts', 'list', params] as const,
+    },
 };

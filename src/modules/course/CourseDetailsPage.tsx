@@ -1,9 +1,10 @@
-import {useEffect, useState} from "react";
+import {Suspense, useEffect, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Link, useParams} from "react-router-dom";
 import clsx from "clsx";
 import {toast} from "react-toastify";
 
+import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useDebouncedValue} from "../../hooks/useDebouncedValue.ts";
 import {CourseAcademicAssignment, GradeTypeLabel} from "../../domain/model/course/Course.ts";
@@ -28,16 +29,18 @@ import {describeSlots} from "./template/schedule.ts";
 import {ExportMenu} from "../../components/ui/ExportMenu.tsx";
 import {downloadScheduleImage, downloadSchedulePdf, fileNameOf} from "./scheduleExport.ts";
 
-type TabKey = "subjects" | "schedule" | "evaluations" | "students";
+type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students";
 
 const TABS: Array<{ key: TabKey; label: string; icon: string }> = [
     {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
+    {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
 ];
 
 const courseService = CourseService.instance;
+const CourseAttendanceTab = lazyPage(() => import("../attendance/CourseAttendanceTab.tsx"), "CourseAttendanceTab");
 const enrollmentService = EnrollmentService.instance;
 const EMPTY_ENROLLMENTS: Page<Enrollment> = Pagination.empty<Enrollment>();
 
@@ -54,9 +57,11 @@ export const CourseDetailsPage = () => {
     const [studentPagination, setStudentPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [showAssignmentModal, setShowAssignmentModal] = useState(false);
     const [assignmentToEdit, setAssignmentToEdit] = useState<CourseAcademicAssignment | null>(null);
+    const canViewAttendance = hasAuthority(AuthorityKey.ATTENDANCE_VIEW);
+    const tabs = TABS.filter((item) => item.key !== "attendance" || canViewAttendance);
     const [tab, setTab] = useState<TabKey>(() => {
         const saved = id ? localStorage.getItem(`course-details-tab-${id}`) : null;
-        return TABS.some((item) => item.key === saved) ? saved as TabKey : "subjects";
+        return tabs.some((item) => item.key === saved) ? saved as TabKey : "subjects";
     });
 
     useEffect(() => {
@@ -133,7 +138,7 @@ export const CourseDetailsPage = () => {
             />
 
             <nav className="section-tabs w-fit">
-                {TABS.map((item) => (
+                {tabs.map((item) => (
                     <button key={item.key} type="button" onClick={() => setTab(item.key)}
                             className={clsx("section-tab", tab === item.key && "section-tab-active")}>
                         <i className={`fa ${item.icon}`}/><span>{item.label}</span>
@@ -229,6 +234,12 @@ export const CourseDetailsPage = () => {
 
             {tab === "evaluations" && id && <CourseEvaluationPeriods courseId={id} templateId={course.templateId}
                                                                        canEdit={canEditAssignments}/>}
+
+            {tab === "attendance" && canViewAttendance && id && (
+                <Suspense fallback={<LoadingContent loading className="py-16"/>}>
+                    <CourseAttendanceTab courseId={id} assignments={assignments}/>
+                </Suspense>
+            )}
 
             {tab === "students" && (
                 <DetailSection title="Estudiantes inscritos" flush
