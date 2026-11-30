@@ -40,7 +40,6 @@ const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: Author
     {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
-    {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
     {key: "attendance", label: "Asistencia", icon: "fa-clipboard-user", authority: AuthorityKey.ATTENDANCE_VIEW},
     {key: "grades", label: "Calificaciones", icon: "fa-table-list", authority: AuthorityKey.GRADES_VIEW},
