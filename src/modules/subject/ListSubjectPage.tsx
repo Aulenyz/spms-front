@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {toast} from "react-toastify";
+import {Link} from "react-router-dom";
 
 import {Page, Pagination} from "../../domain/filters/Page.ts";
 import {State} from "../../domain/types/steoreotype.ts";
@@ -207,6 +208,11 @@ export const ListSubjectPage = () => {
 
                                     <div className="flex flex-wrap items-center gap-2">
                                         <CourseActivePill active={Boolean(subject.active)}/>
+                                        {hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_VIEW) && (
+                                            <Link to={`/subjects/${subject.id}/competencies`} className="btn btn-xs">
+                                                <i className="fa fa-list-check me-1" aria-hidden="true"/>Competencias
+                                            </Link>
+                                        )}
                                     </div>
 
                                     <p className="line-clamp-4 text-sm leading-6"
