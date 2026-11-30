@@ -1,5 +1,5 @@
 import ReactDOM from "react-dom";
-import {forwardRef, KeyboardEvent, RefObject, useEffect, useMemo, useRef, useState} from "react";
+import {forwardRef, KeyboardEvent, useId, RefObject, useEffect, useMemo, useRef, useState} from "react";
 import clsx from "clsx";
 import {SelectOption} from "../output/Select.tsx";
 import {Optional, PlainValue, State} from "../../../domain/types/steoreotype.ts";
@@ -18,6 +18,8 @@ interface DropdownSelectProps {
 export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
     ({options, onSelect, value, hasError, className, text, portal = false}: DropdownSelectProps, inputRef) => {
         const [isOpen, setIsOpen]: State<boolean> = useState(false);
+        const listId = useId();
+        const optionId = (index: number) => `${listId}-option-${index}`;
         const dropdownRef: RefObject<HTMLDivElement> = useRef(null);
         const listRef: RefObject<HTMLUListElement> = useRef(null);
         const localInputRef = useRef<HTMLInputElement | null>(null);
@@ -131,6 +133,13 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                             "border-red-500": hasError,
                         })}
                         placeholder={text}
+                        role="combobox"
+                        aria-label={text}
+                        aria-expanded={isOpen}
+                        aria-haspopup="listbox"
+                        aria-controls={isOpen ? listId : undefined}
+                        aria-activedescendant={isOpen && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined}
+                        aria-invalid={hasError || undefined}
                     />
                 </div>
 
@@ -138,6 +147,8 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                     (portal ? (
                         ReactDOM.createPortal(
                             <ul
+                                id={listId}
+                                role="listbox"
                                 ref={listRef}
                                 className="search-select-dropdown z-[9999]"
                                 style={{
@@ -152,6 +163,9 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                                     options.map((option, index) => (
                                         <li
                                             key={String(option.value ?? option.description ?? index)}
+                                            id={optionId(index)}
+                                            role="option"
+                                            aria-selected={index === highlightedIndex}
                                             onMouseEnter={() => setHighlightedIndex(index)}
                                             onClick={() => handleOptionClick(option)}
                                             className={clsx("search-select-option cursor-pointer", {
@@ -162,17 +176,20 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                                         </li>
                                     ))
                                 ) : (
-                                    <li className="search-select-option">No hay opciones disponibles</li>
+                                    <li role="option" aria-disabled="true" aria-selected="false" className="search-select-option">No hay opciones disponibles</li>
                                 )}
                             </ul>,
                             document.body
                         )
                     ) : (
-                        <ul ref={listRef} className="search-select-dropdown" style={{maxHeight: "min(50vh, 320px)"}}>
+                        <ul id={listId} role="listbox" ref={listRef} className="search-select-dropdown" style={{maxHeight: "min(50vh, 320px)"}}>
                             {options.length > 0 ? (
                                 options.map((option, index) => (
                                     <li
                                         key={String(option.value ?? option.description ?? index)}
+                                        id={optionId(index)}
+                                        role="option"
+                                        aria-selected={index === highlightedIndex}
                                         onMouseEnter={() => setHighlightedIndex(index)}
                                         onClick={() => handleOptionClick(option)}
                                         className={clsx("search-select-option cursor-pointer", {
@@ -183,7 +200,7 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                                     </li>
                                 ))
                             ) : (
-                                <li className="search-select-option">No hay opciones disponibles</li>
+                                <li role="option" aria-disabled="true" aria-selected="false" className="search-select-option">No hay opciones disponibles</li>
                             )}
                         </ul>
                     ))}

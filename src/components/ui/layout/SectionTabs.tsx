@@ -9,16 +9,16 @@ export type SectionTab = {
     helper?: string;
 };
 
-export const SectionTabs = ({tabs}: { tabs: SectionTab[] }) => {
+export const SectionTabs = ({tabs, label = "Secciones"}: { tabs: SectionTab[]; label?: string }) => {
     return (
-        <div className="section-tabs">
+        <nav className="section-tabs" aria-label={label}>
             {tabs.map((tab) => (
-                <Link key={tab.to} to={tab.to} className={clsx("section-tab", {"section-tab-active": tab.active})}>
-                    {tab.icon && <i className={`fa ${tab.icon} text-sm`}/>}
+                <Link key={tab.to} to={tab.to} aria-current={tab.active ? "page" : undefined} className={clsx("section-tab", {"section-tab-active": tab.active})}>
+                    {tab.icon && <i className={`fa ${tab.icon} text-sm`} aria-hidden="true"/>}
                     <span>{tab.label}</span>
                     {tab.helper && <small>{tab.helper}</small>}
                 </Link>
             ))}
-        </div>
+        </nav>
     );
 };

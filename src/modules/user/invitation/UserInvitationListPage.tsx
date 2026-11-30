@@ -12,6 +12,8 @@ import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {UserInvitationForm} from "./create/UserInvitationForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {Button} from "../../../components/ui/Button.tsx";
+import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
 import {InvitationBreadcrumb} from "../../breadcrumb/InvitationBreadcrumb.tsx";
 
 const userInvitationService: UserInvitationService = UserInvitationService.instance;
@@ -23,7 +25,7 @@ export const UserInvitationListPage = () => {
     const [showModal, setShowModal]: State<boolean> = useState(false);
 
     const queryClient = useQueryClient();
-    const {data: invitations = EMPTY_PAGE} = useQuery({
+    const {data: invitations = EMPTY_PAGE, isPending, isError, refetch} = useQuery({
         queryKey: queryKeys.invitations.list({filters, pagination}),
         queryFn: ({signal}) => userInvitationService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
@@ -53,7 +55,8 @@ export const UserInvitationListPage = () => {
                 filters={<UserInvitationFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={invitations}/>}
             >
-                <table className="table-shell">
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Invitaciones enviadas</caption>
                     <thead>
                     <tr>
                         <th scope="col">Correo</th>
@@ -63,7 +66,24 @@ export const UserInvitationListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {invitations.content.length === 0 && (
+                    {isPending && (
+                        <tr>
+                            <td colSpan={4}><SkeletonRows rows={5} className="p-4"/></td>
+                        </tr>
+                    )}
+                    {isError && invitations.content.length === 0 && (
+                        <tr>
+                            <td colSpan={4}>
+                                <EmptyState
+                                    variant="error"
+                                    title="No se pudieron cargar las invitaciones"
+                                    description="Revisa tu conexión e inténtalo de nuevo."
+                                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void refetch()}>Reintentar</Button>}
+                                />
+                            </td>
+                        </tr>
+                    )}
+                    {!isPending && !isError && invitations.content.length === 0 && (
                         <tr>
                             <td colSpan={4}>
                                 <EmptyState

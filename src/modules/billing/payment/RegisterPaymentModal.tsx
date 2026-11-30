@@ -1,7 +1,9 @@
 import {useEffect, useMemo, useState} from "react";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
-import ReactDOM from "react-dom";
+import {Dialog as DialogPrimitive} from "radix-ui";
+import {keepOpenOnSafeTargets} from "../../../components/overlay/safeTargets.ts";
+import {useRestoreFocus} from "../../../components/overlay/useRestoreFocus.ts";
 import clsx from "clsx";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
@@ -67,6 +69,7 @@ const Label = ({children}: {children: string}) => (
  */
 export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, invoiceId}: Props) => {
     const queryClient = useQueryClient();
+    const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
     const [payer, setPayer] = useState<Guardian | undefined>();
@@ -379,19 +382,21 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         </aside>
     );
 
-    return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[9999] flex justify-end bg-slate-950/60 backdrop-blur-sm">
-            <button type="button" aria-label="Cerrar" onClick={close} className="absolute inset-0 h-full w-full cursor-default"/>
-
-            <section role="dialog" aria-modal="true" aria-labelledby="register-payment-title"
-                     className="relative flex h-full w-full max-w-[1280px] flex-col border-l lg:w-[80vw]"
+    // Radix aporta trampa de foco, Escape, aria-modal y retorno del foco; los clics en listas con portal no lo cierran.
+    return (
+        <DialogPrimitive.Root open onOpenChange={(open) => !open && close()}>
+        <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-modal flex justify-end bg-slate-950/60 backdrop-blur-sm">
+            <DialogPrimitive.Content aria-describedby={undefined} aria-labelledby="register-payment-title"
+                     onInteractOutside={keepOpenOnSafeTargets} onCloseAutoFocus={onCloseAutoFocus}
+                     className="relative flex h-full w-full max-w-[1280px] flex-col border-l focus:outline-none lg:w-[80vw]"
                      style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
                 <header className="flex items-start justify-between gap-4 border-b px-5 py-4 lg:px-6"
                         style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                     <div className="space-y-2">
                         <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em]"
                               style={{background: "var(--success-soft)", color: "var(--success)"}}>Caja escolar</span>
-                        <h2 id="register-payment-title" className="text-xl font-extrabold lg:text-2xl" style={{color: "var(--text-primary)"}}>Registrar pago</h2>
+                        <DialogPrimitive.Title id="register-payment-title" className="text-xl font-extrabold lg:text-2xl" style={{color: "var(--text-primary)"}}>Registrar pago</DialogPrimitive.Title>
                         <p className="text-sm" style={{color: "var(--text-secondary)"}}>
                             Agrega todos los conceptos que quieras y las facturas pendientes que se pagan; se cobra todo junto.
                         </p>
@@ -795,8 +800,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                         </footer>
                     </>
                 )}
-            </section>
-        </div>,
-        document.body,
+            </DialogPrimitive.Content>
+        </DialogPrimitive.Overlay>
+        </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
     );
 };

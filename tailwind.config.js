@@ -339,6 +339,8 @@ export default {
                 'pop-in': {from: {opacity: '0', transform: 'translateY(4px) scale(0.98)'}, to: {opacity: '1', transform: 'none'}},
                 'slide-in-right': {from: {transform: 'translateX(100%)'}, to: {transform: 'none'}},
                 'slide-in-left': {from: {transform: 'translateX(-100%)'}, to: {transform: 'none'}},
+                'slide-out-right': {from: {transform: 'none'}, to: {transform: 'translateX(100%)'}},
+                'slide-out-left': {from: {transform: 'none'}, to: {transform: 'translateX(-100%)'}},
                 shimmer: {'100%': {transform: 'translateX(100%)'}},
             },
             animation: {
@@ -346,6 +348,9 @@ export default {
                 'pop-in': 'pop-in var(--dur-base) var(--ease-out)',
                 'slide-in-right': 'slide-in-right var(--dur-slow) var(--ease-out)',
                 'slide-in-left': 'slide-in-left var(--dur-slow) var(--ease-out)',
+                'slide-out-right': 'slide-out-right var(--dur-base) var(--ease-standard) forwards',
+                'slide-out-left': 'slide-out-left var(--dur-base) var(--ease-standard) forwards',
+                'fade-out': 'fade-out var(--dur-base) var(--ease-standard) forwards',
             },
             boxShadow: {
                 'ds-card': 'var(--shadow-card)',
