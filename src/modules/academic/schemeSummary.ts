@@ -29,7 +29,7 @@ export const describeScheme = (values: EvaluationSchemeFormValues): SummaryLine[
         calculation.push(`Las notas van de ${formatNumber(values.scaleMin)} a ${formatNumber(values.scaleMax)} y se aprueba con ${formatNumber(values.minPassing)} o más.`);
     }
     const example = 84.567;
-    calculation.push(values.rounding === "NONE"
+    if (!qualitative) calculation.push(values.rounding === "NONE"
         ? "Las notas no se redondean (se conservan hasta 4 decimales)."
         : `Las notas se redondean ${values.rounding === "HALF_UP" ? "al número más cercano" : values.rounding === "UP" ? "siempre hacia arriba" : "siempre hacia abajo"}, con ${values.roundingDecimals ? `${values.roundingDecimals} decimal${values.roundingDecimals === 1 ? "" : "es"}` : "0 decimales"} (${formatNumber(example, 3)} queda como ${formatNumber(applyRounding(example, values.rounding, values.roundingDecimals ?? 0))}).`);
 

@@ -118,27 +118,30 @@ export const SchemeGradingTab = () => {
                 </DetailSection>
             )}
 
-            <DetailSection title="Redondeo" description="Cómo se ajusta la nota final cuando tiene más decimales de los que se muestran.">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <ConfigField label="Tipo de redondeo" required error={errors.rounding?.message}>
-                        <select className="select select-sm w-full" {...register("rounding")}>
-                            {Object.entries(ScoreRoundingLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                    </ConfigField>
-                    <ConfigField label="Decimales" error={errors.roundingDecimals?.message}
-                                 hint={rounding === "NONE" ? "Sin redondeo, la nota conserva cuatro decimales." : undefined}>
-                        <select className="select select-sm w-full" disabled={rounding === "NONE"} {...register("roundingDecimals", num)}>
-                            <option value={0}>0 (nota entera)</option>
-                            <option value={1}>1 decimal</option>
-                            <option value={2}>2 decimales</option>
-                        </select>
-                    </ConfigField>
-                </div>
-                <p className="mt-3 text-sm" style={{color: "var(--text-secondary)"}} aria-live="polite">
-                    <i className="fa fa-lightbulb me-2" aria-hidden="true" style={{color: "var(--text-tertiary)"}}/>
-                    Una nota de <strong>{formatNumber(EXAMPLE_GRADE, 3)}</strong> queda como <strong>{formatNumber(exampleResult, 4)}</strong>.
-                </p>
-            </DetailSection>
+            {/* Sin nota numérica no hay nada que redondear. */}
+            {!qualitative && (
+                <DetailSection title="Redondeo" description="Cómo se ajusta la nota final cuando tiene más decimales de los que se muestran.">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <ConfigField label="Tipo de redondeo" required error={errors.rounding?.message}>
+                            <select className="select select-sm w-full" {...register("rounding")}>
+                                {Object.entries(ScoreRoundingLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </select>
+                        </ConfigField>
+                        <ConfigField label="Decimales" error={errors.roundingDecimals?.message}
+                                     hint={rounding === "NONE" ? "Sin redondeo, la nota conserva cuatro decimales." : undefined}>
+                            <select className="select select-sm w-full" disabled={rounding === "NONE"} {...register("roundingDecimals", num)}>
+                                <option value={0}>0 (nota entera)</option>
+                                <option value={1}>1 decimal</option>
+                                <option value={2}>2 decimales</option>
+                            </select>
+                        </ConfigField>
+                    </div>
+                    <p className="mt-3 text-sm" style={{color: "var(--text-secondary)"}} aria-live="polite">
+                        <i className="fa fa-lightbulb me-2" aria-hidden="true" style={{color: "var(--text-tertiary)"}}/>
+                        Una nota de <strong>{formatNumber(EXAMPLE_GRADE, 3)}</strong> queda como <strong>{formatNumber(exampleResult, 4)}</strong>.
+                    </p>
+                </DetailSection>
+            )}
         </div>
     );
 };
