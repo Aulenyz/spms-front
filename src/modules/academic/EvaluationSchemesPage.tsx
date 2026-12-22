@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useCallback, useRef, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
@@ -18,6 +18,8 @@ export const EvaluationSchemesPage = () => {
     const {hasAuthority} = useAuthContext();
     const canEdit = hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_EDIT);
     const [selectedId, setSelectedId] = useState<number | null>(null);
+    const dirty = useRef(false);
+    const trackDirty = useCallback((value: boolean) => {dirty.current = value;}, []);
 
     const query = useQuery({
         queryKey: EVALUATION_SCHEMES_KEY,
@@ -27,12 +29,18 @@ export const EvaluationSchemesPage = () => {
     const schemes = query.data ?? [];
     const scheme = schemes.find((item) => item.id === selectedId) ?? schemes[0];
 
+    const selectLevel = (id: number) => {
+        if (id === scheme?.id) return;
+        if (dirty.current && !window.confirm("Hay cambios sin guardar en este nivel. ¿Cambiar de nivel y descartarlos?")) return;
+        setSelectedId(id);
+    };
+
     return (
         <div className="space-y-6">
             <PageHeader
                 eyebrow="Configuración académica"
                 title="Esquemas de evaluación"
-                description="Cómo se califica en cada nivel: escala, redondeo, pesos, recuperación, asistencia y repitencia."
+                description="Las reglas con las que se califica, se recupera y se promueve a los estudiantes. Cada nivel educativo tiene su propio esquema."
             />
 
             {query.isPending ? (
@@ -46,32 +54,48 @@ export const EvaluationSchemesPage = () => {
                             description="Los esquemas se crean con los niveles educativos de la organización."/>
             ) : (
                 <>
-                    <div role="tablist" aria-label="Nivel educativo" className="flex flex-wrap gap-2">
-                        {schemes.map((item) => {
-                            const active = item.id === scheme.id;
-                            return (
-                                <button key={item.id} type="button" role="tab" id={`scheme-tab-${item.id}`} aria-selected={active}
-                                        aria-controls="scheme-panel"
-                                        className={`btn btn-sm ${active ? "btn-primary" : ""}`} onClick={() => setSelectedId(item.id)}>
-                                    {item.educationLevel.name}
-                                    {!item.validated && <i className="fa fa-triangle-exclamation ms-2" title="No validado" aria-label="No validado"/>}
-                                </button>
-                            );
-                        })}
+                    <div className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{color: "var(--text-tertiary)"}}>
+                            1. Elige el nivel educativo
+                        </p>
+                        <div role="group" aria-label="Nivel educativo" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {schemes.map((item) => {
+                                const active = item.id === scheme.id;
+                                return (
+                                    <button key={item.id} type="button" aria-pressed={active} onClick={() => selectLevel(item.id)}
+                                            className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition"
+                                            style={{
+                                                borderColor: active ? "var(--accent)" : "var(--border-soft)",
+                                                background: active ? "var(--accent-soft)" : "var(--surface)",
+                                            }}>
+                                        <span className="text-sm font-semibold" style={{color: active ? "var(--accent)" : "var(--text-primary)"}}>
+                                            {item.educationLevel.name}
+                                        </span>
+                                        <span className={`billing-pill ${item.validated ? "billing-pill-success" : "billing-pill-warning"}`}>
+                                            {item.validated ? "Validado" : "Sin validar"}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div role="tabpanel" id="scheme-panel" aria-labelledby={`scheme-tab-${scheme.id}`} className="space-y-6">
-                        {!scheme.validated && (
-                            <div role="status" className="rounded-xl border px-4 py-3 text-sm"
-                                 style={{borderColor: "var(--warning)", background: "var(--warning-soft, var(--surface-muted))", color: "var(--text-primary)"}}>
-                                <strong><i className="fa fa-triangle-exclamation me-2" aria-hidden="true"/>No validado con la {ORDINANCE}</strong>
-                                <p className="mt-1" style={{color: "var(--text-secondary)"}}>
-                                    Estos valores son un punto de partida. Revísalos con la normativa vigente de tu centro
-                                    {canEdit ? " y marca la casilla de validación al guardar." : "."}
-                                </p>
-                            </div>
-                        )}
-                        <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit}/>
+                    {!scheme.validated && (
+                        <div role="status" className="rounded-xl border px-4 py-3 text-sm"
+                             style={{borderColor: "var(--warning)", background: "var(--warning-soft, var(--surface-muted))", color: "var(--text-primary)"}}>
+                            <strong><i className="fa fa-triangle-exclamation me-2" aria-hidden="true"/>Sin validar con la {ORDINANCE}</strong>
+                            <p className="mt-1" style={{color: "var(--text-secondary)"}}>
+                                Estos valores son un punto de partida. Revísalos con la normativa vigente de tu centro
+                                {canEdit ? " y confírmalo en la pestaña Resumen al guardar." : "."}
+                            </p>
+                        </div>
+                    )}
+
+                    <div className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em]" style={{color: "var(--text-tertiary)"}}>
+                            2. Revisa o cambia las reglas de {scheme.educationLevel.name}
+                        </p>
+                        <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit} onDirtyChange={trackDirty}/>
                     </div>
                 </>
             )}
