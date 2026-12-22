@@ -1,9 +1,9 @@
 import {EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {applyRounding, formatNumber, groupRanges} from "./schemeFormModel.ts";
 
-export type SchemeTabKey = "summary" | "grading" | "recovery" | "attendance" | "promotion";
+export type SchemeTabKey = "validation" | "grading" | "recovery" | "attendance" | "promotion";
 
-export type SummaryLine = { tab: Exclude<SchemeTabKey, "summary">; icon: string; title: string; text: string[] };
+export type SummaryLine = { tab: Exclude<SchemeTabKey, "validation">; icon: string; title: string; text: string[] };
 
 const ordinals = (grades: number[]) => grades.map((grade) => `${grade}.º`).join(", ").replace(/, ([^,]*)$/, " y $1");
 

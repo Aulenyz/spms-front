@@ -45,7 +45,7 @@ export const SchemeGradingTab = () => {
         <div className="space-y-4">
 
             <DetailSection title="Fórmula de la nota final" description="Elige cómo se obtiene la nota final de cada área.">
-                <div role="radiogroup" aria-label="Fórmula de la nota final" className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                <div role="radiogroup" aria-label="Fórmula de la nota final" className="grid grid-cols-1 gap-3">
                     {FORMULAS.map((formula) => (
                         <ChoiceCard key={formula.value} value={formula.value} selected={formulaType === formula.value}
                                     title={FormulaTypeLabel[formula.value]} description={formula.description} example={formula.example}

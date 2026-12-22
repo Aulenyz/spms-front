@@ -6,7 +6,7 @@ import {SchemeTabKey} from "./schemeSummary.ts";
 export type SchemeSection = { key: SchemeTabKey; label: string; icon: string; description: string };
 
 const SECTIONS: Record<SchemeTabKey, SchemeSection> = {
-    summary: {key: "summary", label: "Resumen", icon: "fa-list-check", description: "Cómo funciona la evaluación de este nivel, en palabras simples."},
+    validation: {key: "validation", label: "Validación", icon: "fa-circle-check", description: "Confirma que estos valores coinciden con la normativa vigente."},
     grading: {key: "grading", label: "Cálculo de notas", icon: "fa-calculator", description: "Cómo se obtiene la nota final y desde cuál se aprueba."},
     recovery: {key: "recovery", label: "Recuperaciones", icon: "fa-rotate-left", description: "Qué pasa cuando un estudiante no alcanza la nota."},
     attendance: {key: "attendance", label: "Asistencia", icon: "fa-calendar-check", description: "Cuánta asistencia se exige y cómo cuentan las tardanzas."},
@@ -35,9 +35,10 @@ export const gradesOf = (level: EducationLevelCode, selected: number[]) => {
  * tiene valores en ella, para que nada configurado quede oculto.
  */
 export const sectionsFor = (level: EducationLevelCode, scheme: EvaluationScheme): SchemeSection[] => {
-    const keys: SchemeTabKey[] = ["summary", "grading"];
+    const keys: SchemeTabKey[] = ["grading"];
     if (level !== "INITIAL" || hasSecondChances(scheme)) keys.push("recovery");
     keys.push("attendance");
     if (level !== "INITIAL" || scheme.failAreasRepeat != null || (scheme.noRepeatGrades ?? []).length > 0) keys.push("promotion");
+    keys.push("validation");
     return keys.map((key) => ({...SECTIONS[key], label: labelFor(key, level)}));
 };

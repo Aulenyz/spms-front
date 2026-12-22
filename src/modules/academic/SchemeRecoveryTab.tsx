@@ -87,7 +87,7 @@ export const SchemeRecoveryTab = ({showSecondChances}: { showSecondChances: bool
     return (
         <div className="space-y-4">
             <DetailSection title="Recuperación de un período" description="Cómo se usa la nota cuando un estudiante recupera un período.">
-                <div role="radiogroup" aria-label="Modo de recuperación" className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div role="radiogroup" aria-label="Modo de recuperación" className="grid grid-cols-1 gap-3">
                     {modes.map((mode) => (
                         <ChoiceCard key={mode.value} value={mode.value} selected={recoveryMode === mode.value}
                                     title={RecoveryModeLabel[mode.value]} description={mode.description} example={mode.example}

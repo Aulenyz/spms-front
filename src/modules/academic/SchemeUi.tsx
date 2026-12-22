@@ -1,14 +1,6 @@
 import {forwardRef, InputHTMLAttributes, ReactNode} from "react";
 import clsx from "clsx";
 
-/** Título de un panel con una frase que explica qué se define ahí. */
-export const PanelHeading = ({title, children}: { title: string; children: ReactNode }) => (
-    <div>
-        <h2 className="text-lg font-bold" style={{color: "var(--text-primary)"}}>{title}</h2>
-        <p className="text-sm" style={{color: "var(--text-secondary)"}}>{children}</p>
-    </div>
-);
-
 /** Con `forwardRef`: react-hook-form necesita la referencia del campo para poder restablecerlo. */
 export const NumberInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>((props, ref) =>
     <input ref={ref} type="number" inputMode="decimal" className="input input-sm w-full" {...props}/>);

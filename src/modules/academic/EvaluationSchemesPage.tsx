@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState} from "react";
+import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import clsx from "clsx";
 
@@ -25,8 +25,6 @@ export const EvaluationSchemesPage = () => {
     const {hasAuthority} = useAuthContext();
     const canEdit = hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_EDIT);
     const [selectedId, setSelectedId] = useState<number | null>(null);
-    const dirty = useRef(false);
-    const trackDirty = useCallback((value: boolean) => {dirty.current = value;}, []);
 
     const query = useQuery({
         queryKey: EVALUATION_SCHEMES_KEY,
@@ -35,12 +33,6 @@ export const EvaluationSchemesPage = () => {
     });
     const schemes = query.data ?? [];
     const scheme = schemes.find((item) => item.id === selectedId) ?? schemes[0];
-
-    const selectLevel = (id: number) => {
-        if (id === scheme?.id) return;
-        if (dirty.current && !window.confirm("Hay cambios sin guardar en este nivel. ¿Cambiar de nivel y descartarlos?")) return;
-        setSelectedId(id);
-    };
 
     return (
         <div className="space-y-6">
@@ -66,7 +58,7 @@ export const EvaluationSchemesPage = () => {
                             const active = item.id === scheme.id;
                             return (
                                 <button key={item.id} type="button" role="tab" id={`level-tab-${item.id}`} aria-selected={active}
-                                        aria-controls="level-panel" onClick={() => selectLevel(item.id)}
+                                        aria-controls="level-panel" onClick={() => setSelectedId(item.id)}
                                         className={clsx("section-tab", active && "section-tab-active")}>
                                     <i className={`fa ${LEVEL_ICON[item.educationLevel.code] ?? "fa-layer-group"}`} aria-hidden="true"/>
                                     <span>{item.educationLevel.name}</span>
@@ -84,10 +76,10 @@ export const EvaluationSchemesPage = () => {
                         {!scheme.validated && (
                             <p className="text-sm" style={{color: "var(--text-secondary)"}}>
                                 Estos valores son un punto de partida: revísalos con la {ORDINANCE}
-                                {canEdit ? " y confírmalo en la sección Resumen al guardar." : "."}
+                                {canEdit ? " y confírmalo en la tarjeta Validación." : "."}
                             </p>
                         )}
-                        <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit} onDirtyChange={trackDirty}/>
+                        <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit}/>
                     </div>
                 </>
             )}
