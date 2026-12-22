@@ -10,6 +10,7 @@ import {ErrorsLayout} from "./modules/errors/ErrorsLayout.tsx";
 // Cada pantalla se descarga bajo demanda (code splitting por ruta).
 const MainLayout = lazyPage(() => import("./modules/shared/main/MainLayout.tsx"), "MainLayout");
 const AuthPage = lazyPage(() => import("./modules/auth/AuthPage"), "AuthPage");
+const OAuthAuthorizePage = lazyPage(() => import("./modules/assistant/connector/OAuthAuthorizePage.tsx"), "OAuthAuthorizePage");
 const HomeRouting = lazyPage(() => import("./modules/home/HomeRouting"), "HomeRouting");
 const Error500 = lazyPage(() => import("./modules/errors/components/Error500.tsx"), "Error500");
 const Error404 = lazyPage(() => import("./modules/errors/components/Error404.tsx"), "Error404");
@@ -86,6 +87,7 @@ export const AppRouting = () => {
             </Route>
 
             <Route path="/auth/*" element={<AuthPage/>}/>
+            <Route path="/oauth/authorize" element={<OAuthAuthorizePage/>}/>
 
             <Route path="/errors" element={<ErrorsLayout/>}>
                 <Route index element={<Error404/>}/>

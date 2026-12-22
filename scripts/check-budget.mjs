@@ -11,7 +11,7 @@ const ASSETS = join(DIST, "assets");
 // para absorber las pantallas nuevas y los componentes base. Se endurecen de nuevo al terminar la migración del diseño.
 const BUDGETS = {
     initialJs: 85,
-    authJs: 115,
+    authJs: 116,
     homeJs: 195,
     pageChunk: 25,
     blockingCss: 55,

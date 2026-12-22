@@ -31,6 +31,28 @@ export interface AssistantStatus {
     providers: string[];
 }
 
+/** Conector de Aula para la IA propia de cada persona (MCP). */
+export interface ConnectorInfo {
+    name: string;
+    /** Dirección que se agrega como conector personalizado en la app de IA. */
+    url: string;
+    /** La IA está encendida en esta organización. */
+    enabled: boolean;
+}
+
+export interface ConnectorClient {
+    name: string;
+    redirectUris: string[];
+}
+
+export interface ConnectorAuthorizeRequest {
+    clientId: string;
+    redirectUri: string;
+    state?: string;
+    codeChallenge: string;
+    codeChallengeMethod: string;
+}
+
 export class AssistantService extends BaseService<ChatReply> {
     private static factory = new AssistantService();
 
@@ -55,6 +77,19 @@ export class AssistantService extends BaseService<ChatReply> {
 
     describe(kind: "specialization" | "subject" | "role", name: string, detail?: string): Promise<{description: string; code?: string | null}> {
         return this.post<{description: string; code?: string | null}>("/describe", {kind, name, detail});
+    }
+
+    connector(): Promise<ConnectorInfo> {
+        return this.get<ConnectorInfo>("/connector");
+    }
+
+    connectorClient(clientId: string): Promise<ConnectorClient> {
+        return this.get<ConnectorClient>("/connector/client", {clientId});
+    }
+
+    /** Aprueba la conexión y devuelve la dirección a la que se envía a la app de IA con su código. */
+    authorizeConnector(request: ConnectorAuthorizeRequest): Promise<{redirectUrl: string}> {
+        return this.post<{redirectUrl: string}>("/connector/authorize", request);
     }
 
     chat(messages: ChatMessage[]): Promise<ChatReply> {

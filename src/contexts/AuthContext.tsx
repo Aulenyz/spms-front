@@ -89,6 +89,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
         if (!authService.hasUsableToken()) {
             resetSession();
             setValidating(false);
+            if (pathname.startsWith('/oauth/')) sessionStorage.setItem('auth_return_to', pathname + window.location.search);
             navigate(LOGIN_PATH, {replace: true});
         }
     }, [pathname, navigate, resetSession]);

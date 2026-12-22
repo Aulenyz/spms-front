@@ -11,6 +11,9 @@ import {UserOrganizationService} from "../../../services/user/UserOrganizationSe
 import {environment} from "../../../environment/environment.ts";
 import {joinURLParts} from "../../../utils/URIs.ts";
 import {resolveErrorPath} from "../../errors/resolveErrorPath.ts";
+import {takeReturnTo} from "../returnTo.ts";
+
+const afterLogin = () => takeReturnTo() ?? "/";
 
 const SPACE_GRADIENTS = [
     "linear-gradient(135deg, #0f62fe, #2563eb)",
@@ -85,7 +88,7 @@ export const SelectOrganizationPage = () => {
                     if (response.length === 1 && response[0].organization) {
                         try {
                             await switchOrganization(String(response[0].organization.id));
-                            navigate("/", {replace: true});
+                            navigate(afterLogin(), {replace: true});
                         } catch (error) {
                             const errorPath = resolveErrorPath(error as {status?: number});
                             if (errorPath) {
@@ -105,7 +108,7 @@ export const SelectOrganizationPage = () => {
                 if (single?.organization) {
                     try {
                         await switchOrganization(String(single.organization.id));
-                        navigate("/", {replace: true});
+                        navigate(afterLogin(), {replace: true});
                     } catch (error) {
                         const errorPath = resolveErrorPath(error as {status?: number});
                         if (errorPath) {
@@ -141,7 +144,7 @@ export const SelectOrganizationPage = () => {
         setSelectedId(org.id);
         try {
             await switchOrganization(String(org.organization.id));
-            navigate("/", {replace: true});
+            navigate(afterLogin(), {replace: true});
         } catch (error) {
             const errorPath = resolveErrorPath(error as {status?: number});
             if (errorPath) {
