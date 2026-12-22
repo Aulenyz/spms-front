@@ -5,21 +5,21 @@ export type ScoreRounding = "NONE" | "HALF_UP" | "UP" | "DOWN";
 export type RecoveryMode = "REPLACE" | "ADD";
 
 export const FormulaTypeLabel: Record<FormulaType, string> = {
-    PERIOD_MEAN_COMPETENCY_MEAN: "Media de períodos y de competencias",
-    WEIGHTED_COMPETENCY_GROUPS: "Media ponderada por grupos de competencias",
-    QUALITATIVE: "Cualitativa (sin nota numérica)",
+    PERIOD_MEAN_COMPETENCY_MEAN: "Promedio simple",
+    WEIGHTED_COMPETENCY_GROUPS: "Promedio con pesos por grupos",
+    QUALITATIVE: "Cualitativa",
 };
 
 export const ScoreRoundingLabel: Record<ScoreRounding, string> = {
     NONE: "Sin redondeo",
-    HALF_UP: "Al más cercano",
-    UP: "Hacia arriba",
-    DOWN: "Hacia abajo",
+    HALF_UP: "Al número más cercano",
+    UP: "Siempre hacia arriba",
+    DOWN: "Siempre hacia abajo",
 };
 
 export const RecoveryModeLabel: Record<RecoveryMode, string> = {
-    REPLACE: "La nota de recuperación reemplaza la del período",
-    ADD: "La nota de recuperación se suma a la del período (hasta el tope de la escala)",
+    REPLACE: "Reemplaza la nota del período",
+    ADD: "Se suma a la nota del período",
 };
 
 /** Grupo de competencias consecutivas y el porcentaje que pesa en la nota final. */

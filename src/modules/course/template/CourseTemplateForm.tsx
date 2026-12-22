@@ -22,7 +22,8 @@ const courseTemplateService = CourseTemplateService.instance;
 const TYPES_BY_LEVEL: Record<EducationLevelCode, GradeType[]> = {
     INITIAL: [],
     PRIMARY: [GradeType.PRIMARY],
-    SECONDARY: [GradeType.SECONDARY, GradeType.TECHNICAL],
+    SECONDARY: [GradeType.SECONDARY],
+    TECHNICAL: [GradeType.TECHNICAL],
 };
 
 const labelStyle = {color: "var(--text-secondary)"};
