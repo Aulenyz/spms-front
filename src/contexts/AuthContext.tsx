@@ -8,6 +8,7 @@ import {LocalStorage} from '../utils/LocalStorage.ts';
 import {StorageItem} from '../domain/types/StorageItem.ts';
 import {AuthService} from "../services/auth/AuthService.ts";
 import {BaseService, readCompanyId} from "../services/BaseService.ts";
+import {rememberReturnTo} from "../modules/auth/returnTo.ts";
 import {TokenInfo} from "../domain/model/auth/Token.ts";
 import {useCompany} from "./CompanyContext.tsx";
 import {resolveErrorPath} from "../modules/errors/resolveErrorPath.ts";
@@ -89,6 +90,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
         if (!authService.hasUsableToken()) {
             resetSession();
             setValidating(false);
+            rememberReturnTo(`${pathname}${window.location.search}`);
             navigate(LOGIN_PATH, {replace: true});
         }
     }, [pathname, navigate, resetSession]);

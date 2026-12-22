@@ -9,6 +9,7 @@ import {useCompany} from "../../contexts/CompanyContext.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {describeAiError} from "./aiErrors.ts";
+import {ConnectAiPanel} from "./connector/ConnectAiPanel.tsx";
 import {ASSISTANT_STATUS_KEY, useAssistantStatus} from "./useAiAssistant.ts";
 
 type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
@@ -45,6 +46,7 @@ export const AssistantChat = () => {
     const {hasAuthority} = useAuthContext();
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
+    const [connecting, setConnecting] = useState(false);
     const [entries, setEntries] = useState<Entry[]>([]);
     const [input, setInput] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -148,6 +150,10 @@ export const AssistantChat = () => {
                                 Tu asistente de Aulenyx: cobros, notas, asistencia y cómo usar el sistema
                             </span>
                         </div>
+                        <button type="button" className="row-action" title="Conectar mi IA" aria-label="Conectar mi IA" aria-pressed={connecting}
+                                onClick={() => setConnecting((value) => !value)}>
+                            <i className="fa fa-plug"/>
+                        </button>
                         {entries.length > 0 && (
                             <button type="button" className="row-action" title="Nueva conversación" aria-label="Nueva conversación"
                                     onClick={() => setEntries([])} disabled={send.isPending}>
@@ -159,6 +165,11 @@ export const AssistantChat = () => {
                         </button>
                     </header>
 
+                    {connecting ? (
+                        <div className="flex-1 overflow-y-auto px-4 py-4 text-sm leading-6">
+                            <ConnectAiPanel/>
+                        </div>
+                    ) : (<>
                     <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
                         {entries.length === 0 && (
                             <div className="space-y-3">
@@ -252,6 +263,7 @@ export const AssistantChat = () => {
                             <i className="fa fa-paper-plane"/>
                         </button>
                     </form>
+                    </>)}
                     <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
                         Aula puede equivocarse. Revisa los montos antes de confirmar un pago.
                     </p>
