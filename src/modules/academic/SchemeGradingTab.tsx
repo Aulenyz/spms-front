@@ -12,7 +12,7 @@ import {applyRounding, formatNumber, groupRanges, num, round2} from "./schemeFor
 const FORMULAS: Array<{ value: FormulaType; description: string; example?: string }> = [
     {
         value: "PERIOD_MEAN_COMPETENCY_MEAN",
-        description: "Cada competencia promedia sus períodos y la nota del área es el promedio de sus competencias. Todas pesan igual.",
+        description: "Cada competencia promedia sus períodos y la nota de la materia es el promedio de sus competencias. Todas pesan igual.",
     },
     {
         value: "WEIGHTED_COMPETENCY_GROUPS",
@@ -44,7 +44,7 @@ export const SchemeGradingTab = () => {
     return (
         <div className="space-y-4">
 
-            <DetailSection title="Fórmula de la nota final" description="Elige cómo se obtiene la nota final de cada área.">
+            <DetailSection title="Fórmula de la nota final" description="Elige cómo se obtiene la nota final de cada materia.">
                 <div role="radiogroup" aria-label="Fórmula de la nota final" className="grid grid-cols-1 gap-3">
                     {FORMULAS.map((formula) => (
                         <ChoiceCard key={formula.value} value={formula.value} selected={formulaType === formula.value}
@@ -109,7 +109,7 @@ export const SchemeGradingTab = () => {
                             </Button>
                             {competenciesTotal > 0 && (
                                 <HelpText>
-                                    Total: {competenciesTotal} {competenciesTotal === 1 ? "competencia" : "competencias"}. Las áreas con otra cantidad de
+                                    Total: {competenciesTotal} {competenciesTotal === 1 ? "competencia" : "competencias"}. Las materias con otra cantidad de
                                     competencias no podrán calcularse (una sola competencia se calcula directamente).
                                 </HelpText>
                             )}
