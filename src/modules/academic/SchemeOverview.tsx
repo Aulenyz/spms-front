@@ -1,5 +1,5 @@
 import {Badge} from "../../components/ui/Badge.tsx";
-import {Button} from "../../components/ui/Button.tsx";
+import {IconButton} from "../../components/ui/Button.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {EvaluationScheme} from "../../domain/model/academic/EvaluationScheme.ts";
 import {ORDINANCE} from "./evaluationSchemeConstants.ts";
@@ -28,9 +28,8 @@ export const SchemeOverview = ({scheme, sections, canEdit, onEdit, onValidate, v
                 return (
                     <DetailSection key={section.key} title={section.label} description={section.description}
                                    actions={validation ? <Badge tone={scheme.validated ? "success" : "warning"} dot>{scheme.validated ? "Validado" : "Sin validar"}</Badge> : (
-                                       <Button variant="secondary" size="sm" leadingIcon={canEdit ? "fa-pen" : "fa-eye"} onClick={() => onEdit(section.key)}>
-                                           {canEdit ? "Editar" : "Ver"}
-                                       </Button>
+                                       <IconButton icon={canEdit ? "fa-pen" : "fa-eye"} label={`${canEdit ? "Editar" : "Ver"} ${section.label.toLowerCase()}`}
+                                                   variant="secondary" size="sm" onClick={() => onEdit(section.key)}/>
                                    )}>
                         {validation ? (
                             <label className="flex items-start gap-2 text-sm" style={{color: "var(--text-primary)"}}>
