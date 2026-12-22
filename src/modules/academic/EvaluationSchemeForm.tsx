@@ -1,33 +1,29 @@
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {FieldErrors, FormProvider, useForm} from "react-hook-form";
 import {yupResolver} from "@hookform/resolvers/yup";
 import {useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
-import clsx from "clsx";
 
 import {EvaluationScheme} from "../../domain/model/academic/EvaluationScheme.ts";
 import {EvaluationSchemeService} from "../../services/academic/EvaluationSchemeService.ts";
 import {evaluationSchemeSchema, EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {apiErrorMessage} from "../../utils/apiError.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {ErrorNotice} from "./ConfigField.tsx";
 import {EVALUATION_SCHEMES_KEY} from "./evaluationSchemeConstants.ts";
 import {SchemeAttendanceTab} from "./SchemeAttendanceTab.tsx";
 import {SchemeGradingTab} from "./SchemeGradingTab.tsx";
 import {SchemePromotionTab} from "./SchemePromotionTab.tsx";
 import {SchemeRecoveryTab} from "./SchemeRecoveryTab.tsx";
-import {SchemeSummaryTab} from "./SchemeSummaryTab.tsx";
+import {SchemeOverview} from "./SchemeOverview.tsx";
+import {SchemeValidationPanel} from "./SchemeValidationPanel.tsx";
+import {HelpText} from "./SchemeUi.tsx";
+import {sectionsFor, usesSecondChances} from "./schemeSections.ts";
 import {toFormValues, toRequest} from "./schemeFormModel.ts";
 import {SchemeTabKey} from "./schemeSummary.ts";
 
 const service = EvaluationSchemeService.instance;
-
-const TABS: Array<{ key: SchemeTabKey; label: string; icon: string }> = [
-    {key: "summary", label: "Resumen", icon: "fa-list-check"},
-    {key: "grading", label: "Cálculo de notas", icon: "fa-calculator"},
-    {key: "recovery", label: "Recuperaciones", icon: "fa-rotate-left"},
-    {key: "attendance", label: "Asistencia", icon: "fa-calendar-check"},
-    {key: "promotion", label: "Promoción", icon: "fa-graduation-cap"},
-];
 
 const FIELD_TAB: Record<keyof EvaluationSchemeFormValues, SchemeTabKey> = {
     formulaType: "grading", scaleMin: "grading", scaleMax: "grading", minPassing: "grading",
@@ -36,7 +32,7 @@ const FIELD_TAB: Record<keyof EvaluationSchemeFormValues, SchemeTabKey> = {
     extraGradeWeight: "recovery", extraExamWeight: "recovery",
     minAttendancePct: "attendance", tardiesPerAbsence: "attendance",
     failAreasRepeat: "promotion", noRepeatGrades: "promotion",
-    validated: "summary",
+    validated: "validation",
 };
 
 /** Pestañas que tienen campos con error, en el orden en que se muestran. */
@@ -46,27 +42,34 @@ const tabsWithErrors = (errors: FieldErrors<EvaluationSchemeFormValues>): Set<Sc
 type EvaluationSchemeFormProps = {
     scheme: EvaluationScheme;
     canEdit: boolean;
-    /** Avisa a la página si hay cambios sin guardar, para confirmar antes de cambiar de nivel. */
-    onDirtyChange?: (dirty: boolean) => void;
 };
 
-export const EvaluationSchemeForm = ({scheme, canEdit, onDirtyChange}: EvaluationSchemeFormProps) => {
+export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProps) => {
     const queryClient = useQueryClient();
     const [formError, setFormError] = useState<string | null>(null);
-    const [tab, setTab] = useState<SchemeTabKey>("summary");
+    /** Sección que se está editando en el panel lateral; null = panel cerrado. */
+    const [editing, setEditing] = useState<SchemeTabKey | null>(null);
 
     const form = useForm<EvaluationSchemeFormValues>({
         resolver: yupResolver(evaluationSchemeSchema),
         defaultValues: toFormValues(scheme),
     });
-    const {handleSubmit, reset, formState: {errors, isDirty, isSubmitting, submitCount}} = form;
+    const {handleSubmit, reset, formState: {isDirty, isSubmitting}} = form;
+    const sections = sectionsFor(scheme.educationLevel.code, scheme);
+    const level = scheme.educationLevel.code;
+    const section = sections.find((item) => item.key === editing);
     const locked = !canEdit || isSubmitting;
-    const errorTabs = submitCount > 0 ? tabsWithErrors(errors) : new Set<SchemeTabKey>();
 
-    useEffect(() => {
-        onDirtyChange?.(isDirty);
-        return () => onDirtyChange?.(false);
-    }, [isDirty, onDirtyChange]);
+    const discard = () => {
+        reset(toFormValues(scheme));
+        setFormError(null);
+    };
+
+    const close = () => {
+        if (isDirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
+        discard();
+        setEditing(null);
+    };
 
     const submit = handleSubmit(async (values) => {
         setFormError(null);
@@ -76,72 +79,62 @@ export const EvaluationSchemeForm = ({scheme, canEdit, onDirtyChange}: Evaluatio
                 (current) => current?.map((item) => item.id === saved.id ? saved : item));
             reset(toFormValues(saved));
             toast.success(`Esquema de ${scheme.educationLevel.name} guardado.`);
+            setEditing(null);
         } catch (error) {
             setFormError(apiErrorMessage(error, "No se pudo guardar el esquema de evaluación."));
         }
     }, (invalid) => {
-        const first = TABS.find((item) => tabsWithErrors(invalid).has(item.key));
-        if (first) setTab(first.key);
+        const failing = tabsWithErrors(invalid);
+        const first = sections.find((item) => failing.has(item.key));
+        if (first) setEditing(first.key);
         setFormError("Revisa los campos marcados: hay datos que no son válidos.");
     });
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
-                <nav className="section-tabs w-fit max-w-full" role="tablist" aria-label="Secciones del esquema">
-                    {TABS.map((item) => (
-                        <button key={item.key} type="button" role="tab" id={`scheme-tab-${item.key}`} aria-selected={tab === item.key}
-                                aria-controls={`scheme-panel-${item.key}`} onClick={() => setTab(item.key)}
-                                className={clsx("section-tab", tab === item.key && "section-tab-active")}>
-                            <i className={`fa ${item.icon}`} aria-hidden="true"/><span>{item.label}</span>
-                            {errorTabs.has(item.key) && <small style={{color: "var(--danger)", background: "var(--danger-soft)"}}>Revisar</small>}
-                        </button>
-                    ))}
-                </nav>
+            {!canEdit && (
+                <p className="mb-3 text-xs" style={{color: "var(--text-tertiary)"}}>
+                    Solo lectura: tu rol no tiene permiso para editar los esquemas de evaluación.
+                </p>
+            )}
+            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {setFormError(null); setEditing(key);}}/>
 
-                {formError && <ErrorNotice>{formError}</ErrorNotice>}
-
-                {/* Todas las pestañas siguen montadas (solo se ocultan) para conservar lo escrito y sus errores. */}
-                {TABS.map((item) => (
-                    <div key={item.key} role="tabpanel" id={`scheme-panel-${item.key}`} aria-labelledby={`scheme-tab-${item.key}`}
-                         hidden={tab !== item.key}>
-                        {item.key === "summary" ? (
-                            <SchemeSummaryTab levelName={scheme.educationLevel.name} savedValidated={Boolean(scheme.validated)}
-                                              canEdit={canEdit} disabled={locked} onGoTo={setTab}/>
-                        ) : (
-                            // Un fieldset deshabilitado bloquea todos sus campos a la vez (solo lectura o guardando).
-                            <fieldset disabled={locked} className="min-w-0 border-0 p-0">
-                                {item.key === "grading" && <SchemeGradingTab/>}
-                                {item.key === "recovery" && <SchemeRecoveryTab/>}
-                                {item.key === "attendance" && <SchemeAttendanceTab/>}
-                                {item.key === "promotion" && <SchemePromotionTab/>}
-                            </fieldset>
-                        )}
-                    </div>
-                ))}
-
-                <div className="surface-card sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    {canEdit ? (
-                        <>
-                            <span className={`billing-pill ${isDirty ? "billing-pill-warning" : "billing-pill-success"}`} aria-live="polite">
-                                {isDirty ? "Cambios sin guardar" : "Todo guardado"}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <button type="button" className="btn btn-sm" disabled={!isDirty || isSubmitting}
-                                        onClick={() => {reset(toFormValues(scheme)); setFormError(null);}}>
-                                    Descartar cambios
-                                </button>
-                                <button type="submit" className="btn btn-sm btn-primary" disabled={!isDirty || isSubmitting}>
-                                    {isSubmitting ? "Guardando..." : "Guardar"}
-                                    <i className={`fa ${isSubmitting ? "fa-spinner fa-spin" : "fa-save"} ms-2`} aria-hidden="true"/>
-                                </button>
-                            </div>
-                        </>
-                    ) : (
-                        <p className="text-xs" style={{color: "var(--text-tertiary)"}}>Solo lectura: tu rol no tiene permiso para editar los esquemas de evaluación.</p>
-                    )}
-                </div>
-            </form>
+            <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"}: ${section.label}` : ""} isOpen={Boolean(section)} onClose={close}
+                       className="w-[560px]">
+                {section && (
+                    <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col">
+                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 pe-1">
+                            <HelpText>{section.description}</HelpText>
+                            {formError && <ErrorNotice>{formError}</ErrorNotice>}
+                            {section.key === "validation" ? (
+                                <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+                                    <SchemeValidationPanel savedValidated={Boolean(scheme.validated)}/>
+                                </fieldset>
+                            ) : (
+                                // Un fieldset deshabilitado bloquea todos sus campos a la vez (solo lectura o guardando).
+                                <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+                                    {section.key === "grading" && <SchemeGradingTab/>}
+                                    {section.key === "recovery" && <SchemeRecoveryTab showSecondChances={usesSecondChances(level, scheme)}/>}
+                                    {section.key === "attendance" && <SchemeAttendanceTab/>}
+                                    {section.key === "promotion" && <SchemePromotionTab level={level}/>}
+                                </fieldset>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
+                            {canEdit && isDirty ? (
+                                <>
+                                    <Button variant="secondary" size="sm" disabled={isSubmitting} onClick={discard}>Descartar cambios</Button>
+                                    <Button type="submit" size="sm" loading={isSubmitting} leadingIcon="fa-save">
+                                        {isSubmitting ? "Guardando..." : "Guardar"}
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button variant="secondary" size="sm" onClick={close}>Cerrar</Button>
+                            )}
+                        </div>
+                    </form>
+                )}
+            </LeftModal>
         </FormProvider>
     );
 };

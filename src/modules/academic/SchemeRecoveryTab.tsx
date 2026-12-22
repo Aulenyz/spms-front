@@ -1,11 +1,12 @@
 import {useEffect, useState} from "react";
 import {useFormContext, useWatch} from "react-hook-form";
 
+import {Badge} from "../../components/ui/Badge.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {RecoveryMode, RecoveryModeLabel} from "../../domain/model/academic/EvaluationScheme.ts";
 import {EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {ConfigField} from "./ConfigField.tsx";
-import {ChoiceCard, HelpText, NumberInput, TabIntro} from "./SchemeUi.tsx";
+import {ChoiceCard, HelpText, NumberInput} from "./SchemeUi.tsx";
 import {formatNumber, num, round2} from "./schemeFormModel.ts";
 
 type SecondChanceProps = {
@@ -36,7 +37,7 @@ const SecondChance = ({title, description, gradeName, examName, defaults}: Secon
 
     return (
         <DetailSection title={title} description={description}
-                       actions={<span className={`billing-pill ${applies ? "billing-pill-success" : "billing-pill-muted"}`}>{applies ? "Se aplica" : "No se aplica"}</span>}>
+                       actions={<Badge tone={applies ? "success" : "neutral"} dot>{applies ? "Se aplica" : "No se aplica"}</Badge>}>
             <label className="flex items-center gap-2 text-sm" style={{color: "var(--text-primary)"}}>
                 <input type="checkbox" className="h-4 w-4" checked={open} onChange={(event) => toggle(event.target.checked)}/>
                 Este nivel tiene {title.toLowerCase()}
@@ -65,7 +66,7 @@ const SecondChance = ({title, description, gradeName, examName, defaults}: Secon
     );
 };
 
-export const SchemeRecoveryTab = () => {
+export const SchemeRecoveryTab = ({showSecondChances}: { showSecondChances: boolean }) => {
     const {register, control, formState: {errors}} = useFormContext<EvaluationSchemeFormValues>();
     const [formulaType, recoveryMode, scaleMax] = useWatch({control, name: ["formulaType", "recoveryMode", "scaleMax"]});
     const max = scaleMax ?? 100;
@@ -85,12 +86,8 @@ export const SchemeRecoveryTab = () => {
 
     return (
         <div className="space-y-4">
-            <TabIntro icon="fa-rotate-left" title="¿Qué pasa cuando un estudiante no alcanza la nota?">
-                Define cómo cuenta la recuperación de un período y si existen evaluaciones de segunda oportunidad al final del año.
-            </TabIntro>
-
             <DetailSection title="Recuperación de un período" description="Cómo se usa la nota cuando un estudiante recupera un período.">
-                <div role="radiogroup" aria-label="Modo de recuperación" className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div role="radiogroup" aria-label="Modo de recuperación" className="grid grid-cols-1 gap-3">
                     {modes.map((mode) => (
                         <ChoiceCard key={mode.value} value={mode.value} selected={recoveryMode === mode.value}
                                     title={RecoveryModeLabel[mode.value]} description={mode.description} example={mode.example}
@@ -100,10 +97,16 @@ export const SchemeRecoveryTab = () => {
                 {errors.recoveryMode?.message && <p role="alert" className="mt-2 text-xs text-red-600">{errors.recoveryMode.message}</p>}
             </DetailSection>
 
-            <SecondChance title="Completiva" gradeName="completivaGradeWeight" examName="completivaExamWeight" defaults={[50, 50]}
-                          description="Segunda oportunidad cuando la nota final del año no alcanza el mínimo. Su nota combina la nota final del año y un examen."/>
-            <SecondChance title="Extraordinaria" gradeName="extraGradeWeight" examName="extraExamWeight" defaults={[30, 70]}
-                          description="Última oportunidad si no se aprueba la completiva. Su nota combina la nota final del año y un examen."/>
+            {showSecondChances ? (
+                <>
+                    <SecondChance title="Completiva" gradeName="completivaGradeWeight" examName="completivaExamWeight" defaults={[50, 50]}
+                                  description="Segunda oportunidad cuando la nota final del año no alcanza el mínimo. Su nota combina la nota final del año y un examen."/>
+                    <SecondChance title="Extraordinaria" gradeName="extraGradeWeight" examName="extraExamWeight" defaults={[30, 70]}
+                                  description="Última oportunidad si no se aprueba la completiva. Su nota combina la nota final del año y un examen."/>
+                </>
+            ) : (
+                <HelpText>En este nivel no se usan la completiva ni la evaluación extraordinaria.</HelpText>
+            )}
         </div>
     );
 };

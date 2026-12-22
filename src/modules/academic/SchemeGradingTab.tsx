@@ -1,10 +1,12 @@
 import {useFieldArray, useFormContext, useWatch} from "react-hook-form";
 
+import {Badge} from "../../components/ui/Badge.tsx";
+import {Button, IconButton} from "../../components/ui/Button.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {FormulaType, FormulaTypeLabel, ScoreRoundingLabel} from "../../domain/model/academic/EvaluationScheme.ts";
 import {EvaluationSchemeFormValues, MAX_GROUPS} from "../../schemas/EvaluationSchemeSchema.ts";
 import {ConfigField} from "./ConfigField.tsx";
-import {ChoiceCard, HelpText, NumberInput, TabIntro} from "./SchemeUi.tsx";
+import {ChoiceCard, HelpText, NumberInput} from "./SchemeUi.tsx";
 import {applyRounding, formatNumber, groupRanges, num, round2} from "./schemeFormModel.ts";
 
 const FORMULAS: Array<{ value: FormulaType; description: string; example?: string }> = [
@@ -41,12 +43,9 @@ export const SchemeGradingTab = () => {
 
     return (
         <div className="space-y-4">
-            <TabIntro icon="fa-calculator" title="¿Cómo se calcula la nota final?">
-                Aquí defines la fórmula, la escala de notas, desde qué nota se aprueba y cómo se redondea.
-            </TabIntro>
 
             <DetailSection title="Fórmula de la nota final" description="Elige cómo se obtiene la nota final de cada área.">
-                <div role="radiogroup" aria-label="Fórmula de la nota final" className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                <div role="radiogroup" aria-label="Fórmula de la nota final" className="grid grid-cols-1 gap-3">
                     {FORMULAS.map((formula) => (
                         <ChoiceCard key={formula.value} value={formula.value} selected={formulaType === formula.value}
                                     title={FormulaTypeLabel[formula.value]} description={formula.description} example={formula.example}
@@ -77,8 +76,8 @@ export const SchemeGradingTab = () => {
                 <DetailSection title="Peso de cada grupo de competencias"
                                description="Los grupos se forman en orden: el primero toma las primeras competencias, el segundo las siguientes, y así. Los pesos deben sumar 100."
                                actions={
-                                   <span aria-live="polite" className={`billing-pill ${groupsOk ? "billing-pill-success" : "billing-pill-warning"}`}>
-                                       Suma: {formatNumber(groupTotal)} de 100
+                                   <span aria-live="polite">
+                                       <Badge tone={groupsOk ? "success" : "warning"} dot>{`Suma: ${formatNumber(groupTotal)} de 100`}</Badge>
                                    </span>
                                }>
                     <div className="space-y-3">
@@ -95,10 +94,8 @@ export const SchemeGradingTab = () => {
                                     <ConfigField label={`Grupo ${index + 1}: peso (%)`} error={errors.groupWeights?.[index]?.weight?.message}>
                                         <NumberInput step="0.01" min={0} max={100} {...register(`groupWeights.${index}.weight`, num)}/>
                                     </ConfigField>
-                                    <button type="button" className="btn btn-sm btn-square mt-5" aria-label={`Quitar grupo ${index + 1}`}
-                                            title="Quitar grupo" onClick={() => groups.remove(index)}>
-                                        <i className="fa fa-trash" aria-hidden="true"/>
-                                    </button>
+                                    <IconButton icon="fa-trash" label={`Quitar grupo ${index + 1}`} variant="secondary" size="sm" className="mt-5"
+                                                onClick={() => groups.remove(index)}/>
                                 </div>
                             );
                         })}
@@ -106,10 +103,10 @@ export const SchemeGradingTab = () => {
                             <p role="alert" className="text-xs text-red-600"><i className="fa fa-warning mr-1" aria-hidden="true"/>{errors.groupWeights.message}</p>
                         )}
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <button type="button" className="btn btn-sm" disabled={groups.fields.length >= MAX_GROUPS}
+                            <Button variant="secondary" size="sm" leadingIcon="fa-plus" disabled={groups.fields.length >= MAX_GROUPS}
                                     onClick={() => groups.append({competencies: 1, weight: 0})}>
-                                <i className="fa fa-plus me-2" aria-hidden="true"/>Agregar grupo
-                            </button>
+                                Agregar grupo
+                            </Button>
                             {competenciesTotal > 0 && (
                                 <HelpText>
                                     Total: {competenciesTotal} {competenciesTotal === 1 ? "competencia" : "competencias"}. Las áreas con otra cantidad de
