@@ -38,8 +38,8 @@ export class OrganizationAdminService extends BaseService<Organization> {
         return this.post<OrganizationInvitation>(`/${id}/invitations/${invitationId}/resend`);
     }
 
-    roles(id: number | string): Promise<Page<{id: number; name: string; description?: string}>> {
-        return this.get<Page<{id: number; name: string; description?: string}>>(`/${id}/roles`, {page: 0, size: 100, sort: "name,asc"});
+    roles(id: number | string, pagination: Pagination = {...Pagination.first, size: 100}): Promise<Page<{id: number; name: string; description?: string}>> {
+        return this.get<Page<{id: number; name: string; description?: string}>>(`/${id}/roles`, {...pagination, sort: "name,asc"});
     }
 
     invite(id: number | string, data: {email: string; roleId: number}): Promise<void> {
