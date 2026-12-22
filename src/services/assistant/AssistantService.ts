@@ -1,29 +1,4 @@
 import {BaseService} from "../BaseService.ts";
-import {PaymentMethod} from "../../domain/billing/Invoice.ts";
-
-export type ChatRole = "user" | "assistant";
-
-export interface ChatMessage {
-    role: ChatRole;
-    content: string;
-}
-
-/** Pago preparado por el asistente: no se registra hasta que el usuario lo confirma. */
-export interface PaymentDraft {
-    studentId: number;
-    studentName: string;
-    method: PaymentMethod;
-    reference?: string;
-    total: number;
-    lines: {invoiceId: number; invoiceNumber: string; description?: string; amount: number}[];
-}
-
-export interface ChatReply {
-    reply: string;
-    drafts: PaymentDraft[];
-    /** IA que respondió (puede ser una de respaldo). */
-    provider?: string;
-}
 
 export interface AssistantStatus {
     enabled: boolean;
@@ -53,7 +28,7 @@ export interface ConnectorAuthorizeRequest {
     codeChallengeMethod: string;
 }
 
-export class AssistantService extends BaseService<ChatReply> {
+export class AssistantService extends BaseService<unknown> {
     private static factory = new AssistantService();
 
     static get instance(): AssistantService {
@@ -90,9 +65,5 @@ export class AssistantService extends BaseService<ChatReply> {
     /** Aprueba la conexión y devuelve la dirección a la que se envía a la app de IA con su código. */
     authorizeConnector(request: ConnectorAuthorizeRequest): Promise<{redirectUrl: string}> {
         return this.post<{redirectUrl: string}>("/connector/authorize", request);
-    }
-
-    chat(messages: ChatMessage[]): Promise<ChatReply> {
-        return this.post<ChatReply>("/chat", {messages});
     }
 }
