@@ -13,7 +13,7 @@ import {EvaluationSchemeService} from "../../services/academic/EvaluationSchemeS
 import {apiErrorMessage} from "../../utils/apiError.ts";
 import {ErrorNotice, FormSkeleton} from "./ConfigField.tsx";
 import {EvaluationSchemeForm} from "./EvaluationSchemeForm.tsx";
-import {EVALUATION_SCHEMES_KEY, ORDINANCE} from "./evaluationSchemeConstants.ts";
+import {EVALUATION_SCHEMES_KEY} from "./evaluationSchemeConstants.ts";
 
 const service = EvaluationSchemeService.instance;
 
@@ -73,12 +73,6 @@ export const EvaluationSchemesPage = () => {
                             <h2 className="text-xl font-bold" style={{color: "var(--text-primary)"}}>Esquema de {scheme.educationLevel.name}</h2>
                             <Badge tone={scheme.validated ? "success" : "warning"} dot>{scheme.validated ? "Validado" : "Sin validar"}</Badge>
                         </div>
-                        {!scheme.validated && (
-                            <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                                Estos valores son un punto de partida: revísalos con la {ORDINANCE}
-                                {canEdit ? " y confírmalo en la tarjeta Validación." : "."}
-                            </p>
-                        )}
                         <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit}/>
                     </div>
                 </>

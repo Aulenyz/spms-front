@@ -3,7 +3,7 @@ import {FormulaType, RecoveryMode, ScoreRounding} from "../domain/model/academic
 
 export const MAX_GROUPS = 20;
 export const MAX_GRADE_ORDINAL = 6;
-export const MAX_SCALE = 1000;
+export const MAX_SCALE = 100;
 
 const FORMULAS: FormulaType[] = ["PERIOD_MEAN_COMPETENCY_MEAN", "WEIGHTED_COMPETENCY_GROUPS", "QUALITATIVE"];
 const ROUNDINGS: ScoreRounding[] = ["NONE", "HALF_UP", "UP", "DOWN"];
