@@ -1,4 +1,4 @@
-export type EducationLevelCode = "INITIAL" | "PRIMARY" | "SECONDARY";
+export type EducationLevelCode = "INITIAL" | "PRIMARY" | "SECONDARY" | "TECHNICAL";
 
 export interface EducationLevel {
     id: number;
