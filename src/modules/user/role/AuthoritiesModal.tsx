@@ -8,6 +8,8 @@ import {Page, Pagination} from "../../../domain/filters/Page.ts";
 import {UserAuthority} from "../../../domain/model/user/user.ts";
 import {InputLabel} from "../../../components/io/input/InputLabel.tsx";
 import {useQueryClient} from "@tanstack/react-query";
+import {toast} from "react-toastify";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 
 type AuthoritiesModalProps = {
@@ -80,13 +82,18 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
         setIsLoading(true);
         const toAssign = selected.filter(id => !original.includes(id));
         const toUnassign = original.filter(id => !selected.includes(id));
-
-        if (toAssign.length) await roleService.assign(roleId, toAssign);
-        if (toUnassign.length) await roleService.unassign(roleId, toUnassign);
-        setIsLoading(false);
-        void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
-        onSaved();
-        onClose();
+        try {
+            if (toAssign.length) await roleService.assign(roleId, toAssign);
+            if (toUnassign.length) await roleService.unassign(roleId, toUnassign);
+            void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
+            onSaved();
+            onClose();
+        } catch (error: unknown) {
+            toast.error(apiErrorDetail(error, "No se pudieron guardar los permisos."));
+            void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -100,7 +107,7 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
     };
 
     return (
-        <LeftModal isOpen={open} onClose={onClose} title="Permisos de Usuario" className="w-[35%] flex flex-col">
+        <LeftModal isOpen={open} onClose={onClose} title="Permisos del rol" className="w-[35%] flex flex-col">
             {isLoading && (
                 <div className="absolute inset-0 bg-white bg-opacity-70 flex justify-center items-center z-50">
                     <LoadingContent loading className="text-blue-600 fa-4x text-9xl"/>

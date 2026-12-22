@@ -63,8 +63,9 @@ export const OrganizationDetailsPage = () => {
     };
 
     if (organizationQuery.isPending) return <LoadingContent loading className="py-16"/>;
-    if (!organization) return <EmptyState title="No se encontró la organización"
-                                          description="Vuelve al listado e intenta nuevamente." icon="fa-building"/>;
+    if (!organization) return organizationQuery.isError
+        ? <EmptyState title="No se pudo cargar la organización" description="Revisa tu conexión o tus permisos e intenta nuevamente." icon="fa-triangle-exclamation"/>
+        : <EmptyState title="No se encontró la organización" description="Vuelve al listado e intenta nuevamente." icon="fa-building"/>;
 
     const name = organization.name?.trim() || "Organización";
 
@@ -76,13 +77,14 @@ export const OrganizationDetailsPage = () => {
             subtitle={organization.document ? `Documento ${organization.document}` : undefined}
             badges={<StatusBadge active={organization.active} activeLabel="Activa" inactiveLabel="Inactiva"/>}
             actions={<>
-                {canEdit && <button type="button" className="btn btn-sm" onClick={() => setShowEdit(true)}>
-                    <i className="fa fa-pen"/>Editar
+                {canEdit && <button type="button" className="btn btn-sm btn-square" title="Editar" aria-label="Editar organización" onClick={() => setShowEdit(true)}>
+                    <i className="fa fa-pen"/>
                 </button>}
-                {canChangeStatus && <button type="button" className="btn btn-sm" disabled={updatingStatus}
+                {canChangeStatus && <button type="button" className="btn btn-sm btn-square" disabled={updatingStatus}
+                                            title={organization.active ? "Inactivar" : "Activar"}
+                                            aria-label={organization.active ? "Inactivar organización" : "Activar organización"}
                                             onClick={() => void changeStatus()}>
                     <i className={updatingStatus ? "fa fa-spinner fa-spin" : `fa ${organization.active ? "fa-circle-pause" : "fa-circle-check"}`}/>
-                    {organization.active ? "Inactivar" : "Activar"}
                 </button>}
             </>}
         />

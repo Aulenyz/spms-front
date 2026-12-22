@@ -29,3 +29,7 @@ export const apiFieldErrors = (error: unknown): Record<string, string> => {
 
 export const apiErrorCode = (error: unknown): string | undefined => asApiError(error).errorCode;
 export const apiErrorDetails = (error: unknown): Record<string, unknown> => asApiError(error).details ?? {};
+
+/** Mensaje del error; si la API envió errores de validación por campo, el primero de ellos. */
+export const apiErrorDetail = (error: unknown, fallback: string): string =>
+    Object.values(apiFieldErrors(error))[0] ?? apiErrorMessage(error, fallback);

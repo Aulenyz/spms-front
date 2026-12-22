@@ -199,15 +199,6 @@
         @apply flex flex-col gap-2 sm:flex-row sm:items-center;
     }
 
-    .pager-summary {
-        @apply text-xs font-medium;
-        color: var(--text-secondary);
-    }
-
-    .pager-summary strong {
-        color: var(--text-primary);
-    }
-
     .pager-size-control {
         @apply inline-flex items-center gap-2 px-0 py-0 text-xs font-medium;
         border-color: transparent;

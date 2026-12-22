@@ -7,7 +7,6 @@ export type PagerParams = {
     onChange: (page: number) => void;
     onPageSizeChange?: (size: number) => void;
     pageSizeOptions?: number[];
-    showSummary?: boolean;
     compact?: boolean;
     className?: string;
     paginationClassName?: string;
@@ -18,7 +17,6 @@ export const Pager = ({
                           onChange,
                           onPageSizeChange,
                           pageSizeOptions = [10, 15, 20],
-                          showSummary = true,
                           compact = false,
                           className,
                           paginationClassName,
@@ -49,12 +47,6 @@ export const Pager = ({
     return (
         <div className={clsx("pager", {"pager-compact": compact}, className)}>
             <div className="pager-meta">
-                {showSummary && !compact && (
-                    <div className="pager-summary">
-                        Mostrando <strong>{page.content.length}</strong> de <strong>{totalElements}</strong> registros
-                    </div>
-                )}
-
                 {!compact && onPageSizeChange && (
                     <label className="pager-size-control">
                         <span>Ver</span>

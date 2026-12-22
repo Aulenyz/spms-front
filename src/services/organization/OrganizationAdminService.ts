@@ -21,10 +21,6 @@ export class OrganizationAdminService extends BaseService<Organization> {
         return super.update<Organization, Organization>(id, data);
     }
 
-    removeOrganization(id: number) {
-        return super.deleteOne<void>(String(id));
-    }
-
     updateStatus(id: number | string): Promise<Organization> {
         return this.put<Organization>(`/${id}/status`);
     }
