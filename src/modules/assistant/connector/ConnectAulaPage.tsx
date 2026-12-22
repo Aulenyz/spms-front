@@ -5,12 +5,12 @@ import {Button} from "../../../components/ui/Button.tsx";
 import {Card} from "../../../components/ui/Card.tsx";
 import {AulaLogo} from "../AulaLogo.tsx";
 
-type Target = {key: string; name: string; hint: string; href?: string};
+type Target = {key: string; name: string; hint: string; href: string; copyFirst?: boolean};
 
 /** Dirección que abre la app de IA con el conector ya escrito; el usuario solo confirma allí. */
 const buildTargets = (url: string): Target[] => [
     {
-        key: "claude", name: "Claude", hint: "Abre Claude con el conector listo para agregar.",
+        key: "claude", name: "Claude", hint: "Copia la dirección y abre Claude; allí solo la pegas.", copyFirst: true,
         href: `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Aula&connectorUrl=${encodeURIComponent(url)}`,
     },
     {
@@ -40,7 +40,7 @@ export const ConnectAulaPage = () => {
         try {
             await navigator.clipboard.writeText(text);
             setCopied(key);
-            window.setTimeout(() => setCopied(undefined), 2000);
+            window.setTimeout(() => setCopied(undefined), 8000);
         } catch {
             // Sin permiso del portapapeles: el texto sigue visible para copiarlo a mano.
         }
@@ -85,8 +85,15 @@ export const ConnectAulaPage = () => {
                                         <p className="text-xs text-fg-secondary">{target.hint}</p>
                                     </div>
                                     <Button asChild size="sm">
-                                        <a href={target.href}>Conectar con {target.name}</a>
+                                        <a href={target.href} {...(target.copyFirst ? {target: "_blank", rel: "noreferrer", onClick: () => void copy(target.key, url)} : {})}>
+                                            Conectar con {target.name}
+                                        </a>
                                     </Button>
+                                    {copied === target.key && (
+                                        <p role="status" className="text-xs text-fg-secondary">
+                                            Dirección copiada. En Claude entra a Conectores, pulsa «Agregar conector personalizado» y pega la dirección.
+                                        </p>
+                                    )}
                                 </div>
                             ))}
                         </div>
