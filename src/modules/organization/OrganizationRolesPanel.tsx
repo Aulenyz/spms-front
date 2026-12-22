@@ -1,6 +1,8 @@
 import {useMemo, useState} from "react";
-import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {queryKeys} from "../../app/query/queryKeys.ts";
+import {Page, Pagination} from "../../domain/filters/Page.ts";
+import {Pager} from "../../components/io/input/Pager.tsx";
 import {OrganizationAdminService} from "../../services/organization/OrganizationAdminService.ts";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
@@ -15,19 +17,21 @@ import {UserRole} from "../../domain/model/user/user.ts";
 
 type OrganizationRole = {id: number; name: string; description?: string};
 
-const EMPTY_ROLES: OrganizationRole[] = [];
+const EMPTY_ROLES: Page<OrganizationRole> = Pagination.empty<OrganizationRole>();
 
 export const OrganizationRolesPanel = ({organizationId}: {organizationId: number}) => {
     const {hasAuthority} = useAuthContext();
     const queryClient = useQueryClient();
+    const [page, setPage] = useState(Pagination.first);
     const [showCreate, setShowCreate] = useState(false);
     const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
     const [showAuthorities, setShowAuthorities] = useState(false);
 
     const rolesKey = [...queryKeys.organizations.all, organizationId, "roles"];
     const {data: roles = EMPTY_ROLES, isPending: loading} = useQuery({
-        queryKey: rolesKey,
-        queryFn: ({signal}) => OrganizationAdminService.instance.withSignal(signal).roles(organizationId).then((page): OrganizationRole[] => page.content),
+        queryKey: [...rolesKey, page],
+        queryFn: ({signal}) => OrganizationAdminService.instance.withSignal(signal).roles(organizationId, page) as Promise<Page<OrganizationRole>>,
+        placeholderData: keepPreviousData,
         meta: {errorMessage: "No se pudieron cargar los roles."},
     });
 
@@ -46,5 +50,5 @@ export const OrganizationRolesPanel = ({organizationId}: {organizationId: number
         }
     };
     
-    return <><div className="surface-card-header"><div><h3 className="text-base font-semibold">Roles</h3><p className="text-sm" style={{color: "var(--text-secondary)"}}>Roles disponibles para esta organización.</p></div>{hasAuthority(AuthorityKey.ROLE_CREATE) && <button className="btn btn-sm btn-primary" type="button" onClick={() => setShowCreate(true)}><i className="fa fa-plus me-1"/>Nuevo rol</button>}</div><div className="data-table-card-body"><table className="table-shell"><thead><tr><th>Rol</th><th>Descripción</th><th/></tr></thead><tbody>{loading && <tr><td colSpan={3} className="p-5 text-sm">Cargando roles...</td></tr>}{!loading && roles.length === 0 && <tr><td colSpan={3}><EmptyState title="No hay roles para esta organización" description="Crea un rol para comenzar." icon="fa-user-shield"/></td></tr>}{roles.map((role) => <tr key={role.id}><td><strong>{role.name}</strong></td><td>{role.description || "Sin descripción"}</td><td className="text-right">{hasAuthority(AuthorityKey.ROLE_ASSIGN_AUTHORITIES) && <button type="button" className="icon-button h-9 w-9" title="Asignar permisos" onClick={() => void openAuthorities(role.id)}><i className="fa fa-sliders"/></button>}</td></tr>)}</tbody></table></div><LeftModal title="Nuevo rol" isOpen={showCreate} onClose={() => setShowCreate(false)} className="w-[400px] h-full z-[9999]"><OrganizationRoleForm organizationId={organizationId} onSaved={refresh}/></LeftModal>{selectedRole && <AuthoritiesModal open={showAuthorities} onClose={() => setShowAuthorities(false)} roleName={selectedRole.name} roleId={selectedRole.id} initialAuthorities={assignedAuthorities} onSaved={refresh}/>}</>;
+    return <><div className="surface-card-header"><div><h3 className="text-base font-semibold">Roles</h3><p className="text-sm" style={{color: "var(--text-secondary)"}}>Roles disponibles para esta organización.</p></div>{hasAuthority(AuthorityKey.ROLE_CREATE) && <button className="btn btn-sm btn-primary" type="button" onClick={() => setShowCreate(true)}><i className="fa fa-plus me-1"/>Nuevo rol</button>}</div><div className="data-table-card-body"><table className="table-shell"><thead><tr><th>Rol</th><th>Descripción</th><th/></tr></thead><tbody>{loading && <tr><td colSpan={3} className="p-5 text-sm">Cargando roles...</td></tr>}{!loading && roles.content.length === 0 && <tr><td colSpan={3}><EmptyState title="No hay roles para esta organización" description="Crea un rol para comenzar." icon="fa-user-shield"/></td></tr>}{roles.content.map((role) => <tr key={role.id}><td><strong>{role.name}</strong></td><td>{role.description || "Sin descripción"}</td><td className="text-right">{hasAuthority(AuthorityKey.ROLE_ASSIGN_AUTHORITIES) && <button type="button" className="icon-button h-9 w-9" title="Asignar permisos" onClick={() => void openAuthorities(role.id)}><i className="fa fa-sliders"/></button>}</td></tr>)}</tbody></table><Pager onChange={(next) => setPage((current) => ({...current, page: next}))} onPageSizeChange={(size) => setPage((current) => ({...current, page: 0, size}))} page={roles}/></div><LeftModal title="Nuevo rol" isOpen={showCreate} onClose={() => setShowCreate(false)} className="w-[400px] h-full z-[9999]"><OrganizationRoleForm organizationId={organizationId} onSaved={refresh}/></LeftModal>{selectedRole && <AuthoritiesModal open={showAuthorities} onClose={() => setShowAuthorities(false)} roleName={selectedRole.name} roleId={selectedRole.id} initialAuthorities={assignedAuthorities} onSaved={refresh}/>}</>;
 };
