@@ -17,7 +17,6 @@ import {SchemeGradingTab} from "./SchemeGradingTab.tsx";
 import {SchemePromotionTab} from "./SchemePromotionTab.tsx";
 import {SchemeRecoveryTab} from "./SchemeRecoveryTab.tsx";
 import {SchemeOverview} from "./SchemeOverview.tsx";
-import {SchemeValidationPanel} from "./SchemeValidationPanel.tsx";
 import {HelpText} from "./SchemeUi.tsx";
 import {sectionsFor, usesSecondChances} from "./schemeSections.ts";
 import {toFormValues, toRequest} from "./schemeFormModel.ts";
@@ -47,6 +46,7 @@ type EvaluationSchemeFormProps = {
 export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProps) => {
     const queryClient = useQueryClient();
     const [formError, setFormError] = useState<string | null>(null);
+    const [validating, setValidating] = useState(false);
     /** Sección que se está editando en el panel lateral; null = panel cerrado. */
     const [editing, setEditing] = useState<SchemeTabKey | null>(null);
 
@@ -69,6 +69,21 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
         if (isDirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
         discard();
         setEditing(null);
+    };
+
+    /** La validación se guarda sola al marcar la casilla de su tarjeta, con el resto de valores ya guardados. */
+    const validate = async (validated: boolean) => {
+        setValidating(true);
+        try {
+            const saved = await service.save(scheme.id, toRequest({...toFormValues(scheme), validated}));
+            queryClient.setQueryData<EvaluationScheme[]>(EVALUATION_SCHEMES_KEY,
+                (current) => current?.map((item) => item.id === saved.id ? saved : item));
+            toast.success(validated ? `Esquema de ${scheme.educationLevel.name} validado.` : `Esquema de ${scheme.educationLevel.name} marcado como sin validar.`);
+        } catch (error) {
+            toast.error(apiErrorMessage(error, "No se pudo cambiar la validación del esquema."));
+        } finally {
+            setValidating(false);
+        }
     };
 
     const submit = handleSubmit(async (values) => {
@@ -97,7 +112,8 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                     Solo lectura: tu rol no tiene permiso para editar los esquemas de evaluación.
                 </p>
             )}
-            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {setFormError(null); setEditing(key);}}/>
+            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {setFormError(null); setEditing(key);}}
+                            onValidate={(value) => void validate(value)} validating={validating}/>
 
             <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"}: ${section.label}` : ""} isOpen={Boolean(section)} onClose={close}
                        className="w-[560px]">
@@ -106,19 +122,13 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 pe-1">
                             <HelpText>{section.description}</HelpText>
                             {formError && <ErrorNotice>{formError}</ErrorNotice>}
-                            {section.key === "validation" ? (
-                                <fieldset disabled={locked} className="min-w-0 border-0 p-0">
-                                    <SchemeValidationPanel savedValidated={Boolean(scheme.validated)}/>
-                                </fieldset>
-                            ) : (
-                                // Un fieldset deshabilitado bloquea todos sus campos a la vez (solo lectura o guardando).
-                                <fieldset disabled={locked} className="min-w-0 border-0 p-0">
-                                    {section.key === "grading" && <SchemeGradingTab/>}
-                                    {section.key === "recovery" && <SchemeRecoveryTab showSecondChances={usesSecondChances(level, scheme)}/>}
-                                    {section.key === "attendance" && <SchemeAttendanceTab/>}
-                                    {section.key === "promotion" && <SchemePromotionTab level={level}/>}
-                                </fieldset>
-                            )}
+                            {/* Un fieldset deshabilitado bloquea todos sus campos a la vez (solo lectura o guardando). */}
+                            <fieldset disabled={locked} className="min-w-0 border-0 p-0">
+                                {section.key === "grading" && <SchemeGradingTab/>}
+                                {section.key === "recovery" && <SchemeRecoveryTab showSecondChances={usesSecondChances(level, scheme)}/>}
+                                {section.key === "attendance" && <SchemeAttendanceTab/>}
+                                {section.key === "promotion" && <SchemePromotionTab level={level}/>}
+                            </fieldset>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
                             {canEdit && isDirty ? (
