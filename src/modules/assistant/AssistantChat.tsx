@@ -134,7 +134,7 @@ export const AssistantChat = () => {
     return (
         <div className="no-print fixed bottom-5 right-5 z-[9000] flex flex-col items-end gap-3">
             {open && (
-                <section role="dialog" aria-label="Asistente"
+                <section role="dialog" aria-label="Aula, asistente de Aulenyx"
                          className="flex h-[min(620px,calc(100vh-110px))] w-[min(420px,calc(100vw-32px))] flex-col overflow-hidden rounded-[22px] border"
                          style={{borderColor: "var(--border-soft)", background: "var(--surface)", boxShadow: "0 24px 60px rgba(15, 23, 42, 0.22)"}}>
                     <header className="flex items-center gap-3 border-b px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
@@ -143,9 +143,9 @@ export const AssistantChat = () => {
                             <i className="fa fa-wand-magic-sparkles"/>
                         </span>
                         <div className="min-w-0 flex-1">
-                            <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Asistente</strong>
+                            <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Aula</strong>
                             <span className="text-xs" style={{color: "var(--text-tertiary)"}}>
-                                Consulta cobros, saldos e inscripciones
+                                Tu asistente de Aulenyx: cobros, notas, asistencia y cómo usar el sistema
                             </span>
                         </div>
                         {entries.length > 0 && (
@@ -154,7 +154,7 @@ export const AssistantChat = () => {
                                 <i className="fa fa-rotate-left"/>
                             </button>
                         )}
-                        <button type="button" className="row-action" title="Cerrar" aria-label="Cerrar asistente" onClick={() => setOpen(false)}>
+                        <button type="button" className="row-action" title="Cerrar" aria-label="Cerrar Aula" onClick={() => setOpen(false)}>
                             <i className="fa fa-xmark"/>
                         </button>
                     </header>
@@ -253,12 +253,12 @@ export const AssistantChat = () => {
                         </button>
                     </form>
                     <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
-                        El asistente puede equivocarse. Revisa los montos antes de confirmar un pago.
+                        Aula puede equivocarse. Revisa los montos antes de confirmar un pago.
                     </p>
                 </section>
             )}
 
-            <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Cerrar asistente" : "Abrir asistente"}
+            <button type="button" onClick={() => setOpen((value) => !value)} aria-label={open ? "Cerrar Aula" : "Abrir Aula, el asistente"}
                     className="flex h-14 w-14 items-center justify-center rounded-full text-xl text-white transition-transform hover:scale-105"
                     style={{background: "linear-gradient(145deg, #34d399, #059669)", boxShadow: "0 12px 30px rgba(5, 150, 105, 0.35)"}}>
                 <i className={`fa ${open ? "fa-xmark" : "fa-wand-magic-sparkles"}`}/>
