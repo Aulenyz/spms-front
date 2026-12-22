@@ -17,13 +17,13 @@ export const describeScheme = (values: EvaluationSchemeFormValues): SummaryLine[
         calculation.push("No hay nota numérica: cada competencia se evalúa con niveles descriptivos (por ejemplo logrado, en proceso, iniciado).");
     } else if (grouped) {
         const ranges = groupRanges(values.groupWeights);
-        calculation.push("La nota de cada asignatura se calcula por grupos de competencias, y cada grupo vale un porcentaje de la nota final:");
+        calculation.push("La nota de cada materia se calcula por grupos de competencias, y cada grupo vale un porcentaje de la nota final:");
         values.groupWeights.forEach((group, index) => {
             const range = ranges[index];
             if (range.count > 0) calculation.push(`${range.count === 1 ? `Competencia ${range.from}` : `Competencias ${range.from} a ${range.to}`}: ${formatNumber(group?.weight)} %`);
         });
     } else {
-        calculation.push("La nota de cada asignatura es el promedio de sus competencias, y cada competencia es el promedio de sus períodos. Todo pesa igual.");
+        calculation.push("La nota de cada materia es el promedio de sus competencias, y cada competencia es el promedio de sus períodos. Todo pesa igual.");
     }
     if (!qualitative) {
         calculation.push(`Las notas van de ${formatNumber(values.scaleMin)} a ${formatNumber(values.scaleMax)} y se aprueba con ${formatNumber(values.minPassing)} o más.`);
@@ -48,8 +48,8 @@ export const describeScheme = (values: EvaluationSchemeFormValues): SummaryLine[
         : "No se definió una regla propia: se usa la general del sistema (80 % de asistencia y 3 tardanzas = 1 ausencia)."];
 
     const promotion = [values.failAreasRepeat != null
-        ? `Con ${values.failAreasRepeat} o más asignaturas reprobadas el estudiante repite el grado; con menos (pero al menos una) queda como repitente condicional.`
-        : "Cualquier asignatura reprobada hace que el estudiante repita el grado."];
+        ? `Con ${values.failAreasRepeat} o más materias reprobadas el estudiante repite el grado; con menos (pero al menos una) queda como repitente condicional.`
+        : "Cualquier materia reprobada hace que el estudiante repita el grado."];
     promotion.push(values.noRepeatGrades.length > 0
         ? `En ${ordinals(values.noRepeatGrades)} no hay repitencia: el estudiante siempre se promueve.`
         : "Todos los grados pueden repetir.");
