@@ -1,14 +1,11 @@
 import {forwardRef, InputHTMLAttributes, ReactNode} from "react";
 import clsx from "clsx";
 
-/** Párrafo que explica, en una frase simple, qué se define en una pestaña. */
-export const TabIntro = ({icon, title, children}: { icon: string; title: string; children: ReactNode }) => (
-    <div className="flex items-start gap-3 rounded-xl px-4 py-3" style={{background: "var(--accent-soft)"}}>
-        <i className={`fa ${icon} mt-0.5`} style={{color: "var(--accent)"}} aria-hidden="true"/>
-        <div className="space-y-0.5 text-sm">
-            <p className="font-semibold" style={{color: "var(--text-primary)"}}>{title}</p>
-            <p style={{color: "var(--text-secondary)"}}>{children}</p>
-        </div>
+/** Título de un panel con una frase que explica qué se define ahí. */
+export const PanelHeading = ({title, children}: { title: string; children: ReactNode }) => (
+    <div>
+        <h2 className="text-lg font-bold" style={{color: "var(--text-primary)"}}>{title}</h2>
+        <p className="text-sm" style={{color: "var(--text-secondary)"}}>{children}</p>
     </div>
 );
 

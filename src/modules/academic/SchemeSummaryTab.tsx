@@ -2,7 +2,8 @@ import {useFormContext, useWatch} from "react-hook-form";
 
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
-import {TabIntro} from "./SchemeUi.tsx";
+import {Badge} from "../../components/ui/Badge.tsx";
+import {Button} from "../../components/ui/Button.tsx";
 import {describeScheme, SchemeTabKey} from "./schemeSummary.ts";
 import {ORDINANCE} from "./evaluationSchemeConstants.ts";
 
@@ -12,20 +13,18 @@ type SchemeSummaryTabProps = {
     canEdit: boolean;
     /** Bloquea la casilla de validación (solo lectura o guardando). */
     disabled: boolean;
+    /** Secciones que aplican al nivel: solo de esas se muestra el resumen. */
+    available: SchemeTabKey[];
     onGoTo: (tab: SchemeTabKey) => void;
 };
 
-export const SchemeSummaryTab = ({levelName, savedValidated, canEdit, disabled, onGoTo}: SchemeSummaryTabProps) => {
+export const SchemeSummaryTab = ({levelName, savedValidated, canEdit, disabled, available, onGoTo}: SchemeSummaryTabProps) => {
     const {register, control} = useFormContext<EvaluationSchemeFormValues>();
     const values = useWatch({control}) as EvaluationSchemeFormValues;
-    const lines = describeScheme(values);
+    const lines = describeScheme(values).filter((line) => available.includes(line.tab));
 
     return (
         <div className="space-y-4">
-            <TabIntro icon="fa-circle-info" title="¿Qué es un esquema de evaluación?">
-                Es el conjunto de reglas con las que se califica, se recupera y se promueve a los estudiantes de un nivel educativo.
-                Cada nivel tiene el suyo. Aquí ves cómo funciona el de {levelName}; para cambiar algo, entra a la pestaña correspondiente.
-            </TabIntro>
 
             <DetailSection title={`Así funciona la evaluación en ${levelName}`} description="Se actualiza mientras editas, antes de guardar.">
                 <ul className="divide-y" style={{borderColor: "var(--border-soft)"}}>
@@ -38,9 +37,9 @@ export const SchemeSummaryTab = ({levelName, savedValidated, canEdit, disabled, 
                             <div className="min-w-0 flex-1 space-y-1 text-sm" style={{color: "var(--text-secondary)"}}>
                                 {line.text.map((text) => <p key={text}>{text}</p>)}
                             </div>
-                            <button type="button" className="btn btn-xs self-start" onClick={() => onGoTo(line.tab)}>
-                                {canEdit ? "Editar" : "Ver"}<i className="fa fa-arrow-right ms-2" aria-hidden="true"/>
-                            </button>
+                            <Button variant="secondary" size="sm" className="self-start" trailingIcon="fa-arrow-right" onClick={() => onGoTo(line.tab)}>
+                                {canEdit ? "Editar" : "Ver"}
+                            </Button>
                         </li>
                     ))}
                 </ul>
@@ -48,11 +47,7 @@ export const SchemeSummaryTab = ({levelName, savedValidated, canEdit, disabled, 
 
             <DetailSection title="Validación"
                            description={`Estos valores son un punto de partida y deben coincidir con la normativa vigente (${ORDINANCE}).`}
-                           actions={
-                               <span className={`billing-pill ${savedValidated ? "billing-pill-success" : "billing-pill-warning"}`}>
-                                   {savedValidated ? "Validado" : "Sin validar"}
-                               </span>
-                           }>
+                           actions={<Badge tone={savedValidated ? "success" : "warning"} dot>{savedValidated ? "Validado" : "Sin validar"}</Badge>}>
                 <fieldset disabled={disabled} className="min-w-0 border-0 p-0">
                     <label className="flex items-start gap-2 text-sm" style={{color: "var(--text-primary)"}}>
                         <input type="checkbox" className="mt-1 h-4 w-4" {...register("validated")}/>

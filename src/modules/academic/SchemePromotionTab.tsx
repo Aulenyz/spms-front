@@ -1,14 +1,14 @@
 import {useFormContext, useWatch} from "react-hook-form";
 
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
-import {EvaluationSchemeFormValues, MAX_GRADE_ORDINAL} from "../../schemas/EvaluationSchemeSchema.ts";
+import {EducationLevelCode} from "../../domain/model/academic/Academic.ts";
+import {EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {ConfigField} from "./ConfigField.tsx";
-import {HelpText, NumberInput, TabIntro} from "./SchemeUi.tsx";
+import {HelpText, NumberInput} from "./SchemeUi.tsx";
 import {num} from "./schemeFormModel.ts";
+import {gradesOf} from "./schemeSections.ts";
 
-const GRADE_ORDINALS = Array.from({length: MAX_GRADE_ORDINAL}, (_, index) => index + 1);
-
-export const SchemePromotionTab = () => {
+export const SchemePromotionTab = ({level}: { level: EducationLevelCode }) => {
     const {register, control, setValue, formState: {errors}} = useFormContext<EvaluationSchemeFormValues>();
     const [noRepeatGrades, failAreasRepeat] = useWatch({control, name: ["noRepeatGrades", "failAreasRepeat"]});
 
@@ -19,9 +19,6 @@ export const SchemePromotionTab = () => {
 
     return (
         <div className="space-y-4">
-            <TabIntro icon="fa-graduation-cap" title="¿Cuándo un estudiante repite el grado?">
-                Define cuántas áreas reprobadas hacen repetir y en qué grados nadie repite.
-            </TabIntro>
 
             <DetailSection title="Áreas reprobadas" description="Qué pasa cuando al terminar el año quedan áreas sin aprobar.">
                 <div className="max-w-sm">
@@ -38,7 +35,7 @@ export const SchemePromotionTab = () => {
                 <fieldset className="border-0 p-0">
                     <legend className="sr-only">Grados sin repitencia</legend>
                     <div className="flex flex-wrap gap-x-5 gap-y-2">
-                        {GRADE_ORDINALS.map((grade) => (
+                        {gradesOf(level, noRepeatGrades).map((grade) => (
                             <label key={grade} className="flex items-center gap-2 text-sm" style={{color: "var(--text-primary)"}}>
                                 <input type="checkbox" className="h-4 w-4" checked={noRepeatGrades.includes(grade)} onChange={() => toggleNoRepeat(grade)}/>
                                 {grade}.º

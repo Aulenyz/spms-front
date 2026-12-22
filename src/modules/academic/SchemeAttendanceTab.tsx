@@ -3,16 +3,13 @@ import {useFormContext} from "react-hook-form";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {ConfigField} from "./ConfigField.tsx";
-import {HelpText, NumberInput, TabIntro} from "./SchemeUi.tsx";
+import {HelpText, NumberInput} from "./SchemeUi.tsx";
 import {num} from "./schemeFormModel.ts";
 
 export const SchemeAttendanceTab = () => {
     const {register, formState: {errors}} = useFormContext<EvaluationSchemeFormValues>();
     return (
         <div className="space-y-4">
-            <TabIntro icon="fa-calendar-check" title="¿Cuánta asistencia se exige?">
-                Define el porcentaje mínimo de asistencia y cómo se cuentan las tardanzas. Con menos asistencia, el estudiante aparece en riesgo.
-            </TabIntro>
             <DetailSection title="Reglas de asistencia">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <ConfigField label="Asistencia mínima (%)" error={errors.minAttendancePct?.message}
