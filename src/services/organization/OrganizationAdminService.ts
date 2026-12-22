@@ -37,6 +37,11 @@ export class OrganizationAdminService extends BaseService<Organization> {
         return this.get<Page<OrganizationInvitation>>(`/${id}/invitations`, {...pagination});
     }
 
+    /** Reenvía una invitación pendiente de la organización indicada (puede no ser la actual). */
+    resendInvitation(id: number | string, invitationId: number): Promise<OrganizationInvitation> {
+        return this.post<OrganizationInvitation>(`/${id}/invitations/${invitationId}/resend`);
+    }
+
     roles(id: number | string): Promise<Page<{id: number; name: string; description?: string}>> {
         return this.get<Page<{id: number; name: string; description?: string}>>(`/${id}/roles`, {page: 0, size: 100, sort: "name,asc"});
     }
