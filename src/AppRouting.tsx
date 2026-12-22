@@ -40,7 +40,6 @@ const HelpCenterPage = lazyPage(() => import("./modules/help/HelpCenterPage.tsx"
 const CatalogRouting = lazyPage(() => import("./modules/catalog/CatalogRouting.tsx"), "CatalogRouting");
 const SchoolProfilePage = lazyPage(() => import("./modules/school/SchoolProfilePage.tsx"), "SchoolProfilePage");
 const EvaluationSchemesPage = lazyPage(() => import("./modules/academic/EvaluationSchemesPage.tsx"), "EvaluationSchemesPage");
-const AssistantSettingsPage = lazyPage(() => import("./modules/assistant/AssistantSettingsPage.tsx"), "AssistantSettingsPage");
 const OrganizationListPage = lazyPage(() => import("./modules/organization/OrganizationListPage.tsx"), "OrganizationListPage");
 const OrganizationDetailsPage = lazyPage(() => import("./modules/organization/OrganizationDetailsPage.tsx"), "OrganizationDetailsPage");
 
@@ -63,7 +62,6 @@ export const AppRouting = () => {
                 <Route path="subjects/*" element={<SubjectRouting/>}/>
                 <Route path="school-profile" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><SchoolProfilePage/></RequireAuthority>}/>
                 <Route path="evaluation-schemes" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><EvaluationSchemesPage/></RequireAuthority>}/>
-                <Route path="settings/assistant" element={<RequireAuthority authority={AuthorityKey.AI_SETTINGS_EDIT}><AssistantSettingsPage/></RequireAuthority>}/>
                 <Route path="help" element={<HelpCenterPage/>}/>
                 <Route path="catalog/*" element={<RequireAuthority authority={AuthorityKey.CATALOG_VIEW}><CatalogRouting/></RequireAuthority>}/>
                 <Route path="guardians/*" element={<RequireAuthority authority={AuthorityKey.GUARDIANS_VIEW}><GuardianRouting/></RequireAuthority>}/>
