@@ -12,6 +12,13 @@
   status = 200
   force = true
 
+# Metadatos OAuth del conector de Aula (MCP): algunas apps de IA los buscan en la raíz del dominio.
+[[redirects]]
+  from = "/.well-known/*"
+  to = "https://aulenyx-backend-5a94yi-dd9879-144-217-90-177.sslip.io/api/v1/.well-known/:splat"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

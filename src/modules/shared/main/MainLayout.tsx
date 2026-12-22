@@ -11,8 +11,8 @@ import {resolveFirstAuthorizedPath, resolveRouteTone} from "../../../app/navigat
 import {lazyPage} from "../../../app/routing/lazyPage.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 
-// El asistente es opcional y no debe bloquear el pintado del shell.
-const AssistantChat = lazyPage(() => import("../../assistant/AssistantChat.tsx"), "AssistantChat");
+// El botón de Aula es opcional y no debe bloquear el pintado del shell.
+const AssistantLauncher = lazyPage(() => import("../../assistant/AssistantLauncher.tsx"), "AssistantLauncher");
 
 const resolvePageMeta = (pathname: string) => {
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
@@ -37,6 +37,10 @@ const resolvePageMeta = (pathname: string) => {
 
     if (pathname.startsWith("/subjects")) {
         return {title: "Materias", subtitle: "Gestión académica"};
+    }
+
+    if (pathname.startsWith("/assistant")) {
+        return {title: "Conectar Aula", subtitle: "Asistente de Aulenyx"};
     }
 
     if (pathname.startsWith("/help")) {
@@ -127,6 +131,7 @@ const buildBreadcrumbs = (pathname: string): Array<{label: string; to?: string}>
     }
 
     if (pathname.startsWith("/subjects")) return [{label: "Materias", to: pathname}];
+    if (pathname.startsWith("/assistant")) return [{label: "Conectar Aula", to: pathname}];
     if (pathname.startsWith("/help")) return [{label: "Ayuda", to: "/help"}];
     if (pathname.startsWith("/catalog")) {
         if (/^\/catalog\/products\/\d+/.test(pathname)) return [{label: "Conceptos de pago", to: "/catalog/products"}, {label: "Detalles", to: pathname}];
@@ -220,7 +225,7 @@ export const MainLayout = () => {
                     </div>
                 </main>
             </div>
-            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <Suspense fallback={null}><AssistantChat/></Suspense>}
+            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <Suspense fallback={null}><AssistantLauncher/></Suspense>}
         </div>
     );
 };
