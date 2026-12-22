@@ -1,4 +1,5 @@
 import {cloneElement, isValidElement, ReactElement, ReactNode, useId} from "react";
+import {cn} from "../../lib/cn.ts";
 
 type ConfigFieldProps = {
     label: string;
@@ -10,14 +11,18 @@ type ConfigFieldProps = {
     children: ReactElement;
 };
 
-/** Campo con la etiqueta asociada al control, ayuda opcional y error accesible. */
+/**
+ * Campo con la etiqueta asociada al control, ayuda opcional y error accesible.
+ * Ocupa tres filas (etiqueta, control, ayuda) de la cuadrícula que lo contiene y las comparte con sus vecinos
+ * (subgrid), de modo que los controles de una misma fila quedan alineados aunque una etiqueta ocupe dos líneas.
+ */
 export const ConfigField = ({label, required, hint, error, className, children}: ConfigFieldProps) => {
     const id = useId();
     const hintId = `${id}-hint`;
     const errorId = `${id}-error`;
     const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
     return (
-        <div className={className}>
+        <div className={cn("grid row-span-3 grid-rows-subgrid gap-y-0 content-start", className)}>
             <label htmlFor={id} className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                 {label}{required && <span aria-hidden="true">*</span>}
             </label>
