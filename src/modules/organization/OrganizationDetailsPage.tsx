@@ -12,6 +12,7 @@ import {RightModal} from "../../components/shared/RightModal.tsx";
 import {LoadingContent} from "../../components/io/output/LoadingContent.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {DetailHeader} from "../../components/ui/detail/DetailHeader.tsx";
+import {OptionsMenu} from "../../components/ui/OptionsMenu.tsx";
 import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
 import {OrganizationForm} from "./OrganizationForm.tsx";
 import {OrganizationUsersPanel} from "./OrganizationUsersPanel.tsx";
@@ -33,7 +34,6 @@ export const OrganizationDetailsPage = () => {
     const {hasAuthority} = useAuthContext();
     const queryClient = useQueryClient();
     const [showEdit, setShowEdit] = useState(false);
-    const [updatingStatus, setUpdatingStatus] = useState(false);
     const [section, setSection] = useState<SectionKey>("users");
     const organizationQuery = useQuery({
         queryKey: [...queryKeys.organizations.all, "detail", id],
@@ -48,8 +48,7 @@ export const OrganizationDetailsPage = () => {
     const canChangeStatus = hasAuthority(AuthorityKey.ORGANIZATION_STATUS_UPDATE);
 
     const changeStatus = async () => {
-        if (!organization?.id || updatingStatus) return;
-        setUpdatingStatus(true);
+        if (!organization?.id) return;
         try {
             await service.updateStatus(organization.id);
             toast.success("Estado actualizado.");
@@ -57,8 +56,6 @@ export const OrganizationDetailsPage = () => {
         } catch (error: unknown) {
             const message = (error as { message?: unknown } | null)?.message;
             toast.error(typeof message === "string" ? message : "No se pudo actualizar el estado.");
-        } finally {
-            setUpdatingStatus(false);
         }
     };
 
@@ -76,17 +73,15 @@ export const OrganizationDetailsPage = () => {
             title={name}
             subtitle={organization.document ? `Documento ${organization.document}` : undefined}
             badges={<StatusBadge active={organization.active} activeLabel="Activa" inactiveLabel="Inactiva"/>}
-            actions={<>
-                {canEdit && <button type="button" className="btn btn-sm btn-square" title="Editar" aria-label="Editar organización" onClick={() => setShowEdit(true)}>
-                    <i className="fa fa-pen"/>
-                </button>}
-                {canChangeStatus && <button type="button" className="btn btn-sm btn-square" disabled={updatingStatus}
-                                            title={organization.active ? "Inactivar" : "Activar"}
-                                            aria-label={organization.active ? "Inactivar organización" : "Activar organización"}
-                                            onClick={() => void changeStatus()}>
-                    <i className={updatingStatus ? "fa fa-spinner fa-spin" : `fa ${organization.active ? "fa-circle-pause" : "fa-circle-check"}`}/>
-                </button>}
-            </>}
+            actions={<OptionsMenu label={`Opciones de ${name}`} items={[
+                {label: "Editar organización", icon: "fa-pen", visible: canEdit, onSelect: () => setShowEdit(true)},
+                {
+                    label: organization.active ? "Inactivar organización" : "Activar organización",
+                    icon: organization.active ? "fa-circle-pause" : "fa-circle-check",
+                    visible: canChangeStatus,
+                    onSelect: changeStatus,
+                },
+            ]}/>}
         />
 
         <nav className="section-tabs w-fit">
