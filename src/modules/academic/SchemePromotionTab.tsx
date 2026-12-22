@@ -20,18 +20,18 @@ export const SchemePromotionTab = ({level}: { level: EducationLevelCode }) => {
     return (
         <div className="space-y-4">
 
-            <DetailSection title="Áreas reprobadas" description="Qué pasa cuando al terminar el año quedan áreas sin aprobar.">
+            <DetailSection title="Asignaturas reprobadas" description="Qué pasa cuando al terminar el año quedan asignaturas sin aprobar.">
                 <div className="max-w-sm">
-                    <ConfigField label="Áreas reprobadas para repetir el grado" error={errors.failAreasRepeat?.message}
+                    <ConfigField label="Asignaturas reprobadas para repetir el grado" error={errors.failAreasRepeat?.message}
                                  hint={failAreasRepeat == null
-                                     ? "Vacío: cualquier área reprobada hace repetir el grado."
-                                     : `Con ${failAreasRepeat} o más áreas reprobadas repite; con menos (pero al menos una) queda como repitente condicional.`}>
+                                     ? "Vacío: cualquier asignatura reprobada hace repetir el grado."
+                                     : `Con ${failAreasRepeat} o más asignaturas reprobadas repite; con menos (pero al menos una) queda como repitente condicional.`}>
                         <NumberInput step="1" min={1} max={30} {...register("failAreasRepeat", num)}/>
                     </ConfigField>
                 </div>
             </DetailSection>
 
-            <DetailSection title="Grados en los que nadie repite" description="En estos grados el estudiante siempre se promueve, aunque tenga áreas reprobadas.">
+            <DetailSection title="Grados en los que nadie repite" description="En estos grados el estudiante siempre se promueve, aunque tenga asignaturas reprobadas.">
                 <fieldset className="border-0 p-0">
                     <legend className="sr-only">Grados sin repitencia</legend>
                     <div className="flex flex-wrap gap-x-5 gap-y-2">
