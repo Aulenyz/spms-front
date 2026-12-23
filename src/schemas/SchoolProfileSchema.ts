@@ -17,6 +17,7 @@ export const schoolProfileSchema = object({
     zone: mixed<SchoolZone | "">().oneOf(zones, "Zona no válida.").defined(),
     directorName: string().trim().defined().max(120, Messages.LengthOfN(120)),
     shiftIds: array(number().required()).defined(),
+    logo: string().defined(),
 });
 
 export type SchoolProfileFormValues = InferType<typeof schoolProfileSchema>;
