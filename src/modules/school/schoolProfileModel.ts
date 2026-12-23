@@ -1,7 +1,6 @@
 import {
     SchoolProfile, SchoolProfileRequest, SchoolSector, SchoolSectorLabel, SchoolZone, SchoolZoneLabel,
 } from "../../domain/model/organization/SchoolProfile.ts";
-import {Shift} from "../../domain/model/academic/Academic.ts";
 import {SchoolProfileFormValues} from "../../schemas/SchoolProfileSchema.ts";
 
 export const toFormValues = (profile?: SchoolProfile): SchoolProfileFormValues => ({
@@ -27,21 +26,19 @@ export const toRequest = (values: SchoolProfileFormValues, profile?: SchoolProfi
     };
 };
 
-export type SchoolProfileStepKey = "general" | "location" | "photo" | "summary";
+export type SchoolProfileStepKey = "general" | "location" | "photo";
 
 export const SCHOOL_PROFILE_STEPS: {key: SchoolProfileStepKey; label: string; title: string; description: string}[] = [
+    {key: "photo", label: "Foto", title: "Foto del colegio", description: "Logo que se muestra en el sistema, los recibos y los correos."},
     {key: "general", label: "Datos", title: "Datos generales", description: "Códigos con los que el Ministerio de Educación reconoce al centro y su dirección."},
     {key: "location", label: "Ubicación", title: "Ubicación y jornadas", description: "Regional, distrito, sector y zona del centro, y las jornadas en las que opera."},
-    {key: "photo", label: "Foto", title: "Foto del colegio", description: "Logo que se muestra en el sistema, los recibos y los correos."},
-    {key: "summary", label: "Resumen", title: "Resumen", description: "Revisa los datos antes de guardar."},
 ];
 
-/** Campos que se validan en cada paso; el resumen revisa todos al guardar. */
+/** Campos que se validan en cada paso; al guardar se revisan todos. */
 export const STEP_FIELDS: Record<SchoolProfileStepKey, (keyof SchoolProfileFormValues)[]> = {
     general: ["sigerdCode", "cartographyCode", "directorName"],
     location: ["regional", "district", "sector", "zone", "shiftIds"],
     photo: ["logo"],
-    summary: [],
 };
 
 export const stepOfField = (field: string): SchoolProfileStepKey | undefined =>
@@ -76,5 +73,4 @@ export const locationItems = (values: SchoolProfileValues, shifts: string) => [
     {label: "Jornadas", value: shifts, full: true},
 ];
 
-export const shiftNames = (shifts: Shift[], ids: number[]) => shifts.filter((shift) => ids.includes(shift.id)).map((shift) => shift.name).join(", ");
 
