@@ -188,6 +188,12 @@ export const secondaryQuickLinks: NavigationItem[] = [
         authority: AuthorityKey.REPORTS_VIEW,
     },
     {
+        label: "Conectar mi IA",
+        icon: "fa-plug",
+        to: "/assistant/connect",
+        authority: AuthorityKey.ASSISTANT_USE,
+    },
+    {
         label: "Ayuda",
         icon: "fa-life-ring",
         to: "/help",

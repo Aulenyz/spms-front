@@ -8,6 +8,8 @@ type RouteAuthorityRule = {
 const routeAuthorityRules: RouteAuthorityRule[] = [
     {pattern: /^\/home\/?$/, authority: AuthorityKey.DASHBOARD_VIEW},
 
+    {pattern: /^\/assistant\/connect$/, authority: AuthorityKey.ASSISTANT_USE},
+
     {pattern: /^\/students(\/list)?$/, authority: AuthorityKey.STUDENTS_VIEW},
     {pattern: /^\/students\/\d+$/, authority: AuthorityKey.STUDENTS_VIEW},
     {pattern: /^\/students\/bulk-upload$/, authority: AuthorityKey.STUDENT_CREATE},

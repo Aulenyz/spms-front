@@ -11,8 +11,8 @@ import {resolveFirstAuthorizedPath, resolveRouteTone} from "../../../app/navigat
 import {lazyPage} from "../../../app/routing/lazyPage.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 
-// El botón de Aula es opcional y no debe bloquear el pintado del shell.
-const AssistantLauncher = lazyPage(() => import("../../assistant/AssistantLauncher.tsx"), "AssistantLauncher");
+// El asistente es opcional y no debe bloquear el pintado del shell.
+const AssistantChat = lazyPage(() => import("../../assistant/AssistantChat.tsx"), "AssistantChat");
 
 const resolvePageMeta = (pathname: string) => {
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
@@ -220,7 +220,7 @@ export const MainLayout = () => {
                     </div>
                 </main>
             </div>
-            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <Suspense fallback={null}><AssistantLauncher/></Suspense>}
+            {hasAuthority(AuthorityKey.ASSISTANT_USE) && <Suspense fallback={null}><AssistantChat/></Suspense>}
         </div>
     );
 };
