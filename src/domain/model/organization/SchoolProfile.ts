@@ -21,6 +21,9 @@ export const SchoolZoneLabel: Record<SchoolZone, string> = {
 /** Perfil del colegio; todos los campos vienen vacíos (y `id` nulo) hasta que se guarda por primera vez. */
 export interface SchoolProfile {
     id?: number | null;
+    /** Nombre y logo vienen de la organización: siempre están presentes. */
+    name?: string;
+    logo?: string;
     sigerdCode?: string | null;
     cartographyCode?: string | null;
     regional?: string | null;
@@ -40,4 +43,6 @@ export interface SchoolProfileRequest {
     zone: SchoolZone | null;
     directorName: string;
     shiftIds: number[];
+    /** Dirección de la imagen ya subida; sin ella el logo no cambia. */
+    logo?: string;
 }
