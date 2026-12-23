@@ -5,10 +5,8 @@ import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {SurfaceCard} from "../../components/ui/surfaces/SurfaceCard.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {InfoList} from "../../components/ui/detail/InfoList.tsx";
-import {Badge} from "../../components/ui/Badge.tsx";
 import {Button} from "../../components/ui/Button.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
-import {SchoolSectorLabel, SchoolZoneLabel} from "../../domain/model/organization/SchoolProfile.ts";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {SchoolProfileService} from "../../services/organization/SchoolProfileService.ts";
 import {apiErrorMessage} from "../../utils/apiError.ts";
@@ -80,12 +78,6 @@ export const SchoolProfilePage = () => {
                                     Editar perfil
                                 </Button>
                             )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-                            {values.sigerdCode ? <Badge tone="accent" icon="fa-hashtag">{`SIGERD ${values.sigerdCode}`}</Badge> : <Badge>Sin código SIGERD</Badge>}
-                            {values.sector && <Badge tone="info" icon="fa-landmark">{SchoolSectorLabel[values.sector]}</Badge>}
-                            {values.zone && <Badge tone="neutral" icon="fa-location-dot">{`Zona ${SchoolZoneLabel[values.zone].toLowerCase()}`}</Badge>}
-                            {(profile?.shifts ?? []).map((shift) => <Badge key={shift.id} tone="success" icon="fa-clock">{shift.name}</Badge>)}
                         </div>
                     </section>
 
