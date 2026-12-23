@@ -11,9 +11,9 @@ type StepperProps = {
     className?: string;
 };
 
-/** Indicador de pasos numerado para formularios en varios pasos. */
+/** Indicador de pasos numerado, con una flecha de avance entre pasos, para formularios en varios pasos. */
 export const Stepper = ({steps, current, onSelect, className}: StepperProps) => (
-    <ol aria-label="Pasos" className={cn("flex items-start gap-1", className)}>
+    <ol aria-label="Pasos" className={cn("flex items-center", className)}>
         {steps.map((step, index) => {
             const active = index === current;
             const done = index < current && !step.invalid;
@@ -23,6 +23,7 @@ export const Stepper = ({steps, current, onSelect, className}: StepperProps) => 
                     : active ? "bg-accent text-fg-onaccent"
                         : done ? "bg-accent-soft text-accent-deep" : "bg-surface-soft text-fg-secondary",
             );
+            const frame = "flex flex-col items-center gap-1 text-center";
             const content = (
                 <>
                     <span className={circle} aria-hidden="true">
@@ -32,12 +33,11 @@ export const Stepper = ({steps, current, onSelect, className}: StepperProps) => 
                 </>
             );
             return (
-                <li key={step.key} className="flex min-w-0 flex-1 flex-col items-center" aria-current={active ? "step" : undefined}>
-                    {onSelect ? (
-                        <button type="button" className="flex flex-col items-center gap-1 text-center" onClick={() => onSelect(index)}>{content}</button>
-                    ) : (
-                        <div className="flex flex-col items-center gap-1 text-center">{content}</div>
-                    )}
+                <li key={step.key} className="contents" aria-current={active ? "step" : undefined}>
+                    {onSelect
+                        ? <button type="button" className={frame} onClick={() => onSelect(index)}>{content}</button>
+                        : <div className={frame}>{content}</div>}
+                    {index < steps.length - 1 && <i className="fa fa-chevron-right flex-1 text-center text-xs text-fg-muted" aria-hidden="true"/>}
                 </li>
             );
         })}

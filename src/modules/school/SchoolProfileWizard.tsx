@@ -17,10 +17,9 @@ import {compress} from "../../utils/Files.ts";
 import {ConfigField, ErrorNotice, FormSkeleton} from "../academic/ConfigField.tsx";
 import {HelpText} from "../academic/SchemeUi.tsx";
 import {
-    SCHOOL_PROFILE_KEY, SCHOOL_PROFILE_STEPS, shiftNames, STEP_FIELDS, stepOfField, toFormValues, toRequest,
+    SCHOOL_PROFILE_KEY, SCHOOL_PROFILE_STEPS, STEP_FIELDS, stepOfField, toFormValues, toRequest,
 } from "./schoolProfileModel.ts";
 import {SchoolLogo} from "./SchoolLogo.tsx";
-import {SchoolProfileInfo} from "./SchoolProfileSummary.tsx";
 
 const service = SchoolProfileService.instance;
 const fileService = PublicFileService.instance;
@@ -40,7 +39,7 @@ type SchoolProfileWizardProps = {
 const invalidSteps = (errors: FieldErrors<SchoolProfileFormValues>) =>
     new Set(Object.keys(errors).map((field) => stepOfField(field)));
 
-/** Edición del perfil del colegio por pasos en un panel lateral izquierdo, con resumen final. */
+/** Edición del perfil del colegio por pasos en un panel lateral izquierdo, . */
 export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPending, shiftsFailed, onRetryShifts}: SchoolProfileWizardProps) => {
     const queryClient = useQueryClient();
     const fileInput = useRef<HTMLInputElement | null>(null);
@@ -246,34 +245,19 @@ export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPendi
                             </div>
                         )}
 
-                        {current.key === "summary" && (
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-4">
-                                    <SchoolLogo src={shown} name={profile?.name} className="size-16"/>
-                                    <p className="text-sm font-semibold text-fg">{profile?.name}</p>
-                                </div>
-                                <SchoolProfileInfo values={values} shifts={shiftNames(shifts, values.shiftIds)}/>
-                                {!isDirty && <p className="text-xs text-fg-muted">No hay cambios por guardar.</p>}
-                            </div>
-                        )}
                     </fieldset>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
                     <Button variant="secondary" size="sm" leadingIcon="fa-arrow-left" disabled={step === 0 || busy}
                             className={step === 0 ? "invisible" : undefined} onClick={() => void goTo(step - 1)}>Anterior</Button>
                     <div className="flex flex-wrap items-center justify-end gap-2">
-                        {isDirty && (
-                            <>
-                                <Button variant="ghost" size="sm" disabled={busy} onClick={discard}>Descartar cambios</Button>
-                                <Button size="sm" loading={isSubmitting} disabled={uploading} leadingIcon="fa-save" onClick={() => void save()}>
-                                    {isSubmitting ? "Guardando..." : "Guardar"}
-                                </Button>
-                            </>
-                        )}
                         {!isLast ? (
-                            <Button variant={isDirty ? "secondary" : "primary"} size="sm" trailingIcon="fa-arrow-right" disabled={busy}
-                                    onClick={() => void goTo(step + 1)}>Siguiente</Button>
-                        ) : !isDirty && (
+                            <Button size="sm" trailingIcon="fa-arrow-right" disabled={busy} onClick={() => void goTo(step + 1)}>Siguiente</Button>
+                        ) : isDirty ? (
+                            <Button size="sm" loading={isSubmitting} disabled={uploading} leadingIcon="fa-save" onClick={() => void save()}>
+                                {isSubmitting ? "Guardando..." : "Guardar"}
+                            </Button>
+                        ) : (
                             <Button variant="secondary" size="sm" onClick={close}>Cerrar</Button>
                         )}
                     </div>
