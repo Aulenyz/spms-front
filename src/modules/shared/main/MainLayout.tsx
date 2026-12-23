@@ -39,6 +39,10 @@ const resolvePageMeta = (pathname: string) => {
         return {title: "Materias", subtitle: "Gestión académica"};
     }
 
+    if (pathname.startsWith("/assistant")) {
+        return {title: "Aulenyx MCP", subtitle: "Conecta Aula a tu IA"};
+    }
+
     if (pathname.startsWith("/help")) {
         return {title: "Ayuda", subtitle: "Soporte y preguntas frecuentes"};
     }
@@ -127,6 +131,7 @@ const buildBreadcrumbs = (pathname: string): Array<{label: string; to?: string}>
     }
 
     if (pathname.startsWith("/subjects")) return [{label: "Materias", to: pathname}];
+    if (pathname.startsWith("/assistant")) return [{label: "Aulenyx MCP", to: pathname}];
     if (pathname.startsWith("/help")) return [{label: "Ayuda", to: "/help"}];
     if (pathname.startsWith("/catalog")) {
         if (/^\/catalog\/products\/\d+/.test(pathname)) return [{label: "Conceptos de pago", to: "/catalog/products"}, {label: "Detalles", to: pathname}];
