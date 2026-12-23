@@ -87,7 +87,7 @@ export const ConnectAiPage = () => {
             <Card as="section" elevated className="flex items-center gap-4">
                 <AulaLogo size={64}/>
                 <div className="min-w-0">
-                    <h1 className="text-xl font-semibold text-fg">Conectar Aula a mi IA</h1>
+                    <h1 className="text-xl font-semibold text-fg">Aulenyx MCP</h1>
                     <p className="text-sm text-fg-secondary">
                         Además del chat de Aulenyx, puedes usar Aula desde la IA que ya tienes (Claude, ChatGPT y otras). Ella procesa tus consultas
                         con sus propios tokens, no con el cupo de tu colegio. Solo consulta, dentro de tus permisos, y no usa llaves ni contraseñas.

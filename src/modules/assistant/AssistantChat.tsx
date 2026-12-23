@@ -1,7 +1,7 @@
 import {FormEvent, Fragment, KeyboardEvent, ReactNode, useEffect, useRef, useState} from "react";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {Link} from "react-router-dom";
-import {AssistantService, AssistantStatus, ChatMessage, PaymentDraft} from "../../services/assistant/AssistantService.ts";
+import {AssistantChart, AssistantService, AssistantStatus, ChatMessage, PaymentDraft} from "../../services/assistant/AssistantService.ts";
 import {ReceiptService} from "../../services/billing/BillingService.ts";
 import {money, PaymentMethodLabel, receiptLink} from "../../domain/billing/Invoice.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
@@ -10,10 +10,11 @@ import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {describeAiError} from "./aiErrors.ts";
 import {AulaLogo} from "./AulaLogo.tsx";
+import {AulaChart} from "./AulaChart.tsx";
 import {ASSISTANT_STATUS_KEY, useAssistantStatus} from "./useAiAssistant.ts";
 
 type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
-type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
+type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; charts?: AssistantChart[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
 
 const SUGGESTIONS = [
     "¿Cuánto se ha cobrado este mes?",
@@ -23,10 +24,21 @@ const SUGGESTIONS = [
 ];
 const MAX_HISTORY = 30;
 
-/** Texto con **negritas** y listas con guion, sin interpretar HTML. */
+/** Solo enlaces a pantallas de la app: una ruta que empieza por una barra, nunca una dirección externa. */
+const isAppPath = (path: string) => /^\/(?!\/)[\w\-/?=&.#%]*$/.test(path);
+
+/** Texto con **negritas**, enlaces [texto](/ruta) a pantallas de la app y listas con guion, sin interpretar HTML. */
 const RichText = ({text}: {text: string}) => {
-    const inline = (line: string): ReactNode[] => line.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-        part.startsWith("**") && part.endsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : <Fragment key={index}>{part}</Fragment>);
+    const inline = (line: string): ReactNode[] => line.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((part, index) => {
+        if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+        const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+        if (link) {
+            return isAppPath(link[2])
+                ? <Link key={index} to={link[2]} className="font-semibold underline" style={{color: "var(--accent)"}}>{link[1]}</Link>
+                : <Fragment key={index}>{link[1]}</Fragment>;
+        }
+        return <Fragment key={index}>{part}</Fragment>;
+    });
     return (
         <div className="space-y-1.5">
             {text.split("\n").filter((line, index, lines) => line.trim() || (index > 0 && lines[index - 1].trim())).map((line, index) => {
@@ -68,7 +80,7 @@ export const AssistantChat = () => {
         mutationFn: (history: ChatMessage[]) => AssistantService.instance.chat(history.slice(-MAX_HISTORY)),
         onSuccess: (reply) => setEntries((current) => [...current, {
             id: Date.now(), role: "assistant", content: reply.reply,
-            drafts: reply.drafts, draftStates: reply.drafts.map(() => ({status: "pending"})),
+            drafts: reply.drafts, charts: reply.charts, draftStates: reply.drafts.map(() => ({status: "pending"})),
         }]),
         onError: (error) => {
             const notice = describeAiError(error, "No pude responder. Intenta de nuevo.");
@@ -187,6 +199,7 @@ export const AssistantChat = () => {
                                         <i className="fa fa-rotate-right me-1" aria-hidden="true"/>Reintentar
                                     </button>
                                 )}
+                                {entry.charts?.map((chart, index) => <AulaChart key={index} chart={chart}/>)}
                                 {entry.drafts?.map((draft, index) => {
                                     const state = entry.draftStates?.[index] ?? {status: "pending"};
                                     return (

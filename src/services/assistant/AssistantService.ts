@@ -18,9 +18,18 @@ export interface PaymentDraft {
     lines: {invoiceId: number; invoiceNumber: string; description?: string; amount: number}[];
 }
 
+/** Gráfica que Aula dibujó desde una consulta: cada serie trae un valor por etiqueta. */
+export interface AssistantChart {
+    type: "barras" | "lineas" | "torta";
+    title: string;
+    labels: string[];
+    series: {name: string; values: number[]}[];
+}
+
 export interface ChatReply {
     reply: string;
     drafts: PaymentDraft[];
+    charts?: AssistantChart[];
     /** IA que respondió (puede ser una de respaldo). */
     provider?: string;
 }
