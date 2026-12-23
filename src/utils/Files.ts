@@ -12,8 +12,8 @@ export const compress = async (file: File): Promise<File> => {
     const compressed: File = await imageCompression(file, options);
     // Sanitizes the filename to prevent ilegal characters
     const filename: string = sanitizeFilename(compressed.name);
-    // returns the resulting file with new name
-    return new File([compressed], filename);
+    // returns the resulting file with new name, keeping the image type (the upload endpoint rejects untyped files)
+    return new File([compressed], filename, {type: compressed.type || file.type});
 };
 
 export const sanitizeFilename = (filename: string) => {
