@@ -24,8 +24,23 @@ const SUGGESTIONS = [
 ];
 const MAX_HISTORY = 30;
 
-/** Solo enlaces a pantallas de la app: una ruta que empieza por una barra, nunca una dirección externa. */
-const isAppPath = (path: string) => /^\/(?!\/)[\w\-/?=&.#%]*$/.test(path);
+/**
+ * Ruta interna de un enlace, o null si no lleva a una pantalla de la app. Acepta rutas que empiezan por una barra y
+ * las direcciones completas de esta misma aplicación; cualquier otra dirección externa no se enlaza.
+ */
+const appPath = (target: string): string | null => {
+    let path = target;
+    if (/^https?:\/\//i.test(target)) {
+        try {
+            const url = new URL(target);
+            if (url.origin !== window.location.origin) return null;
+            path = url.pathname + url.search + url.hash;
+        } catch {
+            return null;
+        }
+    }
+    return /^\/(?!\/)[\w\-/?=&.#%]*$/.test(path) ? path : null;
+};
 
 /** Texto con **negritas**, enlaces [texto](/ruta) a pantallas de la app y listas con guion, sin interpretar HTML. */
 const RichText = ({text}: {text: string}) => {
@@ -33,8 +48,9 @@ const RichText = ({text}: {text: string}) => {
         if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
         const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
         if (link) {
-            return isAppPath(link[2])
-                ? <Link key={index} to={link[2]} className="font-semibold underline" style={{color: "var(--accent)"}}>{link[1]}</Link>
+            const path = appPath(link[2]);
+            return path
+                ? <Link key={index} to={path} className="font-semibold underline" style={{color: "var(--accent)"}}>{link[1]}</Link>
                 : <Fragment key={index}>{link[1]}</Fragment>;
         }
         return <Fragment key={index}>{part}</Fragment>;
