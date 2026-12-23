@@ -11,6 +11,7 @@ import {ErrorsLayout} from "./modules/errors/ErrorsLayout.tsx";
 const MainLayout = lazyPage(() => import("./modules/shared/main/MainLayout.tsx"), "MainLayout");
 const AuthPage = lazyPage(() => import("./modules/auth/AuthPage"), "AuthPage");
 const OAuthAuthorizePage = lazyPage(() => import("./modules/assistant/connector/OAuthAuthorizePage.tsx"), "OAuthAuthorizePage");
+const ConnectAiPage = lazyPage(() => import("./modules/assistant/connector/ConnectAiPage.tsx"), "ConnectAiPage");
 const HomeRouting = lazyPage(() => import("./modules/home/HomeRouting"), "HomeRouting");
 const Error500 = lazyPage(() => import("./modules/errors/components/Error500.tsx"), "Error500");
 const Error404 = lazyPage(() => import("./modules/errors/components/Error404.tsx"), "Error404");
@@ -63,6 +64,7 @@ export const AppRouting = () => {
                 <Route path="subjects/*" element={<SubjectRouting/>}/>
                 <Route path="school-profile" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><SchoolProfilePage/></RequireAuthority>}/>
                 <Route path="evaluation-schemes" element={<RequireAuthority authority={AuthorityKey.ACADEMIC_CONFIGURATION_VIEW}><EvaluationSchemesPage/></RequireAuthority>}/>
+                <Route path="assistant/connect" element={<RequireAuthority authority={AuthorityKey.ASSISTANT_USE}><ConnectAiPage/></RequireAuthority>}/>
                 <Route path="help" element={<HelpCenterPage/>}/>
                 <Route path="catalog/*" element={<RequireAuthority authority={AuthorityKey.CATALOG_VIEW}><CatalogRouting/></RequireAuthority>}/>
                 <Route path="guardians/*" element={<RequireAuthority authority={AuthorityKey.GUARDIANS_VIEW}><GuardianRouting/></RequireAuthority>}/>

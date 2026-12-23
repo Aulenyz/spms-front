@@ -1,4 +1,29 @@
 import {BaseService} from "../BaseService.ts";
+import {PaymentMethod} from "../../domain/billing/Invoice.ts";
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatMessage {
+    role: ChatRole;
+    content: string;
+}
+
+/** Pago preparado por el asistente: no se registra hasta que el usuario lo confirma. */
+export interface PaymentDraft {
+    studentId: number;
+    studentName: string;
+    method: PaymentMethod;
+    reference?: string;
+    total: number;
+    lines: {invoiceId: number; invoiceNumber: string; description?: string; amount: number}[];
+}
+
+export interface ChatReply {
+    reply: string;
+    drafts: PaymentDraft[];
+    /** IA que respondió (puede ser una de respaldo). */
+    provider?: string;
+}
 
 export interface AssistantStatus {
     enabled: boolean;
@@ -28,7 +53,7 @@ export interface ConnectorAuthorizeRequest {
     codeChallengeMethod: string;
 }
 
-export class AssistantService extends BaseService<unknown> {
+export class AssistantService extends BaseService<ChatReply> {
     private static factory = new AssistantService();
 
     static get instance(): AssistantService {
@@ -52,6 +77,10 @@ export class AssistantService extends BaseService<unknown> {
 
     describe(kind: "specialization" | "subject" | "role", name: string, detail?: string): Promise<{description: string; code?: string | null}> {
         return this.post<{description: string; code?: string | null}>("/describe", {kind, name, detail});
+    }
+
+    chat(messages: ChatMessage[]): Promise<ChatReply> {
+        return this.post<ChatReply>("/chat", {messages});
     }
 
     connector(): Promise<ConnectorInfo> {
