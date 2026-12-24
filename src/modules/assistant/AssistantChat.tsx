@@ -12,6 +12,7 @@ import {describeAiError} from "./aiErrors.ts";
 import {AulaLogo} from "./AulaLogo.tsx";
 import {AulaChart} from "./AulaChart.tsx";
 import {ASSISTANT_STATUS_KEY, useAssistantStatus} from "./useAiAssistant.ts";
+import {ConnectAiPanel} from "./connector/ConnectAiPanel.tsx";
 
 type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
 type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; charts?: AssistantChart[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
@@ -74,6 +75,8 @@ export const AssistantChat = () => {
     const {hasAuthority} = useAuthContext();
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
+    /** «connect» muestra, dentro del mismo panel, cómo conectar Aula a la IA propia de la persona. */
+    const [view, setView] = useState<"chat" | "connect">("chat");
     const [entries, setEntries] = useState<Entry[]>([]);
     const [input, setInput] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -167,14 +170,20 @@ export const AssistantChat = () => {
                          className="flex h-[min(620px,calc(100vh-110px))] w-[min(420px,calc(100vw-32px))] flex-col overflow-hidden rounded-[22px] border"
                          style={{borderColor: "var(--border-soft)", background: "var(--surface)", boxShadow: "0 24px 60px rgba(15, 23, 42, 0.22)"}}>
                     <header className="flex items-center gap-3 border-b px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
-                        <AulaLogo size={36}/>
+                        {view === "connect" ? (
+                            <button type="button" className="row-action" title="Volver al chat" aria-label="Volver al chat" onClick={() => setView("chat")}>
+                                <i className="fa fa-arrow-left"/>
+                            </button>
+                        ) : <AulaLogo size={36}/>}
                         <div className="min-w-0 flex-1">
-                            <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Aula</strong>
+                            <strong className="block text-sm" style={{color: "var(--text-primary)"}}>
+                                {view === "connect" ? "Conecta Aula a tu IA" : "Aula"}
+                            </strong>
                             <span className="text-xs" style={{color: "var(--text-tertiary)"}}>
-                                Tu asistente de Aulenyx: cobros, notas, asistencia y cómo usar el sistema
+                                {view === "connect" ? "Conector MCP de Aulenyx" : "Tu asistente de Aulenyx: cobros, notas, asistencia y cómo usar el sistema"}
                             </span>
                         </div>
-                        {entries.length > 0 && (
+                        {view === "chat" && entries.length > 0 && (
                             <button type="button" className="row-action" title="Nueva conversación" aria-label="Nueva conversación"
                                     onClick={() => setEntries([])} disabled={send.isPending}>
                                 <i className="fa fa-rotate-left"/>
@@ -185,103 +194,121 @@ export const AssistantChat = () => {
                         </button>
                     </header>
 
-                    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
-                        {entries.length === 0 && (
-                            <div className="space-y-3">
-                                <p style={{color: "var(--text-secondary)"}}>
-                                    Hola. Puedo consultar saldos, facturas y pagos de tu colegio, explicarte cómo usar el sistema
-                                    {hasAuthority(AuthorityKey.COLLECTION_CREATE) && " y preparar pagos para que los confirmes"}.
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    {SUGGESTIONS.map((suggestion) => (
-                                        <button key={suggestion} type="button" className="rounded-full border px-3 py-1 text-xs font-semibold"
-                                                style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}
-                                                onClick={() => ask(suggestion)}>
-                                            {suggestion}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {entries.map((entry) => (
-                            <div key={entry.id} className={entry.role === "user" ? "flex justify-end" : "space-y-2"}>
-                                <div className={entry.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-white" : "max-w-[95%]"}
-                                     style={entry.role === "user" ? {background: "var(--accent)"} : {color: entry.failed ? "var(--danger)" : "var(--text-primary)"}}>
-                                    {entry.role === "user" ? <p className="whitespace-pre-wrap">{entry.content}</p> : <RichText text={entry.content}/>}
-                                </div>
-                                {entry.failed && entry.retryable && entry === entries[entries.length - 1] && (
-                                    <button type="button" className="btn btn-xs" onClick={retry} disabled={send.isPending}>
-                                        <i className="fa fa-rotate-right me-1" aria-hidden="true"/>Reintentar
-                                    </button>
-                                )}
-                                {entry.charts?.map((chart, index) => <AulaChart key={index} chart={chart}/>)}
-                                {entry.drafts?.map((draft, index) => {
-                                    const state = entry.draftStates?.[index] ?? {status: "pending"};
-                                    return (
-                                        <article key={index} className="rounded-2xl border p-3.5" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div>
-                                                    <span className="text-[11px] font-bold uppercase tracking-[0.08em]" style={{color: "var(--text-tertiary)"}}>Pago por confirmar</span>
-                                                    <strong className="block" style={{color: "var(--text-primary)"}}>{draft.studentName}</strong>
-                                                    <span className="text-xs" style={{color: "var(--text-secondary)"}}>
-                                                        {PaymentMethodLabel[draft.method]}{draft.reference && ` · Ref. ${draft.reference}`}
-                                                    </span>
-                                                </div>
-                                                <strong className="text-base" style={{color: "var(--text-primary)"}}>{money.format(draft.total)}</strong>
-                                            </div>
-                                            <ul className="mt-2 space-y-0.5 text-xs" style={{color: "var(--text-secondary)"}}>
-                                                {draft.lines.map((line) => (
-                                                    <li key={line.invoiceId} className="flex justify-between gap-3">
-                                                        <span>{line.description || line.invoiceNumber} <span style={{color: "var(--text-tertiary)"}}>({line.invoiceNumber})</span></span>
-                                                        <span>{money.format(line.amount)}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            <div className="mt-3 flex items-center justify-end gap-2">
-                                                {state.status === "done" ? (
-                                                    <Link to={receiptLink(state.receiptNumber ?? "")} className="text-xs font-semibold" style={{color: "var(--success)"}}>
-                                                        <i className="fa fa-check me-1"/>Registrado: recibo {state.receiptNumber}
-                                                    </Link>
-                                                ) : state.status === "discarded" ? (
-                                                    <span className="text-xs" style={{color: "var(--text-tertiary)"}}>Descartado</span>
-                                                ) : (
-                                                    <>
-                                                        {state.status === "error" && <span className="me-auto text-xs" style={{color: "var(--danger)"}}>{state.error}</span>}
-                                                        <button type="button" className="btn btn-xs" disabled={state.status === "saving"}
-                                                                onClick={() => updateDraft(entry.id, index, {status: "discarded"})}>Descartar</button>
-                                                        <button type="button" className="btn btn-xs btn-primary" disabled={state.status === "saving"}
-                                                                onClick={() => void confirmDraft(entry.id, index, draft)}>
-                                                            {state.status === "saving" ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-check"/>}
-                                                            Confirmar pago
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </article>
-                                    );
-                                })}
-                            </div>
-                        ))}
-
-                        {send.isPending && (
-                            <p className="flex items-center gap-2 text-xs" style={{color: "var(--text-tertiary)"}}>
-                                <i className="fa fa-circle-notch fa-spin"/>Consultando…
-                            </p>
-                        )}
-                    </div>
-
-                    <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
-                        <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
-                                  onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
-                                  className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
-                        <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || send.isPending} aria-label="Enviar">
-                            <i className="fa fa-paper-plane"/>
+                    {view === "chat" && (
+                        <button type="button" onClick={() => setView("connect")}
+                                className="flex items-center gap-2 border-b px-4 py-2 text-start text-xs font-semibold hover:bg-surface-soft"
+                                style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}>
+                            <i className="fa fa-plug" style={{color: "var(--accent)"}} aria-hidden="true"/>
+                            <span className="min-w-0 flex-1">Usa Aula desde Claude, ChatGPT y otras IA</span>
+                            <span style={{color: "var(--accent)"}}>Conectar <i className="fa fa-arrow-right ms-1" aria-hidden="true"/></span>
                         </button>
-                    </form>
-                    <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
-                        Aula puede equivocarse. Revisa los montos antes de confirmar un pago.
-                    </p>
+                    )}
+
+                    {view === "connect" && (
+                        <div className="flex-1 overflow-y-auto px-4 py-4"><ConnectAiPanel/></div>
+                    )}
+
+                    {view === "chat" && (
+                        <>
+                            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
+                                {entries.length === 0 && (
+                                    <div className="space-y-3">
+                                        <p style={{color: "var(--text-secondary)"}}>
+                                            Hola. Puedo consultar saldos, facturas y pagos de tu colegio, explicarte cómo usar el sistema
+                                            {hasAuthority(AuthorityKey.COLLECTION_CREATE) && " y preparar pagos para que los confirmes"}.
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {SUGGESTIONS.map((suggestion) => (
+                                                <button key={suggestion} type="button" className="rounded-full border px-3 py-1 text-xs font-semibold"
+                                                        style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}
+                                                        onClick={() => ask(suggestion)}>
+                                                    {suggestion}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {entries.map((entry) => (
+                                    <div key={entry.id} className={entry.role === "user" ? "flex justify-end" : "space-y-2"}>
+                                        <div className={entry.role === "user" ? "max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-white" : "max-w-[95%]"}
+                                             style={entry.role === "user" ? {background: "var(--accent)"} : {color: entry.failed ? "var(--danger)" : "var(--text-primary)"}}>
+                                            {entry.role === "user" ? <p className="whitespace-pre-wrap">{entry.content}</p> : <RichText text={entry.content}/>}
+                                        </div>
+                                        {entry.failed && entry.retryable && entry === entries[entries.length - 1] && (
+                                            <button type="button" className="btn btn-xs" onClick={retry} disabled={send.isPending}>
+                                                <i className="fa fa-rotate-right me-1" aria-hidden="true"/>Reintentar
+                                            </button>
+                                        )}
+                                        {entry.charts?.map((chart, index) => <AulaChart key={index} chart={chart}/>)}
+                                        {entry.drafts?.map((draft, index) => {
+                                            const state = entry.draftStates?.[index] ?? {status: "pending"};
+                                            return (
+                                                <article key={index} className="rounded-2xl border p-3.5" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div>
+                                                            <span className="text-[11px] font-bold uppercase tracking-[0.08em]" style={{color: "var(--text-tertiary)"}}>Pago por confirmar</span>
+                                                            <strong className="block" style={{color: "var(--text-primary)"}}>{draft.studentName}</strong>
+                                                            <span className="text-xs" style={{color: "var(--text-secondary)"}}>
+                                                                {PaymentMethodLabel[draft.method]}{draft.reference && ` · Ref. ${draft.reference}`}
+                                                            </span>
+                                                        </div>
+                                                        <strong className="text-base" style={{color: "var(--text-primary)"}}>{money.format(draft.total)}</strong>
+                                                    </div>
+                                                    <ul className="mt-2 space-y-0.5 text-xs" style={{color: "var(--text-secondary)"}}>
+                                                        {draft.lines.map((line) => (
+                                                            <li key={line.invoiceId} className="flex justify-between gap-3">
+                                                                <span>{line.description || line.invoiceNumber} <span style={{color: "var(--text-tertiary)"}}>({line.invoiceNumber})</span></span>
+                                                                <span>{money.format(line.amount)}</span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                    <div className="mt-3 flex items-center justify-end gap-2">
+                                                        {state.status === "done" ? (
+                                                            <Link to={receiptLink(state.receiptNumber ?? "")} className="text-xs font-semibold" style={{color: "var(--success)"}}>
+                                                                <i className="fa fa-check me-1"/>Registrado: recibo {state.receiptNumber}
+                                                            </Link>
+                                                        ) : state.status === "discarded" ? (
+                                                            <span className="text-xs" style={{color: "var(--text-tertiary)"}}>Descartado</span>
+                                                        ) : (
+                                                            <>
+                                                                {state.status === "error" && <span className="me-auto text-xs" style={{color: "var(--danger)"}}>{state.error}</span>}
+                                                                <button type="button" className="btn btn-xs" disabled={state.status === "saving"}
+                                                                        onClick={() => updateDraft(entry.id, index, {status: "discarded"})}>Descartar</button>
+                                                                <button type="button" className="btn btn-xs btn-primary" disabled={state.status === "saving"}
+                                                                        onClick={() => void confirmDraft(entry.id, index, draft)}>
+                                                                    {state.status === "saving" ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-check"/>}
+                                                                    Confirmar pago
+                                                                </button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
+                                ))}
+
+                                {send.isPending && (
+                                    <p className="flex items-center gap-2 text-xs" style={{color: "var(--text-tertiary)"}}>
+                                        <i className="fa fa-circle-notch fa-spin"/>Consultando…
+                                    </p>
+                                )}
+                            </div>
+
+                            <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
+                                <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
+                                          onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
+                                          className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
+                                <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || send.isPending} aria-label="Enviar">
+                                    <i className="fa fa-paper-plane"/>
+                                </button>
+                            </form>
+                            <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
+                                Aula puede equivocarse. Revisa los montos antes de confirmar un pago.
+                            </p>
+                        </>
+                    )}
                 </section>
             )}
 
