@@ -4,34 +4,35 @@ import {AssistantService} from "../../../services/assistant/AssistantService.ts"
 import {Button} from "../../../components/ui/Button.tsx";
 import {Icon} from "../../../components/ui/Icon.tsx";
 import {cn} from "../../../lib/cn.ts";
+import {ChatGptLogo, ClaudeLogo, GeminiLogo} from "./AiLogos.tsx";
 
-type AppOption = {key: string; label: string; icon: string; steps: ReactNode[]; open?: {label: string; href: string}; command?: string};
+type AppOption = {key: string; label: string; icon: ReactNode; steps: ReactNode[]; open?: {label: string; href: string}; command?: string};
 
 const strong = (text: string) => <strong className="font-semibold text-fg">{text}</strong>;
 
 const appsFor = (url: string): AppOption[] => [
     {
-        key: "claude", label: "Claude", icon: "fa-comment-dots",
+        key: "claude", label: "Claude", icon: <ClaudeLogo/>,
         steps: [<>{strong("Conectores")} › {strong("Agregar conector personalizado")}</>, <>Pega la dirección y pulsa {strong("Permitir")}</>],
         open: {label: "Abrir Claude", href: "https://claude.ai/customize/connectors"},
     },
     {
-        key: "chatgpt", label: "ChatGPT", icon: "fa-robot",
+        key: "chatgpt", label: "ChatGPT", icon: <ChatGptLogo/>,
         steps: [<>{strong("Ajustes")} › {strong("Aplicaciones")} › Crear app MCP</>, <>Pega la dirección y pulsa {strong("Permitir")}</>],
         open: {label: "Abrir ChatGPT", href: "https://chatgpt.com/#settings/Connectors"},
     },
     {
-        key: "gemini", label: "Gemini", icon: "fa-wand-magic-sparkles",
+        key: "gemini", label: "Gemini", icon: <GeminiLogo/>,
         steps: ["Pega este comando en la terminal (Gemini CLI)", <>Escribe <code>/mcp auth aula</code> y pulsa {strong("Permitir")}</>],
         command: `gemini mcp add --scope user --transport http aula ${url}`,
     },
     {
-        key: "terminal", label: "Terminal", icon: "fa-terminal",
+        key: "terminal", label: "Terminal", icon: <Icon name="fa-terminal"/>,
         steps: ["Pega este comando en la terminal (Claude Code)", <>Escribe <code>/mcp</code>, elige aula y pulsa {strong("Permitir")}</>],
         command: `claude mcp add --transport http aula ${url}`,
     },
     {
-        key: "other", label: "Otra", icon: "fa-ellipsis",
+        key: "other", label: "Otra", icon: <Icon name="fa-ellipsis"/>,
         steps: ["Agrega un servidor MCP de tipo HTTP en tu IA", <>Pega la dirección y pulsa {strong("Permitir")}</>],
     },
 ];
@@ -94,7 +95,7 @@ export const ConnectAiPanel = () => {
                                     "flex flex-col items-center gap-1 rounded-ds-md border px-1 py-2 text-xs font-semibold transition-colors duration-fast",
                                     item.key === app.key ? "border-accent bg-accent-soft text-accent-deep" : "border-line bg-surface text-fg-secondary hover:bg-surface-soft",
                                 )}>
-                            <Icon name={item.icon} className="text-base"/>{item.label}
+                            <span className="text-xl leading-none">{item.icon}</span>{item.label}
                         </button>
                     ))}
                 </div>
