@@ -7,7 +7,6 @@ import {money, PaymentMethodLabel, receiptLink} from "../../domain/billing/Invoi
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useCompany} from "../../contexts/CompanyContext.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
-import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {describeAiError} from "./aiErrors.ts";
 import {AulaLogo} from "./AulaLogo.tsx";
 import {AulaChart} from "./AulaChart.tsx";
@@ -72,7 +71,8 @@ const RichText = ({text}: {text: string}) => {
 /** Burbuja flotante con el asistente de la organización actual. */
 export const AssistantChat = () => {
     const {rnc} = useCompany();
-    const {hasAuthority} = useAuthContext();
+    const {current} = useAuthContext();
+    const firstName = current?.info?.firstname?.trim().split(/\s+/)[0];
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
     /** «connect» muestra, dentro del mismo panel, cómo conectar Aula a la IA propia de la persona. */
@@ -211,9 +211,8 @@ export const AssistantChat = () => {
                             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
                                 {entries.length === 0 && (
                                     <div className="space-y-3">
-                                        <p style={{color: "var(--text-secondary)"}}>
-                                            Hola. Puedo consultar saldos, facturas y pagos de tu colegio, explicarte cómo usar el sistema
-                                            {hasAuthority(AuthorityKey.COLLECTION_CREATE) && " y preparar pagos para que los confirmes"}.
+                                        <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
+                                            Hola{firstName && `, ${firstName}`}
                                         </p>
                                         <div className="flex flex-wrap gap-2">
                                             {SUGGESTIONS.map((suggestion) => (
