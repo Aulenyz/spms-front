@@ -91,6 +91,8 @@ export const CourseTemplateForm = ({
         setValue("gradeLevelId", getValues("gradeLevelId"));
         setValue("shiftId", getValues("shiftId"));
     }, [gradeOptions, shifts.data, getValues, setValue]);
+    // En Inicial el tipo es siempre el mismo, así que no se pregunta: se asigna al elegir el nivel.
+    const typeImplied = selectedLevel?.code === "INITIAL";
     const typeOptions = selectedLevel ? TYPES_BY_LEVEL[selectedLevel.code] : Object.values(GradeType);
 
     const onLevelChange = (value: string) => {
@@ -206,7 +208,7 @@ export const CourseTemplateForm = ({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
+                    <div className={typeImplied ? "sm:col-span-2" : undefined}>
                         <label htmlFor="template-shift" className="mb-1 block text-xs font-semibold" style={labelStyle}>
                             Jornada{isEdit ? "" : "*"}
                         </label>
@@ -218,15 +220,17 @@ export const CourseTemplateForm = ({
                         </select>
                         <FieldError id="template-shift-error" message={errors.shiftId?.message}/>
                     </div>
-                    <div>
-                        <label htmlFor="template-type" className="mb-1 block text-xs font-semibold" style={labelStyle}>Tipo*</label>
-                        <select id="template-type" className="select select-sm w-full"
-                                aria-invalid={Boolean(errors.type)} aria-describedby="template-type-error" {...register("type")}>
-                            <option value="">Seleccionar tipo</option>
-                            {typeOptions.map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
-                        </select>
-                        <FieldError id="template-type-error" message={errors.type?.message}/>
-                    </div>
+                    {!typeImplied && (
+                        <div>
+                            <label htmlFor="template-type" className="mb-1 block text-xs font-semibold" style={labelStyle}>Tipo*</label>
+                            <select id="template-type" className="select select-sm w-full"
+                                    aria-invalid={Boolean(errors.type)} aria-describedby="template-type-error" {...register("type")}>
+                                <option value="">Seleccionar tipo</option>
+                                {typeOptions.map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
+                            </select>
+                            <FieldError id="template-type-error" message={errors.type?.message}/>
+                        </div>
+                    )}
                 </div>
 
                 <div>
