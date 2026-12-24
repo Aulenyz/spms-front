@@ -1,13 +1,9 @@
 import {Component, ErrorInfo, ReactNode} from "react";
+import {isChunkLoadError} from "./chunkRecovery.ts";
 import {ErrorScreen} from "../../modules/errors/components/ErrorScreen.tsx";
 
 type Props = { children: ReactNode, resetKey?: string };
 type State = { error?: unknown };
-
-const isChunkLoadError = (error: unknown): boolean => {
-    const message = String((error as { message?: string })?.message ?? error ?? "");
-    return /dynamically imported module|Importing a module script failed|Failed to fetch dynamically|error loading dynamically/i.test(message);
-};
 
 /**
  * Error de página completa para fallos a nivel de ruta (p. ej. no se pudo descargar el chunk de la pantalla

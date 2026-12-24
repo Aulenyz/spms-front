@@ -19,6 +19,13 @@
   status = 200
   force = true
 
+# Un archivo con hash que ya no existe (tras un despliegue nuevo) debe dar 404, no el index.html con 200:
+# el navegador lo recibiría como "módulo JavaScript" inválido. Los archivos que sí existen se sirven antes que esta regla.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

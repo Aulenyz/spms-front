@@ -1,4 +1,4 @@
-import {lazy, Suspense, useEffect, useState} from "react";
+import {Suspense, useEffect, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {Link, useParams} from "react-router-dom";
 import {toast} from "react-toastify";
@@ -33,8 +33,8 @@ import {describeSlots} from "./template/schedule.ts";
 import {ExportMenu} from "../../components/ui/ExportMenu.tsx";
 import {downloadScheduleImage, downloadSchedulePdf, fileNameOf} from "./scheduleExport.ts";
 
-const CourseGradesTab = lazy(() => import("./grades/CourseGradesTab.tsx").then((module) => ({default: module.CourseGradesTab})));
-const CourseFinalGradesTab = lazy(() => import("./grades/CourseFinalGradesTab.tsx").then((module) => ({default: module.CourseFinalGradesTab})));
+const CourseGradesTab = lazyPage(() => import("./grades/CourseGradesTab.tsx"), "CourseGradesTab");
+const CourseFinalGradesTab = lazyPage(() => import("./grades/CourseFinalGradesTab.tsx"), "CourseFinalGradesTab");
 
 
 type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students" | "grades" | "finals";
