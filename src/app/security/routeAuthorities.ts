@@ -21,7 +21,6 @@ const routeAuthorityRules: RouteAuthorityRule[] = [
     {pattern: /^\/courses(\/list)?$/, authority: AuthorityKey.COURSES_VIEW},
 
 
-    {pattern: /^\/subjects\/\d+\/competencies$/, authority: AuthorityKey.ACADEMIC_CONFIGURATION_VIEW},
     {pattern: /^\/excuses$/, authority: AuthorityKey.EXCUSE_MANAGE},
     {pattern: /^\/alerts$/, authority: AuthorityKey.ATTENDANCE_VIEW},
 
