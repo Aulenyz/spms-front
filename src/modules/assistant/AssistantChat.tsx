@@ -16,12 +16,6 @@ import {ConnectAiPanel} from "./connector/ConnectAiPanel.tsx";
 type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
 type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; charts?: AssistantChart[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
 
-const SUGGESTIONS = [
-    "¿Cuánto se ha cobrado este mes?",
-    "¿Quiénes deben más?",
-    "¿Qué facturas están vencidas?",
-    "¿Cómo inscribo a un estudiante?",
-];
 const MAX_HISTORY = 30;
 
 /**
@@ -210,19 +204,11 @@ export const AssistantChat = () => {
                         <>
                             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
                                 {entries.length === 0 && (
-                                    <div className="space-y-3">
+                                    <div className="space-y-1">
                                         <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
                                             Hola{firstName && `, ${firstName}`}
                                         </p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {SUGGESTIONS.map((suggestion) => (
-                                                <button key={suggestion} type="button" className="rounded-full border px-3 py-1 text-xs font-semibold"
-                                                        style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}
-                                                        onClick={() => ask(suggestion)}>
-                                                    {suggestion}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <p style={{color: "var(--text-secondary)"}}>¿En qué te ayudo hoy?</p>
                                     </div>
                                 )}
 
