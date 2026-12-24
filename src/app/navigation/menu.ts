@@ -188,12 +188,6 @@ export const secondaryQuickLinks: NavigationItem[] = [
         authority: AuthorityKey.REPORTS_VIEW,
     },
     {
-        label: "Aulenyx MCP",
-        icon: "fa-plug",
-        to: "/assistant/connect",
-        authority: AuthorityKey.ASSISTANT_USE,
-    },
-    {
         label: "Ayuda",
         icon: "fa-life-ring",
         to: "/help",
