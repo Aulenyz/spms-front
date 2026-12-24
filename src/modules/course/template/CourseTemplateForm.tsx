@@ -18,9 +18,9 @@ import {SpecializationSelect} from "./SpecializationSelect.tsx";
 
 const courseTemplateService = CourseTemplateService.instance;
 
-/** Tipos de curso que admite cada nivel (el nivel Inicial aún no tiene tipo, así que no se puede elegir). */
+/** Tipos de curso que admite cada nivel. */
 const TYPES_BY_LEVEL: Record<EducationLevelCode, GradeType[]> = {
-    INITIAL: [],
+    INITIAL: [GradeType.INITIAL],
     PRIMARY: [GradeType.PRIMARY],
     SECONDARY: [GradeType.SECONDARY],
     TECHNICAL: [GradeType.TECHNICAL],

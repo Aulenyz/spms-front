@@ -54,12 +54,14 @@ export interface SpecializationFormValues {
 }
 
 export enum GradeType {
+    INITIAL = "INITIAL",
     PRIMARY = "PRIMARY",
     SECONDARY = "SECONDARY",
     TECHNICAL = "TECHNICAL",
 }
 
 export const GradeTypeLabel: Record<GradeType, string> = {
+    INITIAL: "Inicial",
     PRIMARY: "Primaria",
     SECONDARY: "Secundaria",
     TECHNICAL: "Técnico",

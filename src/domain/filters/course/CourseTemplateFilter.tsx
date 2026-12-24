@@ -12,6 +12,10 @@ const placeholders: Record<string, string> = {
 
 const useTypeFilter: Array<SelectOption> = [
     {
+        description: 'Inicial',
+        value: 'INITIAL'
+    },
+    {
         description: 'Primaria',
         value: 'PRIMARY'
     },
