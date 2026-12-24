@@ -2,7 +2,7 @@ import {KeyboardEvent, useEffect, useId, useMemo, useRef, useState} from "react"
 import clsx from "clsx";
 import {toast} from "react-toastify";
 
-import {Specialization} from "../../../domain/model/course/Course.ts";
+import {GradeTypeLabel, Specialization} from "../../../domain/model/course/Course.ts";
 import {SpecializationService} from "../../../services/specialization/SpecializationService.ts";
 
 interface Props {
@@ -210,7 +210,7 @@ export const SpecializationSelect = ({
                                     )}
                                 >
                                     <span className="truncate font-semibold">{specializationLabel(spec)}</span>
-                                    {spec.type && <span className="text-xs opacity-70">{String(spec.type)}</span>}
+                                    {spec.type && <span className="text-xs opacity-70">{GradeTypeLabel[spec.type] ?? String(spec.type)}</span>}
                                 </button>
                             );
                         })}
