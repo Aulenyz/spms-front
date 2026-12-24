@@ -177,11 +177,9 @@ export const AssistantChat = () => {
                         ) : <AulaLogo size={36}/>}
                         <div className="min-w-0 flex-1">
                             <strong className="block text-sm" style={{color: "var(--text-primary)"}}>
-                                {view === "connect" ? "Conecta Aula a tu IA" : "Aula"}
+                                {view === "connect" ? "Conecta Aula a tu IA" : "Aula IA"}
                             </strong>
-                            <span className="text-xs" style={{color: "var(--text-tertiary)"}}>
-                                {view === "connect" ? "Conector MCP de Aulenyx" : "Tu asistente de Aulenyx: cobros, notas, asistencia y cómo usar el sistema"}
-                            </span>
+                            {view === "connect" && <span className="text-xs" style={{color: "var(--text-tertiary)"}}>Conector MCP de Aulenyx</span>}
                         </div>
                         {view === "chat" && entries.length > 0 && (
                             <button type="button" className="row-action" title="Nueva conversación" aria-label="Nueva conversación"
@@ -305,7 +303,7 @@ export const AssistantChat = () => {
                                 </button>
                             </form>
                             <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
-                                Aula puede equivocarse. Revisa los montos antes de confirmar un pago.
+                                Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
                             </p>
                         </>
                     )}
