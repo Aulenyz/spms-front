@@ -124,7 +124,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
             {/* Tipo */}
             <SelectInput className="mt-4" label="Tipo*" error={errors.type?.message}{...register("type")}>
                 <option value="">Seleccione un tipo</option>
-                {Object.values(GradeType).map((type) => (
+                {Object.values(GradeType).filter((type) => type !== GradeType.INITIAL).map((type) => (
                     <option key={type} value={type}>
                         {GradeTypeLabel[type]}
                     </option>
