@@ -1,5 +1,6 @@
 import {BaseService} from "../BaseService.ts";
 import {UserInvitation} from "../../domain/model/user/user.ts";
+import {pathSegment} from "../../utils/URIs.ts";
 
 export class UserInvitationService extends BaseService<UserInvitation> {
 
@@ -14,7 +15,10 @@ export class UserInvitationService extends BaseService<UserInvitation> {
     }
 
     async existsByEmail(email: string): Promise<boolean> {
-        const res = await this.get<{ result: boolean; }>(`/email/${email}/exists`);
+        const segment = pathSegment(email);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const res = await this.get<{ result: boolean; }>(`/email/${segment}/exists`);
         return res.result;
     }
 }

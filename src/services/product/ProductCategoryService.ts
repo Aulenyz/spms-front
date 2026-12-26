@@ -1,6 +1,7 @@
 import {Page, Pagination} from "../../domain/filters/Page.ts";
 import {ProductCategory, ProductCategoryFormValues} from "../../domain/model/product/ProductCategory.ts";
 import {KeyValue, ResultResponse} from "../../domain/types/steoreotype.ts";
+import {pathSegment} from "../../utils/URIs.ts";
 import {BaseService} from "../BaseService.ts";
 
 export type ProductCategorySearchFilters = {
@@ -48,15 +49,19 @@ export class ProductCategoryService extends BaseService<ProductCategory> {
     }
 
     async existsByCode(code: string, id?: number): Promise<boolean> {
-        const normalized = encodeURIComponent(code.trim());
-        const endpoint = id ? `/${id}/code/${normalized}/exists` : `/code/${normalized}/exists`;
+        const segment = pathSegment(code);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const endpoint = id ? `/${id}/code/${segment}/exists` : `/code/${segment}/exists`;
         const response = await this.get<ResultResponse<boolean>>(endpoint);
         return Boolean(response.result);
     }
 
     async existsByName(name: string, id?: number): Promise<boolean> {
-        const normalized = encodeURIComponent(name.trim());
-        const endpoint = id ? `/${id}/name/${normalized}/exists` : `/name/${normalized}/exists`;
+        const segment = pathSegment(name);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const endpoint = id ? `/${id}/name/${segment}/exists` : `/name/${segment}/exists`;
         const response = await this.get<ResultResponse<boolean>>(endpoint);
         return Boolean(response.result);
     }
