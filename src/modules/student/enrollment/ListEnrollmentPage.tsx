@@ -17,6 +17,8 @@ import {Enrollment, EnrollmentStatus} from "../../../domain/student/Enrollment.t
 import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {formatDate} from "../../../domain/billing/Invoice.ts";
+import {PlainValue} from "../../../domain/types/steoreotype.ts";
 
 const enrollmentService: EnrollmentService = EnrollmentService.instance;
 const EMPTY_PAGE: Page<Enrollment> = Pagination.empty<Enrollment>();
@@ -59,12 +61,11 @@ export const ListEnrollmentPage = () => {
         setPagination((prev) => ({...prev, page: 0, size}));
     };
 
-    const handleFilterChange = useCallback((newFilters: Record<string, any>) => {
+    const handleFilterChange = useCallback((newFilters: Record<string, PlainValue>) => {
         setFilters((current) => ({
             ...current,
-            ...newFilters,
-            periodId: newFilters.periodId ?? current.periodId,
-            status: newFilters.status ?? current.status,
+            periodId: newFilters.periodId ? Number(newFilters.periodId) : current.periodId,
+            status: (newFilters.status as EnrollmentStatus | undefined) ?? current.status,
         }));
         setPagination((prev) => ({...prev, page: 0}));
     }, []);
@@ -121,7 +122,7 @@ export const ListEnrollmentPage = () => {
                         <tbody>
                         {enrollments.content.map((enrollment: Enrollment) => (
                             <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
-                                <td>{enrollment.date ? new Date(enrollment.date).toLocaleDateString() : "---"}</td>
+                                <td>{formatDate(enrollment.date)}</td>
                                 <td><strong>{enrollment.student.document}</strong></td>
                                 <td>
                                     <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${enrollment.student.id}`}
