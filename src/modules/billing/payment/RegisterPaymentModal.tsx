@@ -73,7 +73,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
     // Para descartar respuestas pedidas para un estudiante que ya no está elegido
-    const studentId = useRef<number>(undefined);
+    const studentId = useRef<number | undefined>(undefined);
     studentId.current = student?.id;
     const [payer, setPayer] = useState<Guardian | undefined>();
     const [creatingStudent, setCreatingStudent] = useState(false);
