@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
 import {Dialog as DialogPrimitive} from "radix-ui";
@@ -72,6 +72,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
+    // Para descartar respuestas pedidas para un estudiante que ya no está elegido
+    const studentId = useRef<number>(undefined);
+    studentId.current = student?.id;
     const [payer, setPayer] = useState<Guardian | undefined>();
     const [creatingStudent, setCreatingStudent] = useState(false);
     const [cart, setCart] = useState<CartLine[]>([]);
@@ -206,7 +209,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setEnrollCourse(null);
         setChoosingCourse(false);
         setProductId("");
+        setMethod(PaymentMethod.CASH);
         setReference("");
+        setDate(today());
         setNotes("");
         setNoteByHand(false);
         setNoteFor("");
@@ -230,6 +235,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
             let upcoming: UpcomingCharge[];
             try {
                 upcoming = await invoiceService.upcoming(student.id, id);
+                if (studentId.current !== student.id) return;
             } catch {
                 toast.error(`No se pudieron consultar los periodos de ${product.name}.`);
                 return;
@@ -279,8 +285,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const writeNote = async () => {
         setWritingNote(true);
         clearAi();
+        const requestedFor = studentId.current;
         try {
             const {note} = await AssistantService.instance.paymentNote({...noteInput, method});
+            if (studentId.current !== requestedFor) return;
             setNotes(note);
             setNoteByHand(false);
             setNoteFor(noteKey);
