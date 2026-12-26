@@ -206,6 +206,8 @@ const defaultAuthorizedRoutes: Array<{ to: string; authority: AuthorityKey }> = 
     {to: "/specializations/list", authority: AuthorityKey.SPECIALIZATIONS_VIEW},
     {to: "/enrollments/list", authority: AuthorityKey.ENROLLMENTS_VIEW},
     {to: "/payments/list", authority: AuthorityKey.PAYMENTS_VIEW},
+    {to: "/invoices/list", authority: AuthorityKey.INVOICES_VIEW},
+    {to: "/catalog/products", authority: AuthorityKey.CATALOG_VIEW},
     {to: "/users", authority: AuthorityKey.USERS_VIEW},
     {to: "/users/roles", authority: AuthorityKey.ROLES_VIEW},
     {to: "/users/authorities", authority: AuthorityKey.AUTHORITIES_VIEW},

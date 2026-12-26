@@ -179,8 +179,10 @@ export const MainLayout = () => {
     }
 
     const firstAuthorizedPath = resolveFirstAuthorizedPath(hasAuthority);
+    // Sin ninguna pantalla en la web (por ejemplo, un docente) se explica en lugar de negar el acceso sin más.
+    const noAccess = <Navigate to="/errors/403" replace state={{withoutPages: !firstAuthorizedPath}}/>;
     if (location.pathname === "/") {
-        return <Navigate to={firstAuthorizedPath ?? "/errors/403"} replace/>;
+        return firstAuthorizedPath ? <Navigate to={firstAuthorizedPath} replace/> : noAccess;
     }
 
     const requiredAuthority = resolveRouteAuthority(location.pathname);
@@ -188,7 +190,7 @@ export const MainLayout = () => {
         if (location.pathname === "/home" && firstAuthorizedPath && firstAuthorizedPath !== "/home") {
             return <Navigate to={firstAuthorizedPath} replace/>;
         }
-        return <Navigate to="/errors/403" replace/>;
+        return noAccess;
     }
 
     return (
