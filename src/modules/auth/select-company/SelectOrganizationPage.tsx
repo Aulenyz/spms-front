@@ -71,8 +71,8 @@ export const SelectOrganizationPage = () => {
 
     const spacesLabel = useMemo(() => {
         const total = organizations.length;
-        if (!total) return "Espacios";
-        return total === 1 ? "1 espacio" : `${total} espacios`;
+        if (!total) return "Colegios";
+        return total === 1 ? "1 colegio" : `${total} colegios`;
     }, [organizations.length]);
 
     // Se ejecuta una sola vez: la selección automática (un único espacio) no debe repetirse en cada render.
@@ -95,7 +95,7 @@ export const SelectOrganizationPage = () => {
                                 navigate(errorPath, {replace: true});
                                 return;
                             }
-                            toast.error("No se pudo actualizar la sesión del espacio.");
+                            toast.error("No se pudo entrar al colegio. Inténtalo de nuevo.");
                         }
                         return;
                     }
@@ -115,19 +115,19 @@ export const SelectOrganizationPage = () => {
                             navigate(errorPath, {replace: true});
                             return;
                         }
-                        toast.error("No se pudo actualizar la sesión del espacio.");
+                        toast.error("No se pudo entrar al colegio. Inténtalo de nuevo.");
                     }
                     return;
                 }
 
-                toast.warning("No se encontro ningun espacio disponible.");
+                toast.warning("No tienes ningún colegio asignado. Pide acceso al administrador.");
             } catch (error) {
                 const errorPath = resolveErrorPath(error as {status?: number});
                 if (errorPath) {
                     navigate(errorPath, {replace: true});
                     return;
                 }
-                toast.error("No se pudieron cargar los espacios.");
+                toast.error("No se pudieron cargar tus colegios.");
             } finally {
                 setIsLoading(false);
             }
@@ -151,7 +151,7 @@ export const SelectOrganizationPage = () => {
                 navigate(errorPath, {replace: true});
                 return;
             }
-            toast.error("No se pudo actualizar la sesión del espacio.");
+            toast.error("No se pudo entrar al colegio. Inténtalo de nuevo.");
         }
     };
 
@@ -166,7 +166,7 @@ export const SelectOrganizationPage = () => {
                             </span>
                             <div className="leading-tight">
                                 <strong className="block text-sm text-[var(--text-primary)]">{APP_SHORT_NAME}</strong>
-                                <span className="text-xs text-[var(--text-secondary)]">Espacios</span>
+                                <span className="text-xs text-[var(--text-secondary)]">Colegios</span>
                             </div>
                         </div>
                     </div>
@@ -176,7 +176,7 @@ export const SelectOrganizationPage = () => {
                             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px]" style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
                                 <i className="fa fa-spinner fa-spin text-lg"/>
                             </div>
-                            <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Cargando espacios</h1>
+                            <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Cargando colegios</h1>
                             <p className="mt-2 text-sm text-[var(--text-secondary)]">Espera un momento.</p>
                         </div>
                     </div>
@@ -195,7 +195,7 @@ export const SelectOrganizationPage = () => {
                         </span>
                         <div className="leading-tight">
                             <strong className="block text-sm text-[var(--text-primary)]">{APP_SHORT_NAME}</strong>
-                            <span className="text-xs text-[var(--text-secondary)]">Espacios de trabajo</span>
+                            <span className="text-xs text-[var(--text-secondary)]">Colegios</span>
                         </div>
                     </div>
                 </div>
@@ -213,13 +213,13 @@ export const SelectOrganizationPage = () => {
                                 {APP_FULL_NAME}
                             </h1>
                             <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                                Elige el espacio de trabajo con el que vas a trabajar.
+                                Elige el colegio con el que vas a trabajar.
                             </p>
                         </div>
 
                         {organizations.length === 0 ? (
                             <div className="auth-shell-panel mx-auto max-w-md text-center">
-                                <h2 className="text-xl font-semibold text-[var(--text-primary)]">No hay espacios disponibles</h2>
+                                <h2 className="text-xl font-semibold text-[var(--text-primary)]">No tienes colegios asignados</h2>
                                 <p className="mt-2 text-sm text-[var(--text-secondary)]">Contacta al administrador para obtener acceso.</p>
                                 <div className="mt-5 flex justify-center">
                                     <button type="button" onClick={() => logout?.()} className="btn btn-sm btn-primary">

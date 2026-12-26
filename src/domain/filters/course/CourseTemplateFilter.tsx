@@ -7,7 +7,7 @@ import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 
 const placeholders: Record<string, string> = {
-    name: 'Ingrese el nombre',
+    name: 'Escribe el nombre',
 }
 
 const useTypeFilter: Array<SelectOption> = [
@@ -20,11 +20,11 @@ const useTypeFilter: Array<SelectOption> = [
         value: 'PRIMARY'
     },
     {
-        description: 'Secondary',
+        description: 'Secundaria',
         value: 'SECONDARY'
     },
     {
-        description: 'Tecnico',
+        description: 'Técnico',
         value: 'TECHNICAL'
     }
 ];

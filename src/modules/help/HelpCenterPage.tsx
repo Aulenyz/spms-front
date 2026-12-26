@@ -42,7 +42,7 @@ export const HelpCenterPage = () => {
             <PageHeader
                 eyebrow="Centro de ayuda"
                 title="Ayuda y preguntas frecuentes"
-                description="Consulta soluciones rápidas para accesos, cobros, estudiantes, cursos, roles y errores comunes del sistema."
+                description="Consulta soluciones rápidas para accesos, pagos, estudiantes, cursos, roles y errores comunes del sistema."
             />
 
             <DataTableCard
@@ -249,7 +249,7 @@ export const HelpCenterPage = () => {
                                             Si no encuentras la respuesta
                                         </h3>
                                         <p className="text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                                            Reúne el nombre del módulo, el mensaje de error y el espacio de trabajo actual. Eso ayuda a que un administrador o soporte revise el caso más rápido.
+                                            Reúne el nombre del módulo, el mensaje de error y el colegio en el que estás. Eso ayuda a que un administrador o soporte revise el caso más rápido.
                                         </p>
                                     </div>
                                 </div>

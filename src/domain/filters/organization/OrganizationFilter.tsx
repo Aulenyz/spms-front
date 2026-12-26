@@ -34,6 +34,6 @@ export const OrganizationFilter = ({onFilter}: {onFilter: (filters: Record<strin
     return <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
         <div className="w-full sm:w-[190px]"><DropdownSelect text="Estado" hasError={false} options={statusOptions} value={active} onSelect={(value) => setValue("active", String(value ?? ""))} className="w-full"/></div>
         <div className="w-full sm:w-[140px]"><DropdownSelect text="Buscar por" hasError={false} options={searchOptions} value={searchBy} onSelect={(value) => setValue("searchBy", String(value ?? "name") as OrganizationFilterValues["searchBy"])} className="w-full"/></div>
-        <label className="input input-sm w-full sm:w-56"><i className={`fa ${searchBy === "name" ? "fa-building" : "fa-id-card"} me-1`}/><input placeholder={searchBy === "name" ? "Ingrese el nombre" : "Ingrese el documento"} {...register("criteria")}/></label>
+        <label className="input input-sm w-full sm:w-56"><i className={`fa ${searchBy === "name" ? "fa-building" : "fa-id-card"} me-1`}/><input placeholder={searchBy === "name" ? "Escribe el nombre" : "Escribe el documento"} {...register("criteria")}/></label>
     </form>;
 };

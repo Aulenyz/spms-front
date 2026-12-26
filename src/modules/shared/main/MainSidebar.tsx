@@ -80,7 +80,7 @@ export const MainSidebar = ({
             return;
         }
 
-        toast.info("Disponible en una siguiente iteracion.");
+        toast.info("Esta sección aún no está disponible.");
     };
 
     return (

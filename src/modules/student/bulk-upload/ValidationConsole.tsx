@@ -6,7 +6,7 @@ interface Props {
     title?: string;
 }
 
-export const ValidationConsole = ({ result, title = 'Consola de validación' }: Props) => {
+export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: Props) => {
     const { totalRows, summary, errors, warnings } = result;
     const rows: BulkValidationItem[] = [...errors, ...warnings];
 
@@ -55,7 +55,7 @@ export const ValidationConsole = ({ result, title = 'Consola de validación' }: 
                     </div>
                     <h3 className="text-base font-semibold text-slate-800 mb-1">¡Todo listo!</h3>
                     <p className="text-sm text-slate-500 max-w-sm">
-                        El archivo fue validado correctamente y no contiene inconsistencias.
+                        El archivo no tiene errores.
                     </p>
                 </div>
             ) : (

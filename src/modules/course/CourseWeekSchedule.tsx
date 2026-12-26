@@ -10,7 +10,7 @@ const DAY_COLUMN = 130;
 
 /**
  * Semana del curso con el mismo diseño que el horario exportado: una fila por franja horaria y una columna por día,
- * con cada materia en su color, la hora a la izquierda y el profesor (con enlace a su detalle) en cada casilla.
+ * con cada materia en su color, la hora a la izquierda y el docente (con enlace a su detalle) en cada casilla.
  */
 export const CourseWeekSchedule = ({assignments}: {assignments: CourseAcademicAssignment[]}) => {
     const grid = buildScheduleGrid(assignments);

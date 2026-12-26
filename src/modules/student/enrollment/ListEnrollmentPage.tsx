@@ -49,7 +49,7 @@ export const ListEnrollmentPage = () => {
         // Se espera a resolver el periodo actual (con o sin éxito) antes de consultar.
         enabled: !currentPeriod.isPending || currentPeriod.fetchStatus === "idle",
         placeholderData: keepPreviousData,
-        meta: {errorMessage: "Error cargando las inscripciones"},
+        meta: {errorMessage: "No se pudieron cargar las inscripciones. Inténtalo de nuevo."},
     });
     const enrollments: Page<Enrollment> = enrollmentsQuery.data ?? EMPTY_PAGE;
     const isPageLoading: boolean = enrollmentsQuery.isFetching;
@@ -75,7 +75,7 @@ export const ListEnrollmentPage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Listado de inscripciones"
-                description="Revisa altas por periodo, curso y estado desde una tabla unificada."
+                description="Estudiantes inscritos por año escolar y curso."
             />
 
             <EnrollmentBreadcrumb selectedPeriodId={effectiveFilters.periodId}/>
@@ -83,7 +83,7 @@ export const ListEnrollmentPage = () => {
             <DataTableCard
                 className="relative"
                 title="Inscripciones"
-                description="Filtra por estado y periodo para localizar registros del ciclo activo."
+                description="Filtra por estado, curso o año escolar."
                 status={<EnrollmentStatusPill status={filters.status as EnrollmentStatus}/>}
                 filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={enrollments}/>}
@@ -99,7 +99,7 @@ export const ListEnrollmentPage = () => {
                     <thead>
                     <tr>
                         <th scope="col">Fecha</th>
-                        <th scope="col">Documento</th>
+                        <th scope="col">Matrícula</th>
                         <th scope="col">Estudiante</th>
                         <th scope="col">Curso</th>
                         <th scope="col">Estado</th>
@@ -121,7 +121,7 @@ export const ListEnrollmentPage = () => {
                             <td colSpan={6}>
                                 <EmptyState
                                     title="No se encontraron inscripciones"
-                                    description="Ajusta el periodo o el estado para mostrar otros registros."
+                                    description="Ajusta el año escolar o el estado para mostrar otros registros."
                                     icon="fa-file-signature"
                                 />
                             </td>

@@ -158,7 +158,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-4">
                 {locked && (
                     <p className="rounded-[12px] px-3 py-2 text-xs" style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                        <i className="fa fa-lock me-1"/>Concepto del sistema: se cobra una vez por estudiante en cada periodo.
+                        <i className="fa fa-lock me-1"/>Concepto del sistema: se cobra una vez por estudiante en cada año escolar.
                         Puedes cambiar el nombre, la descripción, el impuesto y las fechas.
                     </p>
                 )}
@@ -237,7 +237,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
                                 <span>
                                     <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Cobro automático</strong>
                                     <span className="text-xs" style={{color: "var(--text-secondary)"}}>
-                                        Cada día de pago se factura solo a todos los estudiantes inscritos del periodo actual.
+                                        Cada día de pago se factura solo a todos los estudiantes inscritos del año escolar actual.
                                     </span>
                                 </span>
                             </label>
@@ -261,7 +261,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
                     {!datesValid && <p className="text-xs text-[var(--danger)]">La fecha final no puede ser anterior a la inicial.</p>}
                 </Group>
 
-                <Group title="Límite por estudiante" hint="Cuántas veces se le puede cobrar a un mismo estudiante en el periodo escolar.">
+                <Group title="Límite por estudiante" hint="Cuántas veces se le puede cobrar a un mismo estudiante en el año escolar.">
                     <div className="grid grid-cols-3 gap-2">
                         <Choice active={values.limitMode === "unlimited"} disabled={locked} onClick={() => set("limitMode", "unlimited")}
                                 title="Sin límite"/>

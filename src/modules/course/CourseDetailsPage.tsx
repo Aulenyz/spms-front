@@ -41,7 +41,7 @@ type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students
 
 /** Pestañas con `authority` solo aparecen a quien tiene el permiso. */
 const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: AuthorityKey }> = [
-    {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
+    {key: "subjects", label: "Materias y docentes", icon: "fa-book-open"},
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
@@ -62,7 +62,7 @@ export const CourseDetailsPage = () => {
     const {id} = useParams<{ id: string }>();
     const queryClient = useQueryClient();
     const {hasAuthority} = useAuthContext();
-    /** Asignar materias y profesores es editar la estructura académica, igual que en el curso base. */
+    /** Asignar materias y docentes es editar la estructura académica, igual que en el curso base. */
     const canEditAssignments = hasAuthority(AuthorityKey.COURSE_TEMPLATE_EDIT);
     const [studentTerm, setStudentTerm] = useState("");
     const [studentPagination, setStudentPagination] = useState<Pagination>(Pagination.ofSize(10));
@@ -98,7 +98,7 @@ export const CourseDetailsPage = () => {
     });
     const enrollments: Page<Enrollment> = enrollmentsQuery.data ?? EMPTY_ENROLLMENTS;
     const assignments = course?.academicAssignments ?? [];
-    /** Un curso generado desde un curso base no cambia sus materias ni profesores: vienen de allá. */
+    /** Un curso generado desde un curso base no cambia sus materias ni docentes: vienen de allá. */
     const managed = Boolean(course?.templateId);
     const withoutTeacher = assignments.filter((assignment) => !assignment.teacher).length;
     const editableAssignments = !managed && canEditAssignments;
@@ -155,7 +155,7 @@ export const CourseDetailsPage = () => {
                 badges={<>
                     <StatusBadge active={course.active}/>
                     <Badge>{`${assignments.length} ${assignments.length === 1 ? "materia" : "materias"}`}</Badge>
-                    {withoutTeacher > 0 && <Badge tone="warning" icon="fa-user-slash">{`${withoutTeacher} sin profesor`}</Badge>}
+                    {withoutTeacher > 0 && <Badge tone="warning" icon="fa-user-slash">{`${withoutTeacher} sin docente`}</Badge>}
                 </>}
             />
 
@@ -168,7 +168,7 @@ export const CourseDetailsPage = () => {
 
                 <Tabs.Content value={tab} className="space-y-4">
             {tab === "subjects" && (
-                <DetailSection title="Materias y profesores" flush
+                <DetailSection title="Materias y docentes" flush
                                actions={managed && course?.templateId ? (
                                    <Button asChild variant="secondary" size="sm">
                                        <Link to={`/courses/templates/${course.templateId}`}><Icon name="fa-layer-group"/>Ver curso base</Link>
@@ -178,11 +178,11 @@ export const CourseDetailsPage = () => {
                                )}>
                     {assignments.length ? (
                         <table className="table-shell">
-                            <caption className="sr-only">Materias y profesores del curso</caption>
+                            <caption className="sr-only">Materias y docentes del curso</caption>
                             <thead>
                             <tr>
                                 <th scope="col">Materia</th>
-                                <th scope="col">Profesor</th>
+                                <th scope="col">Docente</th>
                                 <th scope="col">Horario</th>
                                 {editableAssignments && <th scope="col" className="w-12"><span className="sr-only">Acciones</span></th>}
                             </tr>
@@ -201,7 +201,7 @@ export const CourseDetailsPage = () => {
                                                                className="hover:text-[var(--accent)] hover:underline">{assignment.teacher.name}</PermittedLink>
                                                 <span className="block text-xs text-[var(--text-tertiary)]">{assignment.teacher.email}</span>
                                             </>
-                                            : <span className="text-[var(--warning)]">Sin profesor</span>}
+                                            : <span className="text-[var(--warning)]">Sin docente</span>}
                                     </td>
                                     <td className="text-sm">
                                         {assignment.slots?.length
@@ -210,8 +210,8 @@ export const CourseDetailsPage = () => {
                                     </td>
                                     {editableAssignments && (
                                         <td className="text-right">
-                                            <button type="button" className="row-action" title="Cambiar profesor"
-                                                    aria-label="Cambiar profesor" onClick={() => openAssignmentModal(assignment)}>
+                                            <button type="button" className="row-action" title="Cambiar docente"
+                                                    aria-label="Cambiar docente" onClick={() => openAssignmentModal(assignment)}>
                                                 <i className="fa fa-pen"/>
                                             </button>
                                         </td>
@@ -224,9 +224,9 @@ export const CourseDetailsPage = () => {
                         <div className="p-5">
                             <EmptyState title="Sin materias" icon="fa-book"
                                         description={managed
-                                            ? "Las materias y profesores se definen en el curso base y llegan con \"Generar o actualizar curso\"."
+                                            ? "Las materias y docentes se definen en el curso base y llegan con \"Generar o actualizar curso\"."
                                             : editableAssignments
-                                                ? "Agrega materias y su profesor a este curso."
+                                                ? "Agrega materias y su docente a este curso."
                                                 : "Este curso todavía no tiene materias asignadas."}/>
                         </div>
                     )}

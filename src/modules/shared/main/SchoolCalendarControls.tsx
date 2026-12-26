@@ -29,7 +29,7 @@ export const SchoolCalendarControls = memo(() => {
             >
                 <span>
                     {hasActiveSchoolYear
-                        ? (endLabel ? `Finaliza ${endLabel}` : "Año académico activo")
+                        ? (endLabel ? `Finaliza ${endLabel}` : "Año escolar activo")
                         : startLabel ? `Inicia ${startLabel}` : "Inicio automático configurado"}
                 </span>
             </div>}
@@ -44,7 +44,8 @@ export const SchoolCalendarControls = memo(() => {
                 <button
                     type="button"
                     className="icon-button"
-                    title="Configurar año académico"
+                    title="Configuración"
+                    aria-label="Configuración"
                     onClick={() => setShowSettings(true)}
                 >
                     <i className="fa fa-gear"/>

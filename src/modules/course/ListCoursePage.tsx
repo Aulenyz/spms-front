@@ -70,19 +70,18 @@ export const ListCoursePage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Cursos"
-                description="Consulta cursos creados por periodo, estado y área especializada desde una sola vista."
+                description="Consulta cursos creados por año escolar, estado y área especializada desde una sola vista."
             />
 
             <DataTableCard
                 title="Listado de cursos"
-                description="Listado de cursos, filtra por periodo, estado, área y nombre"
                 filters={<CourseFilter onFilter={handleUpdateFilter} selectedPeriodId={selectedPeriodId}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courses}/>}
             >
                 {fallback ?? (courses.content.length === 0 ? (
                     <EmptyState
                         title="No hay cursos para mostrar"
-                        description="Cambia el periodo o los filtros para ver otros registros."
+                        description="Cambia el año escolar o los filtros para ver otros registros."
                         icon="fa-book"
                     />
                 ) : (

@@ -95,7 +95,7 @@ export const RoleListPage = () => {
             </DataTableCard>
 
             <LeftModal
-                title="Agregar rol"
+                title="Nuevo rol"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
                 className="w-[400px] h-full z-[9999]"

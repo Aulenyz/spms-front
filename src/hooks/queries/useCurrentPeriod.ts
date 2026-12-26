@@ -17,6 +17,6 @@ export const useCurrentPeriod = (options: { enabled?: boolean, silent?: boolean 
         queryFn: ({signal}) => periodService.withSignal(signal).current(),
         enabled: Boolean(rnc) && (options.enabled ?? true),
         staleTime: 5 * 60_000,
-        meta: {silent: options.silent ?? false, errorMessage: "No se pudo obtener el periodo actual."},
+        meta: {silent: options.silent ?? false, errorMessage: "No se pudo obtener el año escolar actual."},
     });
 };

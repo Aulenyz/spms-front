@@ -55,7 +55,7 @@ export const ListTaxPage = () => {
                         <LoadError title="No se pudieron cargar los impuestos" error={taxesQuery.error} onRetry={() => void taxesQuery.refetch()}/>
                     ) : taxes.length === 0 ? (
                         <div className="p-5">
-                            <EmptyState title="Sin impuestos" icon="fa-percent" description="Crea el primer impuesto de la organización."/>
+                            <EmptyState title="Sin impuestos" icon="fa-percent" description="Crea el primer impuesto del colegio."/>
                         </div>
                     ) : (
                     <table className="table-shell">

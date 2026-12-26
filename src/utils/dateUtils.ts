@@ -34,6 +34,10 @@ export const formatDisplayDate = (s: string) => {
     return dateFmt.format(d).replace(',', '');
 };
 
+/** "24 de agosto", sin desfase por zona horaria para fechas `yyyy-MM-dd`. */
+export const formatDayAndMonth = (value: string) =>
+    parseDate(value).toLocaleDateString("es-DO", {day: "numeric", month: "long"});
+
 export const getYMDWithTime = (val: any): string => {
     const base = getYMD(val);
     return base ? `${base}T00:00:00` : "";

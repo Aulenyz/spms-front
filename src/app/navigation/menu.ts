@@ -26,7 +26,7 @@ export const navigationSections: NavigationSection[] = [
         tone: "sky",
         items: [
             {
-                label: "Dashboard",
+                label: "Inicio",
                 icon: "fa-chart-line",
                 to: "/home",
                 authority: AuthorityKey.DASHBOARD_VIEW,
@@ -170,9 +170,9 @@ export const navigationSections: NavigationSection[] = [
         title: "Configuración del sistema",
         tone: "indigo",
         items: [
-            {label: "Gestión Usuarios", icon: "fa-users-gear", to: "/users", authority: AuthorityKey.USERS_VIEW},
+            {label: "Usuarios", icon: "fa-users-gear", to: "/users", authority: AuthorityKey.USERS_VIEW},
             {
-                label: "Gestión Organizaciones",
+                label: "Organizaciones",
                 icon: "fa-building",
                 to: "/organizations",
                 authority: AuthorityKey.ORGANIZATIONS_VIEW

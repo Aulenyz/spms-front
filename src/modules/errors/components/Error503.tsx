@@ -10,7 +10,7 @@ export const Error503 = () => {
             hint="Puede tratarse de una caída temporal del servicio, un problema de red o un bloqueo de acceso del navegador. Si persiste, ponte en contacto con un administrador."
             actions={[
                 {label: "Reintentar", onClick: () => window.location.reload()},
-                {label: "Ir al login", to: "/auth/login", variant: "light"},
+                {label: "Iniciar sesión", to: "/auth/login", variant: "light"},
             ]}
         />
     );

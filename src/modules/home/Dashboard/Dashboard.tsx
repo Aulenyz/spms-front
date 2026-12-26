@@ -59,7 +59,7 @@ export const Dashboard = () => {
                                         delta={plural(summary.openInvoices, "factura con saldo", "facturas con saldo")} icon="fa-file-invoice-dollar" tone="brand"/>
                             <MetricCard title="Vencido" value={money.format(summary.overdue)}
                                         delta={plural(summary.overdueInvoices, "factura vencida", "facturas vencidas")} icon="fa-triangle-exclamation" tone="danger"/>
-                            <MetricCard title="Cobrado en el periodo" value={money.format(summary.collectedThisPeriod)}
+                            <MetricCard title="Cobrado este año escolar" value={money.format(summary.collectedThisPeriod)}
                                         delta={`de ${money.format(summary.billedThisPeriod)} facturado`} icon="fa-chart-column" tone="warning"/>
                         </div>
 
@@ -95,9 +95,9 @@ export const Dashboard = () => {
                                 </div>
                             </SurfaceCard>
 
-                            <SurfaceCard title="Formas de pago" description="Cobros del periodo escolar.">
+                            <SurfaceCard title="Formas de pago" description="Pagos del año escolar.">
                                 {summary.methods.length === 0 ? (
-                                    <p className="flex h-[280px] items-center justify-center text-sm" style={{color: "var(--text-tertiary)"}}>Aún no hay cobros en el periodo.</p>
+                                    <p className="flex h-[280px] items-center justify-center text-sm" style={{color: "var(--text-tertiary)"}}>Aún no hay pagos este año escolar.</p>
                                 ) : (
                                     <div className="flex h-[280px] items-center justify-center">
                                         <div className="h-full w-full max-w-[280px]">

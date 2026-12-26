@@ -49,7 +49,7 @@ const isPlanned = (section?: TemplateSection) => Boolean(section?.teacher && sec
 
 /**
  * Agrega una materia a la plantilla o planifica una de sus secciones: se elige la sección y, para
- * ella, el profesor y los días y horas de clase. Las demás secciones conservan lo que tenían.
+ * ella, el docente y los días y horas de clase. Las demás secciones conservan lo que tenían.
  */
 export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivision, onSaved}: {
     templateId: string;
@@ -72,7 +72,7 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
     const searchSubjects = (term = "") => service.subjectOptions(templateId, term)
         .then(setSubjectOptions, () => toast.error("No se pudieron buscar las materias."));
     const searchTeachers = (term = "") => service.teacherOptions(templateId, term)
-        .then(setTeacherOptions, () => toast.error("No se pudieron buscar los profesores."));
+        .then(setTeacherOptions, () => toast.error("No se pudieron buscar los docentes."));
 
     useEffect(() => {
         if (!initial) void searchSubjects();
@@ -80,7 +80,7 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // El profesor elegido sigue en la lista aunque la búsqueda actual no lo traiga.
+    // El docente elegido sigue en la lista aunque la búsqueda actual no lo traiga.
     const teachers = useMemo(() => plan.teacher && !teacherOptions.some((option) => option.id === plan.teacher!.id)
         ? [...teacherOptions, plan.teacher] : teacherOptions, [teacherOptions, plan.teacher]);
 
@@ -100,7 +100,7 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
     const rows = plan.rows.map(endAfterStart);
     const problems = [
         !division && "Elige la sección.",
-        !plan.teacher && "Elige el profesor.",
+        !plan.teacher && "Elige el docente.",
         plan.rows.some((row) => row.days.length === 0) && "Marca al menos un día en cada horario.",
         rows.some((row) => !row.startsAt || !row.endsAt || row.startsAt >= row.endsAt) && "La hora de inicio debe ser antes de la de fin.",
     ].filter(Boolean) as string[];
@@ -164,8 +164,8 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
                     </div>
 
                     <div>
-                        <span className="form-label">Profesor *</span>
-                        <SearchSelect text="Buscar profesor" hasError={submitted && !plan.teacher} portal
+                        <span className="form-label">Docente *</span>
+                        <SearchSelect text="Buscar docente" hasError={submitted && !plan.teacher} portal
                                       value={plan.teacher?.id}
                                       options={teachers.map((teacher) => ({value: teacher.id, description: teacher.name || teacher.email}))}
                                       onSearch={(term) => void searchTeachers(term)}

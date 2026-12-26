@@ -64,7 +64,7 @@ export const ListSpecializationPage = () => {
 
             <DataTableCard
                 title="Áreas especializadas"
-                description="Consulta las áreas académica disponible."
+                description="Áreas que ofrece el colegio."
                 filters={<SpecializationFilter onFilter={handleFilters}/>}
                 footer={
                     <Pager

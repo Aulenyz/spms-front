@@ -127,7 +127,7 @@ export const SpecializationSelect = ({
             event.preventDefault();
             if (items.length > 0) {
                 onChange(items[0]);
-                toast.success("Especialización seleccionada.");
+                toast.success("Área especializada seleccionada.");
                 setOpen(false);
             }
         }
@@ -201,7 +201,7 @@ export const SpecializationSelect = ({
                                     type="button"
                                     onClick={() => {
                                         onChange(spec);
-                                        toast.success("Especialización seleccionada.");
+                                        toast.success("Área especializada seleccionada.");
                                         setOpen(false);
                                     }}
                                     className={clsx(

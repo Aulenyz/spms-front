@@ -40,6 +40,6 @@ export const OrganizationListPage = () => {
                 {organizations.content.map((organization) => <tr key={organization.id}><td><Link to={`/organizations/${organization.id}`} className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>{organization.logo ? <img src={organization.logo} alt="" className="h-full w-full object-cover"/> : <i className="fa fa-building"/>}</span><strong>{organization.name}</strong></Link></td><td>{organization.document}</td><td><span className={organization.active ? "text-sm font-semibold text-[var(--success)]" : "text-sm font-semibold text-[var(--text-tertiary)]"}><i className={`fa ${organization.active ? "fa-circle-check" : "fa-circle-pause"} me-1`}/>{organization.active ? "Activa" : "Inactiva"}</span></td><td className="text-right"><TableDetailAction to={`/organizations/${organization.id}`} state={{organization}}/></td></tr>)}
             </tbody></table>
         </DataTableCard>
-        <LeftModal title="Agregar organización" isOpen={showModal} onClose={refresh} className="w-[400px] h-full z-[9999]"><OrganizationForm initial={null} onSaved={refresh}/></LeftModal>
+        <LeftModal title="Nueva organización" isOpen={showModal} onClose={refresh} className="w-[400px] h-full z-[9999]"><OrganizationForm initial={null} onSaved={refresh}/></LeftModal>
     </div>;
 };

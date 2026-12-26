@@ -7,8 +7,8 @@ import {UserStatus} from "../../model/user/user.ts";
 import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
 
 const placeholders: Record<string, string> = {
-    name: 'Ingrese el nombre',
-    document: 'Ingrese el documento',
+    name: 'Escribe el nombre',
+    document: 'Escribe el documento',
 }
 
 const useStatusFilter: Array<SelectOption> = [

@@ -57,7 +57,7 @@ export const CourseFilter = ({onFilter, selectedPeriodId}: {
                     render={({field}) => (
                         <PeriodSelect
                             id={selectedPeriodId || ""}
-                            text="Selecciona el periodo"
+                            text="Selecciona el año escolar"
                             {...field}
                             required
                             className="w-full"

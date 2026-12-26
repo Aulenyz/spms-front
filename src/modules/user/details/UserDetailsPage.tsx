@@ -23,13 +23,13 @@ import {isNotFound} from "../../../utils/apiError.ts";
 const STATUS_ACTIONS: Record<UserStatus, { label: string; icon: string }> = {
     [UserStatus.ACTIVE]: {label: "Activar usuario", icon: "fa-circle-check"},
     [UserStatus.INACTIVE]: {label: "Inactivar usuario", icon: "fa-circle-pause"},
-    [UserStatus.CANCELLED]: {label: "Cancelar usuario", icon: "fa-ban"},
+    [UserStatus.CANCELLED]: {label: "Dar de baja al usuario", icon: "fa-ban"},
 };
 
-/** Lo que pasa al inactivar o cancelar, para confirmarlo antes. */
+/** Lo que pasa al inactivar o dar de baja, para confirmarlo antes. */
 const STATUS_CONFIRM: Partial<Record<UserStatus, string>> = {
     [UserStatus.INACTIVE]: "No podrá entrar al panel ni a las aplicaciones hasta que lo actives de nuevo.",
-    [UserStatus.CANCELLED]: "El usuario queda cancelado y pierde el acceso al panel y a las aplicaciones.",
+    [UserStatus.CANCELLED]: "El usuario queda dado de baja y pierde el acceso al panel y a las aplicaciones.",
 };
 
 type TabKey = "info";
@@ -196,7 +196,7 @@ export const UserDetailsPage = () => {
                          onClose={() => !updatingStatus && setConfirmStatus(null)} className="max-w-md">
                 <div className="space-y-5">
                     <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                        {confirmStatus && STATUS_CONFIRM[confirmStatus]} ¿Seguro que quieres continuar con {name}?
+                        {confirmStatus && `¿${confirmStatus === UserStatus.CANCELLED ? "Dar de baja" : "Inactivar"} a ${name}? ${STATUS_CONFIRM[confirmStatus]}`}
                     </p>
                     <div className="flex justify-end gap-2">
                         <button type="button" className="btn btn-sm" disabled={updatingStatus} onClick={() => setConfirmStatus(null)}>Volver</button>

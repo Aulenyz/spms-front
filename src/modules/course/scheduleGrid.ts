@@ -39,7 +39,7 @@ export const buildScheduleGrid = (assignments: CourseAcademicAssignment[]): Sche
         row.cells.set(slot.dayOfWeek, [...(row.cells.get(slot.dayOfWeek) ?? []), {
             assignment,
             subject: name,
-            teacher: assignment.teacher?.name ?? "Sin profesor",
+            teacher: assignment.teacher?.name ?? "Sin docente",
             color: SCHEDULE_PALETTE[Math.max(subjects.indexOf(name), 0) % SCHEDULE_PALETTE.length],
         }]);
     });

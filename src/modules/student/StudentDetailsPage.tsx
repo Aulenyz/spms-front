@@ -182,7 +182,7 @@ export const StudentDetailsPage = () => {
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="table-shell min-w-[720px]">
-                                    <thead><tr><th>Periodo</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                                    <thead><tr><th>Año escolar</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
                                     <tbody>
                                     {enrollments.map((enrollment) => (
                                         <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>

@@ -99,7 +99,7 @@ export const ListSubjectPage = () => {
 
             <DataTableCard
                 title="Listado"
-                description="Filtra y revisa las materias registradas en el espacio de trabajo."
+                description="Filtra y revisa las materias registradas en el colegio."
                 filters={<SubjectFilter onFilter={handleFilters}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange}
                                pageSizeOptions={[3, 6, 9]} page={pagerPage}/>}
@@ -199,7 +199,7 @@ export const ListSubjectPage = () => {
                                                                 className="profile-menu-item w-full"
                                                             >
                                                                 <i className="fa fa-toggle-on text-[var(--accent)]"/>
-                                                                <span>{subject.active ? "Marcar como inactiva" : "Marcar como activa"}</span>
+                                                                <span>{subject.active ? "Inactivar" : "Activar"}</span>
                                                             </button>
                                                         )}
                                                     </div>

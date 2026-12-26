@@ -450,7 +450,7 @@ const ClonePeriods = ({templateId, periods, onDone}: { templateId: string; perio
                         </label>
                         {matches.length === 0 ? (
                             <p className="px-1 text-xs" style={{color: "var(--text-tertiary)"}}>
-                                {targets.length === 0 ? "No hay otros cursos base en esta organización." : available.length === 0 ? "Ya agregaste todos los cursos base." : "Ningún curso base coincide con la búsqueda."}
+                                {targets.length === 0 ? "No hay otros cursos base en este colegio." : available.length === 0 ? "Ya agregaste todos los cursos base." : "Ningún curso base coincide con la búsqueda."}
                             </p>
                         ) : (
                             <ul className="max-h-56 overflow-y-auto rounded-[14px] border" style={{borderColor: "var(--border-soft)"}}>

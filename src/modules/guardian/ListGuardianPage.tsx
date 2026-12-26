@@ -62,7 +62,7 @@ export const ListGuardianPage = () => {
                 actions={hasAuthority(AuthorityKey.GUARDIAN_CREATE) && (
                     <Button size="sm" leadingIcon="fa-user-plus" onClick={() => setAdding(true)}>Nuevo representante</Button>
                 )}
-                description="Filtra por documento, nombre o apellido para localizar rapidamente un representante."
+                description="Busca por documento, nombre o apellido."
                 filters={<GuardianFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={guardians}/>}
             >
@@ -83,7 +83,7 @@ export const ListGuardianPage = () => {
                             <td colSpan={5}>
                                 <EmptyState
                                     title="No hay representantes para mostrar"
-                                    description="Prueba otros filtros para ver mas resultados."
+                                    description="Prueba otros filtros para ver más resultados."
                                     icon="fa-people-roof"
                                 />
                             </td>

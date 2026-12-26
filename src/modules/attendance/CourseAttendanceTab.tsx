@@ -98,7 +98,7 @@ export const CourseAttendanceTab = ({courseId, assignments}: { courseId: string;
         <DetailSection
             title="Asistencia"
             description={summary
-                ? `Del ${formatLocalDate(summary.from)} al ${formatLocalDate(summary.to)}. Riesgo si el porcentaje es menor a ${formatPct(summary.minAttendancePct)}; cada ${summary.tardiesPerAbsence} tardanzas cuentan como una ausencia y las excusas aprobadas no cuentan.`
+                ? `Del ${formatLocalDate(summary.from)} al ${formatLocalDate(summary.to)}. Riesgo si el porcentaje es menor a ${formatPct(summary.minAttendancePct)}; cada ${summary.tardiesPerAbsence} tardanzas cuentan como una ausencia y las excusas aprobadas no cuentan. «Ausencias» son las efectivas: las faltas más las que suman las tardanzas.`
                 : "Porcentaje de asistencia por estudiante, del mes y del año escolar."}
             flush
             actions={filters}
@@ -128,8 +128,8 @@ export const CourseAttendanceTab = ({courseId, assignments}: { courseId: string;
                             {bySubject && <th rowSpan={2} className="w-12"><span className="sr-only">Detalle por materia</span></th>}
                         </tr>
                         <tr>
-                            {showMonth && <><th>Asistencia</th><th className="text-center">Tard.</th><th className="text-center">Aus. efec.</th><th className="text-center">Excus.</th></>}
-                            <th>Asistencia</th><th className="text-center">Tard.</th><th className="text-center">Aus. efec.</th><th className="text-center">Excus.</th>
+                            {showMonth && <><th>Asistencia</th><th className="text-center">Tardanzas</th><th className="text-center">Ausencias</th><th className="text-center">Excusas</th></>}
+                            <th>Asistencia</th><th className="text-center">Tardanzas</th><th className="text-center">Ausencias</th><th className="text-center">Excusas</th>
                         </tr>
                         </thead>
                         <tbody>

@@ -35,7 +35,7 @@ export const SendRecoverSchema = () => {
                     navigate(errorPath, {replace: true});
                     return;
                 }
-                toast.error("Error enviando correo. Verificar los datos.");
+                toast.error("No pudimos enviar el correo. Revisa tu usuario e inténtalo de nuevo.");
             });
     };
 
@@ -54,7 +54,7 @@ export const SendRecoverSchema = () => {
                         to={'/auth/login'}
                         className="text-blue-600 hover:underline flex items-center gap-2 font-medium"
                     >
-                        <i className="fas fa-arrow-left"></i> Volver al login
+                        <i className="fas fa-arrow-left"></i> Volver a iniciar sesión
                     </Link>
                 </div>
             ) : (

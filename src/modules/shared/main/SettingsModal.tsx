@@ -21,8 +21,8 @@ const SETTINGS_ORDER = [
 const BILLING_SETTINGS = ["ENROLLMENT_REQUIRES_PAYMENT", "INVOICE_DUE_DAYS", "TAXES_ENABLED", "INVOICE_REQUIRES_NCF", "INVOICE_PREFIX"];
 
 const CATEGORIES: {key: SettingsCategory; label: string; icon: string; description: string}[] = [
-    {key: "schoolYear", label: "Año académico", icon: "fa-calendar-days", description: "Define el inicio y la finalización del próximo período académico."},
-    {key: "courses", label: "Cursos", icon: "fa-book", description: "Configura cómo se crean los cursos de cada período."},
+    {key: "schoolYear", label: "Año escolar", icon: "fa-calendar-days", description: "Define el inicio y el final del próximo año escolar."},
+    {key: "courses", label: "Cursos", icon: "fa-book", description: "Configura cómo se crean los cursos de cada año escolar."},
     {key: "billing", label: "Facturación", icon: "fa-file-invoice-dollar", description: "Cómo se cobra la inscripción y cómo se numeran las facturas."},
 ];
 
@@ -34,13 +34,13 @@ const categoryOf = (name: string): SettingsCategory => {
 
 const settingPresentation = (configuration: OrganizationConfiguration) => {
     if (configuration.name === "AUTO_CREATE_SCHOOL_YEAR") {
-        return {label: "Generar automáticamente", icon: "fa-rotate", help: "Al llegar la fecha final, crea el siguiente año académico y conserva el mismo rango desplazado un año."};
+        return {label: "Generar automáticamente", icon: "fa-rotate", help: "Al llegar la fecha final, crea el siguiente año escolar y conserva el mismo rango desplazado un año."};
     }
     if (configuration.name === "SCHOOL_YEAR_START_DATE") {
-        return {label: "Inicio del próximo año escolar", icon: "fa-calendar-day", help: "Puedes ajustar esta fecha sin modificar el período que está activo."};
+        return {label: "Inicio del próximo año escolar", icon: "fa-calendar-day", help: "Puedes ajustar esta fecha sin modificar el año escolar activo."};
     }
     if (configuration.name === "SCHOOL_YEAR_END_DATE") {
-        return {label: "Fin del año escolar", icon: "fa-calendar-check", help: "Marca el cierre del próximo período académico."};
+        return {label: "Fin del año escolar", icon: "fa-calendar-check", help: "Marca el cierre del próximo año escolar."};
     }
     if (configuration.name === "ENROLLMENT_REQUIRES_PAYMENT") {
         return {label: "La inscripción requiere pago", icon: "fa-user-check", help: "Si está activo, el estudiante queda pendiente hasta pagar la factura de inscripción. Si no, queda inscrito de inmediato y la factura queda por cobrar."};
@@ -65,7 +65,7 @@ type SettingsModalProps = {
     onClose: () => void;
 };
 
-/** Modal de configuración de la organización (año académico, cursos y facturación). */
+/** Modal de configuración de la organización (año escolar, cursos y facturación). */
 export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const queryClient = useQueryClient();
     const {canConfigure, configurationQuery, settings, currentPeriod, automaticSchoolYear} = useSchoolCalendar();
@@ -256,7 +256,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                             </span>
                             <div className="min-w-0">
                                 <strong className="block truncate text-xs"
-                                        style={{color: "var(--text-primary)"}}>{currentOrg?.name ?? "Organización actual"}</strong>
+                                        style={{color: "var(--text-primary)"}}>{currentOrg?.name ?? "Colegio actual"}</strong>
                                 <span className="block truncate text-[11px]"
                                       style={{color: "var(--text-tertiary)"}}>Configuración independiente</span>
                             </div>
@@ -307,8 +307,8 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                                 {renderSettingRows(courseSettings)}
                             </div>
                             <p className="mt-3 px-1 text-xs leading-5" style={{color: "var(--text-tertiary)"}}>
-                                Si esta opción está desactivada, puedes usar “Agregar cursos” desde los detalles de cada
-                                plantilla.
+                                Si esta opción está desactivada, puedes usar “Generar o actualizar curso” en cada curso
+                                base.
                             </p>
                         </section>}
 

@@ -49,14 +49,14 @@ const Table = ({grades}: { grades: FinalGrades }) => {
     const columns = grades.areas.length + 2;
     return (
         <div className="overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}} role="region"
-             aria-label="Notas finales por área" tabIndex={0} onScroll={windowing.onScroll}>
+             aria-label="Notas finales por materia" tabIndex={0} onScroll={windowing.onScroll}>
             <table className={TABLE} aria-rowcount={grades.students.length + 1}>
-                <caption className="sr-only">Nota final y situación de cada estudiante por área. Nota mínima: {formatScore(grades.scheme.minPassing) || "no definida"}.</caption>
+                <caption className="sr-only">Nota final y situación de cada estudiante por materia. Nota mínima: {formatScore(grades.scheme.minPassing) || "no definida"}.</caption>
                 <thead>
                 <tr aria-rowindex={1}>
                     <th scope="col" className={`${TH} ${TH_STICKY} min-w-[14rem]`}>Estudiante</th>
                     {grades.areas.map((area) => <th key={area.assignmentId} scope="col" className={`${TH} text-center`} title={area.competencies.join(", ")}>{area.subjectName}</th>)}
-                    <th scope="col" className={`${TH} text-center`}>Áreas reprobadas</th>
+                    <th scope="col" className={`${TH} text-center`}>Materias reprobadas</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -101,14 +101,14 @@ export const CourseFinalGradesTab = ({courseId}: { courseId: string }) => {
             const status = result.status === "FAILED" ? "Reprobada" : result.status === "PASSED" ? "Aprobada" : "";
             return `${formatScore(result.score)} ${status}${result.partial ? " (parcial)" : ""}`.trim();
         }), student.failedAreas]);
-        downloadCsv([["Documento", "Estudiante", ...grades.areas.map((area) => area.subjectName), "Áreas reprobadas"], ...rows],
+        downloadCsv([["Matrícula", "Estudiante", ...grades.areas.map((area) => area.subjectName), "Materias reprobadas"], ...rows],
             `notas-finales-${grades.course.name}${grades.course.division ? `-${grades.course.division}` : ""}.csv`);
     };
 
     return (
         <DetailSection
             title="Notas finales"
-            description="Se calculan cada vez que abres la pestaña con el esquema de evaluación; no se guardan."
+            description="Se calculan con las notas registradas hasta hoy."
             actions={<>
                 {grades && <button type="button" className="btn btn-sm" onClick={exportCsv}><i className="fa fa-file-csv me-2" aria-hidden="true"/>Exportar CSV</button>}
                 <button type="button" className="btn btn-sm" onClick={() => void query.refetch()} disabled={query.isFetching}>

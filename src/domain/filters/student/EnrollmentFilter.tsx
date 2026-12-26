@@ -71,7 +71,7 @@ export const EnrollmentFilter = (props: { onFilter: (value: Record<string, Plain
                     render={({field}) => (
                         <PeriodSelect
                             id={props.selectedPeriodId}
-                            text="Selecciona el Periodo"
+                            text="Selecciona el año escolar"
                             {...field}
                             required
                             className="w-full"
