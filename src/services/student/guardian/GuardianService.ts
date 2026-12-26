@@ -1,4 +1,4 @@
-import {Guardian} from "../../../domain/student/Guardian.ts";
+import {Guardian, GuardianFormValues} from "../../../domain/student/Guardian.ts";
 import {BaseService} from "../../BaseService.ts";
 import {Page, Pagination} from "../../../domain/filters/Page.ts";
 
@@ -17,6 +17,10 @@ export class GuardianService extends BaseService<Guardian> {
     findByDocument(document: string): Promise<Guardian> {
         const normalized = encodeURIComponent(document?.trim() ?? '');
         return this.get<Guardian>(`/document/${normalized}`);
+    }
+
+    createGuardian(values: GuardianFormValues): Promise<Guardian> {
+        return this.post<Guardian>("", values);
     }
 
     listByStudentId(studentId: number, pagination: Pagination = Pagination.first): Promise<Page<Guardian>> {

@@ -1,5 +1,5 @@
 import {useCallback, useState} from "react";
-import {keepPreviousData, useQuery} from "@tanstack/react-query";
+import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 
 import {KeyValueOf, State} from "../../domain/types/steoreotype.ts";
@@ -12,6 +12,11 @@ import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {GuardianFilter} from "../../domain/filters/student/GuardianFilter.tsx";
 import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
+import {useAuthContext} from "../../contexts/AuthContext.tsx";
+import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {CenterModal} from "../../components/shared/CenterModal.tsx";
+import {GuardianForm} from "../student/guardians/GuardianForm.tsx";
 
 const guardianService = GuardianService.instance;
 const EMPTY_PAGE: Page<Guardian> = Pagination.empty<Guardian>();
@@ -27,6 +32,10 @@ export const ListGuardianPage = () => {
     });
     const guardians = guardiansQuery.data ?? EMPTY_PAGE;
     const fallback = queryFallback(guardiansQuery, "No se pudieron cargar los representantes");
+
+    const {hasAuthority} = useAuthContext();
+    const queryClient = useQueryClient();
+    const [adding, setAdding] = useState(false);
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
@@ -50,6 +59,9 @@ export const ListGuardianPage = () => {
 
             <DataTableCard
                 title="Listado de representantes"
+                actions={hasAuthority(AuthorityKey.GUARDIAN_CREATE) && (
+                    <Button size="sm" leadingIcon="fa-user-plus" onClick={() => setAdding(true)}>Nuevo representante</Button>
+                )}
                 description="Filtra por documento, nombre o apellido para localizar rapidamente un representante."
                 filters={<GuardianFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={guardians}/>}
@@ -90,6 +102,13 @@ export const ListGuardianPage = () => {
                     </tbody>
                 </table>
             </DataTableCard>
+
+            <CenterModal title="Nuevo representante" isOpen={adding} className="max-w-2xl" onClose={() => setAdding(false)}>
+                <GuardianForm onCancel={() => setAdding(false)} onSaved={() => {
+                    setAdding(false);
+                    void queryClient.invalidateQueries({queryKey: queryKeys.guardians.all});
+                }}/>
+            </CenterModal>
         </div>
     );
 };

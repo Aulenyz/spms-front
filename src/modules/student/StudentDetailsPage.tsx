@@ -27,6 +27,9 @@ import {EnrollmentActions, EnrollmentNotes} from "./enrollment/EnrollmentActions
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
 import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../utils/apiError.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {CenterModal} from "../../components/shared/CenterModal.tsx";
+import {GuardianForm} from "./guardians/GuardianForm.tsx";
 
 type StudentDetails = Student;
 type Tab = "file" | "guardians" | "enrollments";
@@ -56,6 +59,8 @@ export const StudentDetailsPage = () => {
     ];
     const [tab, setTab] = useState<Tab>("file")
     const [editing, setEditing] = useState(false);
+    const [addingGuardian, setAddingGuardian] = useState(false);
+    const canAddGuardian = hasAuthority(AuthorityKey.GUARDIAN_CREATE) || hasAuthority(AuthorityKey.COLLECTION_CREATE);
     // Las dos listas pueden crecer: se piden de a página
     const [guardiansPage, setGuardiansPage] = useState(0);
     const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -133,7 +138,12 @@ export const StudentDetailsPage = () => {
             {tab === "file" && <StudentFileSummary student={student}/>}
 
             {tab === "guardians" && (
-                <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él.">
+                <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él."
+                               actions={canAddGuardian && (
+                                   <Button variant="secondary" size="sm" leadingIcon="fa-user-plus" onClick={() => setAddingGuardian(true)}>
+                                       Agregar representante
+                                   </Button>
+                               )}>
                     {guardiansQuery.isPending ? <LoadingContent loading className="py-8"><span/></LoadingContent>
                         : guardiansQuery.isError && !guardiansQuery.data ? <LoadError title="No se pudieron cargar los representantes" compact error={guardiansQuery.error} onRetry={() => void guardiansQuery.refetch()}/>
                         : guardians.length === 0 ? (
@@ -208,6 +218,14 @@ export const StudentDetailsPage = () => {
                     )}
                 </DetailSection>
             )}
+            <CenterModal title="Agregar representante" description={name} isOpen={addingGuardian} className="max-w-2xl"
+                         onClose={() => setAddingGuardian(false)}>
+                <GuardianForm studentId={student.id} onCancel={() => setAddingGuardian(false)}
+                              onSaved={() => {
+                                  setAddingGuardian(false);
+                                  setGuardiansPage(0);
+                              }}/>
+            </CenterModal>
             <StudentEditModal open={editing} student={student} canEditHealth={canEditHealth} onClose={() => setEditing(false)}/>
         </div>
     );
