@@ -8,7 +8,8 @@ const vendorChunks: Record<string, string[]> = {
     'vendor-charts': ['chart.js', 'react-chartjs-2', '@kurkle/color'],
     'vendor-forms': ['react-hook-form', '@hookform/resolvers', 'yup', 'property-expr', 'tiny-case', 'toposort'],
     'vendor-date': ['react-datepicker', 'date-fns', '@floating-ui'],
-    'vendor-ui': ['react-toastify', 'clsx'],
+    'vendor-toast': ['react-toastify'],
+    'vendor-ui': ['clsx'],
 };
 
 const packageName = (id: string): string | undefined => {
@@ -22,7 +23,8 @@ export default defineConfig({
         rollupOptions: {
             output: {
                 manualChunks(id: string) {
-                    if (!id.includes('node_modules')) return undefined;
+                    // Las hojas de estilo van con quien las importa: agruparlas obligaría a cargar el JS de su paquete.
+                    if (!id.includes('node_modules') || id.endsWith('.css')) return undefined;
                     const name = packageName(id);
                     if (!name) return undefined;
                     for (const [chunk, packages] of Object.entries(vendorChunks)) {
