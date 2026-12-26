@@ -66,10 +66,12 @@ export const schoolYearDefaults = (today: string, configuredStart?: string, conf
     const firstYear = month >= 8 ? year : year - 1;
     // En julio no hay año en curso: empieza el día en que se inicia
     const usual = month === 7 ? today : `${firstYear}-08-01`;
-    const start = configuredStart && configuredStart <= today && configuredStart > lastYear ? configuredStart : usual;
+    // Las fechas configuradas pueden ser las del año siguiente: solo sirven las dos juntas
+    const useConfigured = Boolean(configuredStart && configuredStart <= today && configuredStart > lastYear);
+    const start = useConfigured ? configuredStart! : usual;
     const minimumEnd = addThreeMonths(start);
     const usualEnd = `${Number(start.slice(0, 4)) + 1}-06-30`;
-    const end = configuredEnd && configuredEnd >= minimumEnd ? configuredEnd : usualEnd >= minimumEnd ? usualEnd : minimumEnd;
+    const end = useConfigured && configuredEnd && configuredEnd >= minimumEnd ? configuredEnd : usualEnd >= minimumEnd ? usualEnd : minimumEnd;
     return {start, end};
 };
 
