@@ -13,6 +13,7 @@ import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {AuthorityBreadcrumb} from "../../breadcrumb/AuthorityBreadcrumb.tsx";
 import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
+import {localizeAuthority} from "../../../domain/model/user/authorityLabels.ts";
 
 const authorityService: AuthorityService = AuthorityService.instance;
 const EMPTY_PAGE: Page<UserAuthority> = Pagination.empty<UserAuthority>();
@@ -50,14 +51,14 @@ export const AuthorityListPage = () => {
 
             <DataTableCard
                 title="Permisos"
-                description="Gestiona las llaves de acceso disponibles para reglas y acciones del sistema."
+                description="Códigos de permiso disponibles para las reglas y acciones del sistema."
                 filters={<RoleFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={authorities}/>}
             >
                 <table className="table-shell">
                     <thead>
                     <tr>
-                        <th scope="col">Llave</th>
+                        <th scope="col">Código</th>
                         <th scope="col">Nombre</th>
                         <th scope="col">Descripción</th>
                     </tr>
@@ -75,7 +76,7 @@ export const AuthorityListPage = () => {
                             </td>
                         </tr>
                     )}
-                    {authorities.content.map((authority: UserAuthority) => (
+                    {authorities.content.map(localizeAuthority).map((authority) => (
                         <tr key={authority.id}>
                             <td><strong>{authority.key}</strong></td>
                             <td>{authority.name}</td>
@@ -87,7 +88,7 @@ export const AuthorityListPage = () => {
             </DataTableCard>
 
             <LeftModal
-                title="Agregar permiso"
+                title="Nuevo permiso"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
                 className="w-[400px] h-full z-[9999]"

@@ -11,6 +11,7 @@ import {useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
+import {localizeAuthority} from "../../../domain/model/user/authorityLabels.ts";
 
 type AuthoritiesModalProps = {
     open: boolean;
@@ -136,7 +137,7 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
                 <div className="flex-grow scrollable-y-auto" onScroll={handleScroll}>
                     {authorities.content.length > 0 ? (
                         <ul className="divide-y divide-gray-100">
-                            {authorities.content.map((auth) => {
+                            {authorities.content.map(localizeAuthority).map((auth) => {
                                 const checked = selected.includes(auth.id);
                                 return (
                                     <li key={auth.id}

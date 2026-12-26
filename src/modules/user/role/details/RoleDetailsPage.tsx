@@ -16,6 +16,7 @@ import {EmptyState} from "../../../../components/ui/feedback/EmptyState.tsx";
 import {LoadingContent} from "../../../../components/io/output/LoadingContent.tsx";
 import {LoadError} from "../../../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../../../utils/apiError.ts";
+import {localizeAuthority} from "../../../../domain/model/user/authorityLabels.ts";
 
 const roleService = RoleService.instance;
 const authorityService = AuthorityService.instance;
@@ -85,7 +86,7 @@ export const RoleDetailsPage = () => {
             const next = res ?? Pagination.empty<UserAuthority>();
             setAuthorities((prev) => ({
                 ...next,
-                content: [...(prev.content ?? []), ...(next.content ?? [])],
+                content: [...(prev.content ?? []), ...(next.content ?? []).map(localizeAuthority)],
             }));
             const totalPages = next.page?.totalPages ?? 1;
             setHasMoreAuthorities(page + 1 < totalPages);
@@ -178,7 +179,7 @@ export const RoleDetailsPage = () => {
 
     const canAssign = hasAuthority(AuthorityKey.ROLE_ASSIGN_AUTHORITIES);
     const permissionCount = role?.countAuthorities ?? role?.authorities?.length ?? 0;
-    const assignedReadOnly = (role?.authorities ?? []).map((ra) => ra.authority).filter(Boolean) as UserAuthority[];
+    const assignedReadOnly = ((role?.authorities ?? []).map((ra) => ra.authority).filter(Boolean) as UserAuthority[]).map(localizeAuthority);
 
     const renderColumn = (bucket: "assigned" | "unassigned", items: UserAuthority[]) => {
         const isAssigned = bucket === "assigned";
@@ -293,7 +294,7 @@ export const RoleDetailsPage = () => {
                             <input
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Buscar por llave o nombre"
+                                placeholder="Buscar por código o nombre"
                                 className="min-w-0 flex-1 bg-transparent outline-none"
                             />
                         </label>
@@ -311,7 +312,7 @@ export const RoleDetailsPage = () => {
                             <thead>
                             <tr>
                                 <th>Permiso</th>
-                                <th>Llave</th>
+                                <th>Código</th>
                                 <th>Descripción</th>
                             </tr>
                             </thead>
