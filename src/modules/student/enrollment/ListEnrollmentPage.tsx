@@ -19,6 +19,7 @@ import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {formatDate} from "../../../domain/billing/Invoice.ts";
 import {PlainValue} from "../../../domain/types/steoreotype.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const enrollmentService: EnrollmentService = EnrollmentService.instance;
 const EMPTY_PAGE: Page<Enrollment> = Pagination.empty<Enrollment>();
@@ -106,7 +107,15 @@ export const ListEnrollmentPage = () => {
                     </tr>
                     </thead>
 
-                    {!isPageLoading && enrollments.content.length === 0 ? (
+                    {!isPageLoading && enrollmentsQuery.isError && !enrollmentsQuery.data ? (
+                        <tbody>
+                        <tr>
+                            <td colSpan={6}>
+                                <LoadError title="No se pudieron cargar las inscripciones" error={enrollmentsQuery.error} onRetry={() => void enrollmentsQuery.refetch()}/>
+                            </td>
+                        </tr>
+                        </tbody>
+                    ) : !isPageLoading && enrollments.content.length === 0 ? (
                         <tbody>
                         <tr>
                             <td colSpan={6}>

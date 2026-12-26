@@ -13,6 +13,7 @@ import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {Pager} from "../../../components/io/input/Pager.tsx";
 import {useDebouncedValue} from "../../../hooks/useDebouncedValue.ts";
 import {FilterDropdown, ListToolbar} from "../components/ListToolbar.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const EMPTY_PAGE: Page<AccountBalance> = Pagination.empty<AccountBalance>();
 
@@ -59,7 +60,9 @@ export const ListAccountPage = () => {
                 ) : undefined}
             >
                 <LoadingContent loading={loading} className="min-h-[280px]">
-                    {accounts.content.length === 0 ? (
+                    {accountsQuery.isError && !accountsQuery.data ? (
+                        <LoadError title="No se pudieron cargar los estados de cuenta" error={accountsQuery.error} onRetry={() => void accountsQuery.refetch()}/>
+                    ) : accounts.content.length === 0 ? (
                         <EmptyState title={withDebt ? "Nadie tiene deudas" : "No hay estados de cuenta"} icon="fa-scale-balanced"
                                     description={withDebt ? "Todas las facturas están al día." : "Aparecen al facturar a un estudiante."}/>
                     ) : (

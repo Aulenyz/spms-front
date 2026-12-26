@@ -13,6 +13,7 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
 import {RightModal} from "../../../components/shared/RightModal.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const taxService = TaxCategoryService.instance;
 const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
@@ -30,11 +31,12 @@ export const ListTaxPage = () => {
     const canEdit = hasAuthority(AuthorityKey.CATALOG_EDIT);
     const queryClient = useQueryClient();
     const [editing, setEditing] = useState<TaxCategory | null | undefined>(undefined);
-    const {data: taxes = [], isLoading} = useQuery({
+    const taxesQuery = useQuery({
         queryKey: queryKeys.taxes,
         queryFn: ({signal}) => taxService.withSignal(signal).list(),
         meta: {errorMessage: "No se pudieron cargar los impuestos."},
     });
+    const taxes = taxesQuery.data ?? [];
 
     if (!taxesEnabled) {
         return (
@@ -51,8 +53,10 @@ export const ListTaxPage = () => {
                            actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(null)}>
                                <i className="fa fa-plus"/>Nuevo impuesto
                            </button>}>
-                <LoadingContent loading={isLoading} className="py-10">
-                    {taxes.length === 0 ? (
+                <LoadingContent loading={taxesQuery.isLoading} className="py-10">
+                    {taxesQuery.isError && !taxesQuery.data ? (
+                        <LoadError title="No se pudieron cargar los impuestos" error={taxesQuery.error} onRetry={() => void taxesQuery.refetch()}/>
+                    ) : taxes.length === 0 ? (
                         <div className="p-5">
                             <EmptyState title="Sin impuestos" icon="fa-percent" description="Crea el primer impuesto de la organización."/>
                         </div>

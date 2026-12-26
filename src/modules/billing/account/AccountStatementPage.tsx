@@ -19,6 +19,8 @@ import {RegisterPaymentModal} from "../payment/RegisterPaymentModal.tsx";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
 import {StudentService} from "../../../services/student/StudentService.ts";
 import {RelationshipLabel} from "../../../domain/student/Guardian.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 type Tab = "movements" | "invoices" | "receipts";
 const TABS: {key: Tab; label: string; icon: string}[] = [
@@ -32,7 +34,7 @@ const PAGE_SIZE = 10;
 const PagedSection = <T, >({title, description, query, empty, actions, onPage, children}: {
     title: string;
     description?: string;
-    query: {data?: Page<T>; isPending: boolean};
+    query: {data?: Page<T>; error: unknown; isPending: boolean; isError: boolean; refetch: () => unknown};
     empty: string;
     actions: ReactNode;
     onPage: (page: number) => void;
@@ -40,6 +42,7 @@ const PagedSection = <T, >({title, description, query, empty, actions, onPage, c
 }) => (
     <DetailSection title={title} description={description} actions={actions} flush>
         {query.isPending ? <LoadingContent loading className="py-12"><span/></LoadingContent>
+            : query.isError && !query.data ? <LoadError title="No se pudo cargar esta lista" error={query.error} onRetry={() => void query.refetch()} compact/>
             : !query.data || query.data.content.length === 0 ? (
                 <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>{empty}</p>
             ) : (
@@ -105,7 +108,11 @@ export const AccountStatementPage = () => {
     const statement = statementQuery.data;
 
     if (statementQuery.isPending) return <LoadingContent loading className="min-h-[320px]"><span/></LoadingContent>;
-    if (!statement) return <EmptyState title="Estudiante no encontrado" icon="fa-scale-balanced" description="Revisa el enlace."/>;
+    if (!statement) {
+        return isNotFound(statementQuery.error)
+            ? <EmptyState title="Estudiante no encontrado" icon="fa-scale-balanced" description="Revisa el enlace."/>
+            : <LoadError title="No se pudo cargar el estado de cuenta" error={statementQuery.error} onRetry={() => void statementQuery.refetch()}/>;
+    }
 
     const fileName = (list: string) => `${list}-${statement.student.name}`;
 

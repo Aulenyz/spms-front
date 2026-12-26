@@ -24,6 +24,8 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {CourseTemplateForm} from "./CourseTemplateForm.tsx";
 import {TemplateSubjectForm} from "./TemplateSubjectForm.tsx";
 import {describeSlots, divisionsOf} from "./schedule.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 const service = CourseTemplateService.instance;
 
@@ -138,8 +140,11 @@ export const CourseTemplateDetailsPage = () => {
     };
 
     if (templateQuery.isLoading) return <LoadingContent loading className="py-16"/>;
-    if (!template || !id) return <EmptyState title="No se encontró el curso base"
-                                             description="Vuelve al listado e intenta nuevamente." icon="fa-layer-group"/>;
+    if (!template || !id) {
+        return templateQuery.isError && !isNotFound(templateQuery.error)
+            ? <LoadError title="No se pudo cargar el curso base" error={templateQuery.error} onRetry={() => void templateQuery.refetch()}/>
+            : <EmptyState title="No se encontró el curso base" description="Vuelve al listado e intenta nuevamente." icon="fa-layer-group"/>;
+    }
 
     const title = template.name ?? template.specialization?.name ?? "Curso base";
     const active = template.active !== false;
@@ -174,7 +179,9 @@ export const CourseTemplateDetailsPage = () => {
                        actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({subject: null})}>
                            <i className="fa fa-plus"/>Agregar materia
                        </button>}>
-            {subjectsQuery.isLoading ? <LoadingContent loading className="py-12"/> : subjects.length === 0 ? (
+            {subjectsQuery.isLoading ? <LoadingContent loading className="py-12"/> : subjectsQuery.isError && !subjectsQuery.data ? (
+                <LoadError title="No se pudieron cargar las materias" error={subjectsQuery.error} onRetry={() => void subjectsQuery.refetch()} compact/>
+            ) : subjects.length === 0 ? (
                 <EmptyState title="Sin materias" icon="fa-book-open"
                             description="Agrega las materias y, para cada sección, su profesor, días y horario."/>
             ) : (

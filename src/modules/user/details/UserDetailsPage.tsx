@@ -17,6 +17,8 @@ import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx"
 import {OptionsMenu} from "../../../components/ui/OptionsMenu.tsx";
 import {CenterModal} from "../../../components/shared/CenterModal.tsx";
 import {CHANNEL_ICON, useUserChannels} from "./useUserChannels.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 const STATUS_ACTIONS: Record<UserStatus, { label: string; icon: string }> = {
     [UserStatus.ACTIVE]: {label: "Activar usuario", icon: "fa-circle-check"},
@@ -53,6 +55,7 @@ export const UserDetailsPage = () => {
     const {id} = useParams<{id: string}>();
     const [loading, setLoading] = useState(false);
     const [user, setUser] = useState<User | null>(null);
+    const [loadError, setLoadError] = useState<unknown>(null);
     const [roleDetails, setRoleDetails] = useState<User["role"] | null>(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [confirmStatus, setConfirmStatus] = useState<UserStatus | null>(null);
@@ -76,11 +79,12 @@ export const UserDetailsPage = () => {
     const refresh = async () => {
         if (!id) return;
         setLoading(true);
+        setLoadError(null);
         try {
             const response = await userService.getOne(id);
             setUser(response ?? null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error) ?? "No se pudo cargar el detalle del usuario.");
+            setLoadError(error);
             setUser(null);
         } finally {
             setLoading(false);
@@ -114,8 +118,11 @@ export const UserDetailsPage = () => {
     };
 
     if (loading && !user) return <LoadingContent loading className="py-16"/>;
-    if (!user) return <EmptyState title="No se encontró el usuario"
-                                  description="Vuelve al listado e intenta nuevamente." icon="fa-user"/>;
+    if (!user) {
+        return loadError && !isNotFound(loadError)
+            ? <LoadError title="No se pudo cargar el usuario" error={loadError} onRetry={() => void refresh()}/>
+            : <EmptyState title="No se encontró el usuario" description="Vuelve al listado e intenta nuevamente." icon="fa-user"/>;
+    }
 
     const canChangeStatus = hasAuthority(AuthorityKey.USER_STATUS_UPDATE);
     const canViewRole = hasAuthority(AuthorityKey.ROLE_DETAILS_VIEW);

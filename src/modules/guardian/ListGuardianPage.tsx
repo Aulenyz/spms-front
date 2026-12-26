@@ -11,6 +11,7 @@ import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {GuardianFilter} from "../../domain/filters/student/GuardianFilter.tsx";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
 const guardianService = GuardianService.instance;
 const EMPTY_PAGE: Page<Guardian> = Pagination.empty<Guardian>();
@@ -19,11 +20,13 @@ export const ListGuardianPage = () => {
     const [pagination, setPagination]: State<Pagination> = useState(Pagination.first);
     const [filters, setFilters] = useState<KeyValueOf<string>>({});
 
-    const {data: guardians = EMPTY_PAGE} = useQuery({
+    const guardiansQuery = useQuery({
         queryKey: queryKeys.guardians.list({filters, pagination}),
-        queryFn: ({signal}) => guardianService.withSignal(signal).getAll(filters as any, pagination),
+        queryFn: ({signal}) => guardianService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const guardians = guardiansQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(guardiansQuery, "No se pudieron cargar los representantes");
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
@@ -62,7 +65,8 @@ export const ListGuardianPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {guardians.content.length === 0 && (
+                    {fallback && <tr><td colSpan={5}>{fallback}</td></tr>}
+                    {!fallback && guardians.content.length === 0 && (
                         <tr>
                             <td colSpan={5}>
                                 <EmptyState

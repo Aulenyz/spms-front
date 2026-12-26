@@ -10,6 +10,9 @@ export type ApiError = {
 const asApiError = (error: unknown): ApiError =>
     typeof error === "object" && error !== null ? error as ApiError : {};
 
+/** La API respondió que el registro no existe. */
+export const isNotFound = (error: unknown): boolean => asApiError(error).status === 404;
+
 /** Mensaje legible del error; usa `fallback` si la API no envió uno. */
 export const apiErrorMessage = (error: unknown, fallback: string): string => {
     const {message} = asApiError(error);

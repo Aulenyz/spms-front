@@ -15,6 +15,7 @@ import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {CourseTemplateForm} from "./CourseTemplateForm.tsx";
 import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
 import {CourseActivePill} from "../../../components/io/output/pill/CourseActivePill.tsx";
+import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 
 const courseTemplateService: CourseTemplateService = CourseTemplateService.instance;
 const EMPTY_PAGE: Page<CourseTemplate> = Pagination.empty<CourseTemplate>();
@@ -22,17 +23,19 @@ const EMPTY_PAGE: Page<CourseTemplate> = Pagination.empty<CourseTemplate>();
 export const ListCourseTemplatePage = () => {
     const [pagination, setPagination] = useState(Pagination.first);
     const [showCreate, setShowCreate] = useState(false);
-    const [filters, setFilters] = useState<Record<string, any>>({
+    const [filters, setFilters] = useState<Record<string, string>>({
         name: "",
         type: "",
         active: "true",
     });
     const queryClient = useQueryClient();
-    const {data: courseTemplates = EMPTY_PAGE} = useQuery({
+    const courseTemplatesQuery = useQuery({
         queryKey: queryKeys.courseTemplates.list({filters, pagination}),
         queryFn: ({signal}) => courseTemplateService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const courseTemplates = courseTemplatesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(courseTemplatesQuery, "No se pudieron cargar los cursos base");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -42,7 +45,7 @@ export const ListCourseTemplatePage = () => {
         setPagination((prev) => ({...prev, page: 0, size}));
     };
 
-    const handleFilters = useCallback((nextFilters: Record<string, any>) => {
+    const handleFilters = useCallback((nextFilters: Record<string, string>) => {
         setFilters(nextFilters);
         setPagination((prev) => ({...prev, page: 0}));
     }, []);
@@ -63,7 +66,7 @@ export const ListCourseTemplatePage = () => {
                 filters={<CourseTemplateFilter onFilter={handleFilters}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courseTemplates}/>}
             >
-                {courseTemplates.content.length === 0 ? (
+                {fallback ?? (courseTemplates.content.length === 0 ? (
                     <EmptyState
                         title="No hay cursos base"
                         description="Crea un curso base o ajusta los filtros para continuar."
@@ -96,7 +99,7 @@ export const ListCourseTemplatePage = () => {
                         ))}
                         </tbody>
                     </table>
-                )}
+                ))}
             </DataTableCard>
 
             <LeftModal

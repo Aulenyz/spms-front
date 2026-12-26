@@ -27,6 +27,8 @@ import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {InfoList} from "../../../components/ui/detail/InfoList.tsx";
 import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 
@@ -62,6 +64,8 @@ export const ProductDetailsPage = () => {
     const {id} = useParams<{id: string}>();
     const queryClient = useQueryClient();
     const [product, setProduct] = useState<ProductDetails | null>(null);
+    const [loadError, setLoadError] = useState<unknown>(null);
+    const [attempt, setAttempt] = useState(0);
     const [loading, setLoading] = useState(true);
     const [newPrice, setNewPrice] = useState("");
     const [changeReason, setChangeReason] = useState("");
@@ -96,15 +100,16 @@ export const ProductDetailsPage = () => {
     useEffect(() => {
         if (!id) return;
         setLoading(true);
+        setLoadError(null);
         productService
             .getProduct(id)
             .then(setProduct)
             .catch((error) => {
                 setProduct(null);
-                toast.error(getApiErrorMessage(error) ?? "No se pudo cargar el detalle del concepto.");
+                setLoadError(error);
             })
             .finally(() => setLoading(false));
-    }, [id]);
+    }, [id, attempt]);
 
     useEffect(() => {
         setNewPrice(product?.price != null ? String(product.price) : "");
@@ -149,7 +154,9 @@ export const ProductDetailsPage = () => {
     if (loading) return <LoadingContent loading className="py-16"/>;
 
     if (!product) {
-        return <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
+        return loadError && !isNotFound(loadError)
+            ? <LoadError title="No se pudo cargar el concepto" error={loadError} onRetry={() => setAttempt((value) => value + 1)}/>
+            : <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
     }
 
     const prices = sortPriceHistory(product.prices);

@@ -17,6 +17,7 @@ import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {ProductCategoryForm} from "./ProductCategoryForm.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const productCategoryService = ProductCategoryService.instance;
 const EMPTY_PAGE: Page<ProductCategory> = Pagination.empty<ProductCategory>();
@@ -97,7 +98,9 @@ export const ListProductCategoryPage = () => {
                 ) : undefined}
             >
                 <LoadingContent loading={loading} className="min-h-[260px]">
-                    {categories.content.length === 0 ? (
+                    {categoriesQuery.isError && !categoriesQuery.data ? (
+                        <LoadError title="No se pudieron cargar las categorías" error={categoriesQuery.error} onRetry={() => void categoriesQuery.refetch()}/>
+                    ) : categories.content.length === 0 ? (
                         <EmptyState
                             title="No hay categorías para mostrar"
                             description="Ajusta los filtros para encontrar otras categorías."

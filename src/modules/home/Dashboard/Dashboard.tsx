@@ -11,6 +11,7 @@ import {AccountService} from "../../../services/billing/BillingService.ts";
 import {formatDate, money, PaymentMethodLabel, receiptLink} from "../../../domain/billing/Invoice.ts";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 ChartJS.register(ArcElement, Legend, Tooltip, CategoryScale, LinearScale, BarElement);
 
@@ -46,6 +47,9 @@ export const Dashboard = () => {
             <PageHeader title="Panel general" description="Cómo van los cobros del colegio y quién tiene pagos pendientes."/>
 
             <LoadingContent loading={summaryQuery.isPending} className="min-h-[320px]">
+                {summaryQuery.isError && !summary && (
+                    <LoadError title="No se pudo cargar el resumen de cobros" error={summaryQuery.error} onRetry={() => void summaryQuery.refetch()}/>
+                )}
                 {summary && (
                     <>
                         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

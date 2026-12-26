@@ -14,6 +14,7 @@ import {useDebouncedValue} from "../../../hooks/useDebouncedValue.ts";
 import {FilterDropdown, ListToolbar} from "../components/ListToolbar.tsx";
 import {ExportExcelButton} from "../../../components/ui/data/ExportExcelButton.tsx";
 import {InvoiceAccordionRow, InvoiceListHeader} from "./InvoiceAccordionRow.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const invoiceService = InvoiceService.instance;
 const EMPTY_PAGE: Page<Invoice> = Pagination.empty<Invoice>();
@@ -88,7 +89,9 @@ export const ListInvoicePage = () => {
                 ) : undefined}
             >
                 <LoadingContent loading={loading} className="min-h-[280px]">
-                    {invoices.content.length === 0 ? (
+                    {invoicesQuery.isError && !invoicesQuery.data ? (
+                        <LoadError title="No se pudieron cargar las facturas" error={invoicesQuery.error} onRetry={() => void invoicesQuery.refetch()}/>
+                    ) : invoices.content.length === 0 ? (
                         <EmptyState title="No hay facturas para mostrar" icon="fa-file-invoice-dollar"
                                     description="Las facturas se crean al inscribir, con los cobros automáticos o con «Nueva factura»."/>
                     ) : (

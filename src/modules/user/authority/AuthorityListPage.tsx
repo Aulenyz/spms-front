@@ -12,6 +12,7 @@ import {AuthorityForm} from "./create/AuthorityForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {AuthorityBreadcrumb} from "../../breadcrumb/AuthorityBreadcrumb.tsx";
+import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 
 const authorityService: AuthorityService = AuthorityService.instance;
 const EMPTY_PAGE: Page<UserAuthority> = Pagination.empty<UserAuthority>();
@@ -22,11 +23,13 @@ export const AuthorityListPage = () => {
     const [filters, setFilters]: State<KeyValueOf<string>> = useState<KeyValueOf<string>>({});
 
     const queryClient = useQueryClient();
-    const {data: authorities = EMPTY_PAGE} = useQuery({
+    const authoritiesQuery = useQuery({
         queryKey: queryKeys.authorities.list({filters, pagination}),
         queryFn: ({signal}) => authorityService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const authorities = authoritiesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(authoritiesQuery, "No se pudieron cargar los permisos");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -60,7 +63,8 @@ export const AuthorityListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {authorities.content.length === 0 && (
+                    {fallback && <tr><td colSpan={3}>{fallback}</td></tr>}
+                    {!fallback && authorities.content.length === 0 && (
                         <tr>
                             <td colSpan={3}>
                                 <EmptyState

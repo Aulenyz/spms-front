@@ -14,6 +14,7 @@ import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {CourseFilter} from "../../domain/filters/course/CourseFilter.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
 const courseService = CourseService.instance;
 const EMPTY_PAGE: Page<Course> = Pagination.empty<Course>();
@@ -34,12 +35,14 @@ export const ListCoursePage = () => {
         return selectedPeriodId ? {...rest, periodId: String(selectedPeriodId)} : rest;
     }, [filters, selectedPeriodId]);
 
-    const {data: courses = EMPTY_PAGE} = useQuery({
+    const coursesQuery = useQuery({
         queryKey: queryKeys.courses.list({filters: queryFilters, pagination}),
         queryFn: ({signal}) => courseService.withSignal(signal).getAll(queryFilters, pagination),
         enabled: periodResolved,
         placeholderData: keepPreviousData,
     });
+    const courses = coursesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(coursesQuery, "No se pudieron cargar los cursos");
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
@@ -76,7 +79,7 @@ export const ListCoursePage = () => {
                 filters={<CourseFilter onFilter={handleUpdateFilter} selectedPeriodId={selectedPeriodId}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courses}/>}
             >
-                {courses.content.length === 0 ? (
+                {fallback ?? (courses.content.length === 0 ? (
                     <EmptyState
                         title="No hay cursos para mostrar"
                         description="Cambia el periodo o los filtros para ver otros registros."
@@ -125,7 +128,7 @@ export const ListCoursePage = () => {
                             </Link>
                         ))}
                     </div>
-                )}
+                ))}
             </DataTableCard>
         </div>
     );

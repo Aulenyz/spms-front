@@ -15,6 +15,7 @@ import {UserInvitationForm} from "./invitation/create/UserInvitationForm.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {UserBreadcrumb} from "../breadcrumb/UserBreadcrumb.tsx";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
 const userService: UserService = UserService.instance;
 const EMPTY_PAGE: Page<User> = Pagination.empty<User>();
@@ -27,11 +28,13 @@ export const UserListPage = () => {
     });
 
     const queryClient = useQueryClient();
-    const {data: users = EMPTY_PAGE} = useQuery({
+    const usersQuery = useQuery({
         queryKey: queryKeys.users.list({filters, pagination}),
         queryFn: ({signal}) => userService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const users = usersQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(usersQuery, "No se pudieron cargar los usuarios");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -69,7 +72,8 @@ export const UserListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {users.content.length === 0 && (
+                    {fallback && <tr><td colSpan={6}>{fallback}</td></tr>}
+                    {!fallback && users.content.length === 0 && (
                         <tr>
                             <td colSpan={6}>
                                 <EmptyState
