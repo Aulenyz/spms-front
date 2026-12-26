@@ -21,6 +21,7 @@ import {StudentService} from "../../../services/student/StudentService.ts";
 import {RelationshipLabel} from "../../../domain/student/Guardian.ts";
 import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../../utils/apiError.ts";
+import {isForbidden} from "../../../utils/apiError.ts";
 
 type Tab = "movements" | "invoices" | "receipts";
 const TABS: {key: Tab; label: string; icon: string}[] = [
@@ -64,6 +65,8 @@ export const AccountStatementPage = () => {
     const {studentId = ""} = useParams();
     const navigate = useNavigate();
     const {hasAuthority} = useAuthContext();
+    const canSeeReceipts = hasAuthority(AuthorityKey.PAYMENTS_VIEW);
+    const tabs = TABS.filter((item) => item.key !== "receipts" || canSeeReceipts);
     const queryClient = useQueryClient();
     const [tab, setTab] = useState<Tab>("movements");
     const [paying, setPaying] = useState(false);
@@ -124,6 +127,14 @@ export const AccountStatementPage = () => {
                 subtitle={<>
                     <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${statement.student.id}`}
                                    className="hover:text-[var(--accent)] hover:underline">Matrícula {statement.student.document}</PermittedLink>
+                    {guardiansQuery.isError && !guardiansQuery.data && (
+                        <span className="block">
+                            {isForbidden(guardiansQuery.error) ? "Tu rol no permite ver los representantes." : (
+                                <>No se pudieron cargar los representantes.{" "}
+                                    <button type="button" className="table-link" onClick={() => void guardiansQuery.refetch()}>Reintentar</button></>
+                            )}
+                        </span>
+                    )}
                     {(guardiansQuery.data ?? []).length > 0 && (
                         <span className="block">
                             {(guardiansQuery.data ?? []).length === 1 ? "Representante: " : "Representantes: "}
@@ -159,7 +170,7 @@ export const AccountStatementPage = () => {
             </div>
 
             <div className="section-tabs">
-                {TABS.map((item) => (
+                {tabs.map((item) => (
                     <button key={item.key} type="button" onClick={() => setTab(item.key)}
                             className={clsx("section-tab", {"section-tab-active": tab === item.key})}>
                         <i className={`fa ${item.icon}`}/>{item.label}
@@ -182,8 +193,10 @@ export const AccountStatementPage = () => {
                                 <tr key={`${movement.type}-${movement.documentId}`}>
                                     <td className="whitespace-nowrap">{formatDate(movement.date)}</td>
                                     <td className="whitespace-nowrap">
-                                        <Link to={movement.type === "INVOICE" ? invoiceLink(movement.document) : receiptLink(movement.document)}
-                                              className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
+                                        {movement.type === "INVOICE"
+                                            ? <Link to={invoiceLink(movement.document)} className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
+                                            : <PermittedLink authority={AuthorityKey.PAYMENTS_VIEW} to={receiptLink(movement.document)}
+                                                             className="font-semibold hover:text-[var(--accent)]">{movement.document}</PermittedLink>}
                                     </td>
                                     <td>{movement.description ?? "—"}</td>
                                     <td className="text-right">{movement.charge ? money.format(movement.charge) : ""}</td>
