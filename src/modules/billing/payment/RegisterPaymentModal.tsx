@@ -196,6 +196,24 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         onClose();
     };
 
+    /** Todo lo elegido para cobrar es del estudiante anterior: al cambiarlo se empieza de cero. */
+    const changeStudent = (value: PersonRef | null) => {
+        if (value?.id === student?.id) return;
+        setStudent(value);
+        setPayer(undefined);
+        setCart([]);
+        setPending([]);
+        setEnrollCourse(null);
+        setChoosingCourse(false);
+        setProductId("");
+        setReference("");
+        setNotes("");
+        setNoteByHand(false);
+        setNoteFor("");
+        setDiscount("0");
+        setReceived(null);
+    };
+
     // Un concepto periódico agrega el siguiente periodo por cobrar; uno único suma una unidad. El precio
     // es el del concepto: se cambia en Conceptos de pago, no en la caja.
     const addToCart = async (id: number) => {
@@ -484,22 +502,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 {creatingStudent ? (
                                                     <NewStudentForm onCancel={() => setCreatingStudent(false)} onCreated={(created) => {
                                                         setCreatingStudent(false);
-                                                        setStudent(created);
-                                                        setPayer(undefined);
-                                                        setPending([]);
-                                                        setEnrollCourse(null);
-                                                        setChoosingCourse(false);
-                                                        setReceived(null);
+                                                        changeStudent(created);
                                                     }}/>
                                                 ) : (
-                                                    <StudentPicker value={student} onChange={(value) => {
-                                                        setStudent(value);
-                                                        setPayer(undefined);
-                                                        setPending([]);
-                                                        setEnrollCourse(null);
-                                                        setChoosingCourse(false);
-                                                        setReceived(null);
-                                                    }}/>
+                                                    <StudentPicker value={student} onChange={changeStudent}/>
                                                 )}
                                                 {student && !creatingStudent && (
                                                     <p className="rounded-xl px-4 py-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
