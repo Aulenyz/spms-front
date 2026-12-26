@@ -34,7 +34,7 @@ export const SchoolCalendarControls = memo(() => {
                 </span>
             </div>}
 
-            {ready && !hasActiveSchoolYear && !automaticSchoolYear && canConfigure && (
+            {ready && !hasActiveSchoolYear && canConfigure && (
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowSchoolYearForm(true)}>
                     <i className="fa fa-calendar-plus me-1"/>Iniciar año escolar
                 </button>

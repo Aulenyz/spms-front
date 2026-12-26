@@ -5,7 +5,7 @@ import {CenterModal} from "../../../components/shared/CenterModal.tsx";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
 import {OrganizationConfigurationService} from "../../../services/configuration/OrganizationConfigurationService.ts";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
-import {addThreeMonths, configurationValue, formatShortDate, todayValue} from "./navbarUtils.ts";
+import {addThreeMonths, configurationValue, schoolYearDefaults, todayValue} from "./navbarUtils.ts";
 import {useSchoolCalendar} from "./useSchoolCalendar.ts";
 
 type SchoolYearModalProps = {
@@ -20,16 +20,13 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
     const [schoolYearForm, setSchoolYearForm] = useState({start: "", end: ""});
     const [generatingSchoolYear, setGeneratingSchoolYear] = useState(false);
     const today = todayValue();
-    const schoolYearEnd = configurationValue(settings, "SCHOOL_YEAR_END_DATE");
+    const configuredStart = configurationValue(settings, "SCHOOL_YEAR_START_DATE");
+    const configuredEnd = configurationValue(settings, "SCHOOL_YEAR_END_DATE");
 
     // Valores iniciales al abrir el formulario.
     useEffect(() => {
         if (!isOpen) return;
-        const start = todayValue();
-        setSchoolYearForm({
-            start,
-            end: schoolYearEnd && schoolYearEnd >= addThreeMonths(start) ? schoolYearEnd : addThreeMonths(start),
-        });
+        setSchoolYearForm(schoolYearDefaults(todayValue(), configuredStart, configuredEnd));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
 
@@ -40,7 +37,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
         }
         setGeneratingSchoolYear(true);
         try {
-            await OrganizationConfigurationService.instance.generateSchoolYear(schoolYearForm.end);
+            await OrganizationConfigurationService.instance.generateSchoolYear(schoolYearForm.start, schoolYearForm.end);
             await Promise.all([
                 queryClient.invalidateQueries({queryKey: queryKeys.organizationConfiguration.all}),
                 queryClient.invalidateQueries({queryKey: queryKeys.period.all}),
@@ -57,7 +54,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
     return (
         <CenterModal
             title="Iniciar año escolar"
-            description="Define el rango del nuevo período académico. Debe durar al menos tres meses."
+            description="Indica cuándo empieza y termina el año escolar. Debe durar al menos tres meses."
             isOpen={isOpen}
             onClose={onClose}
             className="max-w-lg"
@@ -67,24 +64,23 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                 void generateSchoolYear();
             }}>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Fecha de inicio</span>
-                        <div className="flex h-11 items-center gap-3 rounded-[15px] border px-3"
-                             style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                            <span className="flex h-8 w-8 items-center justify-center rounded-[10px]"
-                                  style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                                <i className="fa fa-calendar-days"/>
-                            </span>
-                            <strong className="text-xs font-semibold" style={{color: "var(--text-primary)"}}>{formatShortDate(today)}</strong>
-                        </div>
-                        <small className="mt-1.5 block px-1 text-xs" style={{color: "var(--text-tertiary)"}}>El período comienza hoy.</small>
-                    </div>
+                    <DatePicker
+                        label="Fecha de inicio"
+                        value={schoolYearForm.start}
+                        max={today}
+                        required
+                        helper="Si el año ya empezó, pon el día en que comenzó."
+                        onChange={(value) => setSchoolYearForm((currentValue) => ({
+                            start: value,
+                            end: currentValue.end >= addThreeMonths(value) ? currentValue.end : addThreeMonths(value),
+                        }))}
+                    />
                     <DatePicker
                         label="Fecha de finalización"
                         value={schoolYearForm.end}
-                        min={addThreeMonths(today)}
+                        min={addThreeMonths(schoolYearForm.start)}
                         required
-                        helper="Mínimo tres meses después de hoy."
+                        helper="Al menos tres meses después del inicio y posterior a hoy."
                         onChange={(value) => setSchoolYearForm((currentValue) => ({...currentValue, end: value}))}
                     />
                 </div>

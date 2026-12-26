@@ -55,5 +55,23 @@ export const addThreeMonths = (value?: string) => {
     return result > tomorrow ? result : tomorrow;
 };
 
+/**
+ * Fechas propuestas al iniciar un año escolar: las configuradas si sirven; si no, el calendario habitual
+ * (de agosto a junio) en el que cae hoy. Fechas en formato yyyy-mm-dd.
+ */
+export const schoolYearDefaults = (today: string, configuredStart?: string, configuredEnd?: string) => {
+    const year = Number(today.slice(0, 4));
+    const month = Number(today.slice(5, 7));
+    const lastYear = `${year - 1}${today.slice(4)}`;
+    const firstYear = month >= 8 ? year : year - 1;
+    // En julio no hay año en curso: empieza el día en que se inicia
+    const usual = month === 7 ? today : `${firstYear}-08-01`;
+    const start = configuredStart && configuredStart <= today && configuredStart > lastYear ? configuredStart : usual;
+    const minimumEnd = addThreeMonths(start);
+    const usualEnd = `${Number(start.slice(0, 4)) + 1}-06-30`;
+    const end = configuredEnd && configuredEnd >= minimumEnd ? configuredEnd : usualEnd >= minimumEnd ? usualEnd : minimumEnd;
+    return {start, end};
+};
+
 export const configurationValue = (settings: OrganizationConfiguration[], name: string) =>
     settings.find((configuration) => configuration.name === name)?.value;
