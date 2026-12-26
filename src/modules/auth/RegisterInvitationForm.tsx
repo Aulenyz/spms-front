@@ -61,8 +61,6 @@ export const RegisterInvitationForm = ({token, existingUser}: {
         document: "",
     });
 
-    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
-
     const canSubmit = useMemo(() => {
         const normalizedDocument = values.type === DocumentType.ID_CARD
             ? onlyDigits(values.document)
@@ -79,6 +77,8 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             && values.username.trim().length <= 32
             && values.password.trim().length <= 60;
     }, [values]);
+
+    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
 
     const setField = <K extends keyof PublicRegisterUserFormValues>(key: K, value: PublicRegisterUserFormValues[K]) => {
         setValues((prev) => ({...prev, [key]: value}));

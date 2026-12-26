@@ -15,14 +15,21 @@ const specializationService = SpecializationService.instance;
 
 const toOption = (s: Specialization): SelectOption => ({value: s.id, description: s.name});
 
+export type CourseFilterValues = {
+    periodId: string | number;
+    active: boolean;
+    specializationId: string;
+    name: string;
+};
+
 export const CourseFilter = ({onFilter, selectedPeriodId}: {
-    onFilter: (filters: Record<string, any>) => void;
+    onFilter: (filters: CourseFilterValues) => void;
     selectedPeriodId: string | number | null;
 }) => {
-    const {control, register, setValue} = useForm({
+    const {control, register, setValue} = useForm<CourseFilterValues>({
         defaultValues: {
             periodId: selectedPeriodId || "",
-            active: true as boolean,
+            active: true,
             specializationId: "",
             name: "",
         },

@@ -12,7 +12,7 @@ import {Pager} from "../../components/io/input/Pager.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
-import {CourseFilter} from "../../domain/filters/course/CourseFilter.tsx";
+import {CourseFilter, CourseFilterValues} from "../../domain/filters/course/CourseFilter.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
 import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
@@ -48,19 +48,12 @@ export const ListCoursePage = () => {
 
     const handlePageSizeChange = (size: number) => setPagination((prev) => ({...prev, page: 0, size}));
 
-    const handleUpdateFilter = useCallback((incoming: KeyValueOf<string>) => {
-        const nextFilters = {...incoming};
-
-        if (!incoming.periodId) {
-            delete nextFilters.periodId;
-            setChosenPeriodId(null);
-        } else {
-            setChosenPeriodId(Number(incoming.periodId));
-        }
-
-        if (!incoming.specializationId) delete nextFilters.specializationId;
-        if (!incoming.name) delete nextFilters.name;
-        nextFilters.active = String(incoming.active ?? true);
+    const handleUpdateFilter = useCallback((incoming: CourseFilterValues) => {
+        const nextFilters: KeyValueOf<string> = {active: String(incoming.active ?? true)};
+        if (incoming.periodId) nextFilters.periodId = String(incoming.periodId);
+        if (incoming.specializationId) nextFilters.specializationId = incoming.specializationId;
+        if (incoming.name) nextFilters.name = incoming.name;
+        setChosenPeriodId(incoming.periodId ? Number(incoming.periodId) : null);
 
         setFilters(nextFilters);
         setPagination((prev) => ({...prev, page: 0}));

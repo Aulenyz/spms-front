@@ -52,7 +52,7 @@ export const SpecializationSelect = ({
     }, [open, term, value]);
 
     const loadPage = async (nextPage: number, nextTerm: string, append: boolean) => {
-        append ? setIsLoadingMore(true) : setLoading(true);
+        (append ? setIsLoadingMore : setLoading)(true);
         try {
             const page = await specializationService.search(nextTerm, {page: nextPage, size: pageSize});
             const content = page.content ?? [];
@@ -72,7 +72,7 @@ export const SpecializationSelect = ({
         } catch (error) {
             toast.error(getApiErrorMessage(error) ?? "Error cargando áreas especializadas.");
         } finally {
-            append ? setIsLoadingMore(false) : setLoading(false);
+            (append ? setIsLoadingMore : setLoading)(false);
         }
     };
 
