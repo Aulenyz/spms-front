@@ -27,7 +27,8 @@ export class OrganizationConfigurationService extends BaseService<OrganizationCo
         return this.put<OrganizationConfiguration>(`/${name}`, {value});
     }
 
-    generateSchoolYear(end: string): Promise<unknown> {
-        return this.post<unknown>("/school-year/generate", {end});
+    /** El inicio puede ser pasado: un colegio puede registrarse con el año ya empezado. */
+    generateSchoolYear(start: string, end: string): Promise<unknown> {
+        return this.post<unknown>("/school-year/generate", {start, end});
     }
 }

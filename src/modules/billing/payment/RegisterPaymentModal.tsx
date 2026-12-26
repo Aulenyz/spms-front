@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
 import {Dialog as DialogPrimitive} from "radix-ui";
@@ -72,6 +72,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
+    // Para descartar respuestas pedidas para un estudiante que ya no está elegido
+    const studentId = useRef<number | undefined>(undefined);
+    studentId.current = student?.id;
     const [payer, setPayer] = useState<Guardian | undefined>();
     const [creatingStudent, setCreatingStudent] = useState(false);
     const [cart, setCart] = useState<CartLine[]>([]);
@@ -196,6 +199,26 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         onClose();
     };
 
+    /** Todo lo elegido para cobrar es del estudiante anterior: al cambiarlo se empieza de cero. */
+    const changeStudent = (value: PersonRef | null) => {
+        if (value?.id === student?.id) return;
+        setStudent(value);
+        setPayer(undefined);
+        setCart([]);
+        setPending([]);
+        setEnrollCourse(null);
+        setChoosingCourse(false);
+        setProductId("");
+        setMethod(PaymentMethod.CASH);
+        setReference("");
+        setDate(today());
+        setNotes("");
+        setNoteByHand(false);
+        setNoteFor("");
+        setDiscount("0");
+        setReceived(null);
+    };
+
     // Un concepto periódico agrega el siguiente periodo por cobrar; uno único suma una unidad. El precio
     // es el del concepto: se cambia en Conceptos de pago, no en la caja.
     const addToCart = async (id: number) => {
@@ -212,6 +235,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
             let upcoming: UpcomingCharge[];
             try {
                 upcoming = await invoiceService.upcoming(student.id, id);
+                if (studentId.current !== student.id) return;
             } catch {
                 toast.error(`No se pudieron consultar los periodos de ${product.name}.`);
                 return;
@@ -261,8 +285,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const writeNote = async () => {
         setWritingNote(true);
         clearAi();
+        const requestedFor = studentId.current;
         try {
             const {note} = await AssistantService.instance.paymentNote({...noteInput, method});
+            if (studentId.current !== requestedFor) return;
             setNotes(note);
             setNoteByHand(false);
             setNoteFor(noteKey);
@@ -484,22 +510,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 {creatingStudent ? (
                                                     <NewStudentForm onCancel={() => setCreatingStudent(false)} onCreated={(created) => {
                                                         setCreatingStudent(false);
-                                                        setStudent(created);
-                                                        setPayer(undefined);
-                                                        setPending([]);
-                                                        setEnrollCourse(null);
-                                                        setChoosingCourse(false);
-                                                        setReceived(null);
+                                                        changeStudent(created);
                                                     }}/>
                                                 ) : (
-                                                    <StudentPicker value={student} onChange={(value) => {
-                                                        setStudent(value);
-                                                        setPayer(undefined);
-                                                        setPending([]);
-                                                        setEnrollCourse(null);
-                                                        setChoosingCourse(false);
-                                                        setReceived(null);
-                                                    }}/>
+                                                    <StudentPicker value={student} onChange={changeStudent}/>
                                                 )}
                                                 {student && !creatingStudent && (
                                                     <p className="rounded-xl px-4 py-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
