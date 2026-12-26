@@ -11,6 +11,7 @@ import {
     TemplateSubjectRequest,
 } from "../../../services/course/CourseTemplateService.ts";
 import {DAYS, DayOfWeek, DayShort, hhmm, sortSlots} from "./schedule.ts";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const service = CourseTemplateService.instance;
 
@@ -45,10 +46,6 @@ const planOf = (section?: TemplateSection): SectionPlan =>
     ({teacher: section?.teacher ?? null, rows: section ? rowsOf(section.slots) : [emptyRow()]});
 
 const isPlanned = (section?: TemplateSection) => Boolean(section?.teacher && section.slots.length);
-
-const message = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
 
 /**
  * Agrega una materia a la plantilla o planifica una de sus secciones: se elige la sección y, para
@@ -124,7 +121,7 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
         try {
             onSaved(await service.saveTemplateSubject(templateId, request), division);
         } catch (error) {
-            toast.error(message(error, "No se pudo guardar la materia."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar la materia."));
         } finally {
             setSaving(false);
         }

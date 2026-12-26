@@ -11,6 +11,7 @@ import {Button} from "../../../../components/ui/Button.tsx";
 import {Card} from "../../../../components/ui/Card.tsx";
 import {Icon} from "../../../../components/ui/Icon.tsx";
 import {FormField} from "../../../../components/forms/FormField.tsx";
+import {apiErrorDetail} from "../../../../utils/apiError.ts";
 
 const roleService = RoleService.instance;
 const userInvitationService = UserInvitationService.instance;
@@ -32,7 +33,7 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     description: role.name,
                 }))
             );
-        }, () => toast.error("Problemas cargando los roles."));
+        }, () => toast.error("No se pudieron cargar los roles."));
     };
 
     useEffect(() => {
@@ -48,7 +49,7 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
         const nextErrors: Partial<Record<keyof UserInvitationFormValues, string>> = {};
         const email = values.email.trim();
         if (!email) nextErrors.email = "El correo es obligatorio.";
-        else if (!/\S+@\S+\.\S+/.test(email)) nextErrors.email = "Introduce un correo válido.";
+        else if (!/\S+@\S+\.\S+/.test(email)) nextErrors.email = "Escribe un correo válido.";
         if (!values.roleId || Number(values.roleId) <= 0) nextErrors.roleId = "Selecciona un rol.";
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -73,8 +74,8 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
             await userInvitationService.create("/send", payload);
             toast.success("Invitación enviada con éxito.");
             onSubmit?.();
-        } catch {
-            toast.error("Error enviando la invitación.");
+        } catch (error) {
+            toast.error(apiErrorDetail(error, "No se pudo enviar la invitación."));
         } finally {
             setSubmitting(false);
         }

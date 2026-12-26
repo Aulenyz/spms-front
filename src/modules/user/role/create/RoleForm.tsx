@@ -6,6 +6,7 @@ import {AssistantService} from "../../../../services/assistant/AssistantService.
 import {useAiAssistant} from "../../../assistant/useAiAssistant.ts";
 import {AiNoticeMessage} from "../../../assistant/AiNoticeMessage.tsx";
 import {RoleService} from "../../../../services/user/RoleService.ts";
+import {apiErrorDetail} from "../../../../utils/apiError.ts";
 
 const roleService = RoleService.instance;
 
@@ -77,8 +78,8 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
             await roleService.create("", payload);
             toast.success("Rol creado con éxito.");
             onSubmit?.();
-        } catch {
-            toast.error("Error creando el rol.");
+        } catch (error) {
+            toast.error(apiErrorDetail(error, "No se pudo crear el rol."));
         } finally {
             setSubmitting(false);
         }
@@ -97,7 +98,7 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     Datos principales
                 </div>
                 <div className="mt-1 text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Define el nombre y la descripción del rol que se asignara a los usuarios.
+                    Define el nombre y la descripción del rol que se asignará a los usuarios.
                 </div>
             </div>
 
@@ -109,6 +110,7 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     <i className="fa fa-user-shield me-1"/>
                     <input
                         placeholder="Nombre del rol"
+                        maxLength={24}
                         value={values.name}
                         onChange={(event) => setField("name", event.target.value)}
                     />
@@ -118,12 +120,13 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripcion*
+                    Descripción*
                 </label>
                 <div className="flex items-start gap-2">
                     <textarea
                         className="input min-h-[120px] w-full min-w-0 flex-1 resize-none py-3"
                         placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Describe el objetivo de este rol"}
+                        maxLength={200}
                         value={values.description}
                         onChange={(event) => { setField("description", event.target.value); setManual(true); }}
                     />

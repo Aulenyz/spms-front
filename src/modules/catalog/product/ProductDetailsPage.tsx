@@ -9,6 +9,8 @@ import {
     formatTaxRate,
     frequencyLabel,
     limitLabel,
+    MAX_PRICE,
+    MAX_PRICE_MESSAGE,
     ProductDetails,
     ProductPriceHistory,
     ProductStatus,
@@ -28,7 +30,7 @@ import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {InfoList} from "../../../components/ui/detail/InfoList.tsx";
 import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
 import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
-import {isNotFound} from "../../../utils/apiError.ts";
+import {apiErrorDetail, isNotFound} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 
@@ -133,6 +135,10 @@ export const ProductDetailsPage = () => {
             toast.error("Indica un precio válido mayor que cero.");
             return;
         }
+        if (price > MAX_PRICE) {
+            toast.error(MAX_PRICE_MESSAGE);
+            return;
+        }
 
         setSavingPrice(true);
         try {
@@ -145,7 +151,7 @@ export const ProductDetailsPage = () => {
             setShowPriceForm(false);
             toast.success("Precio actualizado correctamente.");
         } catch (error) {
-            toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el precio.");
+            toast.error(apiErrorDetail(error, "No se pudo actualizar el precio."));
         } finally {
             setSavingPrice(false);
         }
@@ -270,6 +276,7 @@ export const ProductDetailsPage = () => {
                             <input
                                 autoFocus
                                 min="0.01"
+                                max={MAX_PRICE}
                                 step="0.01"
                                 type="number"
                                 value={newPrice}

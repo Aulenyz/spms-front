@@ -164,3 +164,7 @@ export const formatTaxRate = (tax?: TaxCategory) => {
     if (!tax) return "Sin impuesto";
     return tax.name.includes("%") ? tax.name : `${tax.name} (${Number((tax.rate * 100).toFixed(2))}%)`;
 };
+
+/** Mayor precio que admite la API: ocho enteros y dos decimales. */
+export const MAX_PRICE = 99_999_999.99;
+export const MAX_PRICE_MESSAGE = "El precio no puede pasar de 99,999,999.99.";

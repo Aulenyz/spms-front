@@ -6,12 +6,9 @@ import {CourseAcademicAssignment} from "../../domain/model/course/Course.ts";
 import {CourseAcademicAssignmentRequest, CourseService} from "../../services/course/CourseService.ts";
 import {Subject} from "../../domain/model/course/Subject.ts";
 import {TeacherOption} from "../../services/course/CourseTemplateService.ts";
+import {apiErrorDetail} from "../../utils/apiError.ts";
 
 const service = CourseService.instance;
-const message = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
-
 type AssignmentForm = {uid?: string; subjectId: string; teacherId: string; subject?: Subject; teacher?: TeacherOption};
 const validAssignment = (assignment: AssignmentForm) => Boolean(assignment.subjectId && assignment.teacherId);
 
@@ -40,7 +37,7 @@ export const CourseAssignmentModal = ({courseId, assignment, open, onClose, onSa
             onSaved();
             onClose();
         } catch (error) {
-            toast.error(message(error, "No se pudo guardar la asignación."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar la asignación."));
         } finally {
             setSaving(false);
         }

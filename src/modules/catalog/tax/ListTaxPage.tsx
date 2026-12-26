@@ -14,13 +14,10 @@ import {StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
 import {RightModal} from "../../../components/shared/RightModal.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const taxService = TaxCategoryService.instance;
 const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
-const errorMessage = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
-
 /**
  * Impuestos que se aplican a los conceptos de pago. Los del sistema (Exento, ITBIS 18%) solo permiten
  * cambiar el nombre; los demás se crean, editan y activan o inactivan aquí.
@@ -129,7 +126,7 @@ const TaxForm = ({tax, onDone, onSaved}: {tax: TaxCategory | null; onDone: () =>
             onSaved();
             onDone();
         } catch (error) {
-            toast.error(errorMessage(error, "No se pudo guardar el impuesto."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar el impuesto."));
         } finally {
             setSaving(false);
         }

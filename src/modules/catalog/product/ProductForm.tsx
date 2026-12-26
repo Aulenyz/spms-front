@@ -6,6 +6,8 @@ import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {
     formatTaxRate,
     intervalLabel,
+    MAX_PRICE,
+    MAX_PRICE_MESSAGE,
     ProductDetails,
     ProductFormValues,
     ProductType,
@@ -17,6 +19,7 @@ import {ProductCategoryService} from "../../../services/product/ProductCategoryS
 import {TaxCategoryService} from "../../../services/product/TaxCategoryService.ts";
 import {Pagination} from "../../../domain/filters/Page.ts";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 const categoryService = ProductCategoryService.instance;
@@ -65,10 +68,6 @@ const fromProduct = (product?: ProductDetails | null): FormState => {
     };
 };
 
-const errorMessage = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
-
 /**
  * Crear o editar un concepto de pago con su regla de cobro: frecuencia (pago único o cada N meses),
  * día de pago, rango de fechas y límite por estudiante en el periodo. El precio solo se define al
@@ -115,7 +114,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
     const max = Number(values.maxPerStudent);
     const datesValid = !values.startDate || !values.endDate || values.endDate >= values.startDate;
     const valid = Boolean(values.name.trim() && values.categoryId && values.taxCategoryId)
-        && (editing || (values.price !== "" && price >= 0))
+        && (editing || (values.price !== "" && price >= 0 && price <= MAX_PRICE))
         && (!values.recurring || (Number.isInteger(day) && day >= 1 && day <= 28))
         && (values.limitMode !== "custom" || (Number.isInteger(max) && max >= 1))
         && datesValid;
@@ -148,7 +147,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
             onSaved(saved);
             onDone();
         } catch (error) {
-            toast.error(errorMessage(error, "No se pudo guardar el concepto."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar el concepto."));
         } finally {
             setSaving(false);
         }
@@ -191,8 +190,9 @@ export const ProductForm = ({product, onDone, onSaved}: {
                         {!editing && (
                             <label className="block">
                                 <span className="form-label">Precio *</span>
-                                <input className="input input-sm" type="number" min={0} step="0.01" value={values.price}
+                                <input className="input input-sm" type="number" min={0} max={MAX_PRICE} step="0.01" value={values.price}
                                        onChange={(event) => set("price", event.target.value)} placeholder="0.00"/>
+                                {price > MAX_PRICE && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">{MAX_PRICE_MESSAGE}</span>}
                             </label>
                         )}
                         {taxesEnabled && <label className={editing ? "col-span-2 block" : "block"}>
