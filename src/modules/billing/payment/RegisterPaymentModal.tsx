@@ -26,6 +26,7 @@ import {Course} from "../../../domain/model/course/Course.ts";
 import {EnrollmentService} from "../../../services/student/enrollment/EnrollmentService.ts";
 import {GuardiansStep} from "./GuardiansStep.tsx";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 
 const invoiceService = InvoiceService.instance;
 const SYSTEM_ONLY = ["ENROLLMENT", "RE_ENROLLMENT"];
@@ -69,6 +70,8 @@ const Label = ({children}: {children: string}) => (
  */
 export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, invoiceId}: Props) => {
     const queryClient = useQueryClient();
+    const {hasAuthority} = useAuthContext();
+    const canDiscount = hasAuthority(AuthorityKey.INVOICE_VOID);
     const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
@@ -78,7 +81,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const [payer, setPayer] = useState<Guardian | undefined>();
     const [creatingStudent, setCreatingStudent] = useState(false);
     const [cart, setCart] = useState<CartLine[]>([]);
-    const [pending, setPending] = useState<number[]>([]);
+    // Facturas pendientes que se marcaron; las que se pagan están en `pending`
+    const [chosen, setChosen] = useState<number[]>([]);
     const [enrollCourse, setEnrollCourse] = useState<Course | null>(null);
     const [choosingCourse, setChoosingCourse] = useState(false);
     const [productId, setProductId] = useState("");
@@ -99,7 +103,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     useEffect(() => {
         if (!isOpen) return;
         setStudent(initialStudent ?? null);
-        setPending(invoiceId ? [invoiceId] : []);
+        setChosen(invoiceId ? [invoiceId] : []);
         setStep(initialStudent ? "GUARDIAN" : "STUDENT");
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, initialStudentId, invoiceId]);
@@ -139,12 +143,12 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const enrolling = notEnrolled && Boolean(enrollCourse);
     const enrollmentPriceSet = standing?.conceptPrice != null && Number(standing.conceptPrice) >= 0;
     const enrollmentPriceLabel = Number(standing?.conceptPrice ?? 0) > 0 ? money.format(Number(standing?.conceptPrice)) : "Sin costo";
-    useEffect(() => {
-        if (pendingEnrollmentInvoice) setPending((current) => current.includes(pendingEnrollmentInvoice) ? current : [pendingEnrollmentInvoice, ...current]);
-    }, [pendingEnrollmentInvoice]);
+    // La factura de una inscripción pendiente se paga siempre, también al reabrir la caja
+    const pending = useMemo(() => pendingEnrollmentInvoice && !chosen.includes(pendingEnrollmentInvoice)
+        ? [pendingEnrollmentInvoice, ...chosen] : chosen, [chosen, pendingEnrollmentInvoice]);
 
     const subtotal = round(cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-    const discountAmount = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+    const discountAmount = canDiscount ? Math.min(subtotal, Math.max(0, Number(discount) || 0)) : 0;
     const pendingTotal = round(openInvoices.filter((invoice) => pending.includes(invoice.id)).reduce((sum, invoice) => sum + invoice.due, 0));
     const total = round(enrollmentAmount + subtotal - discountAmount + pendingTotal);
     const receivedAmount = received === null ? total : Math.max(0, Number(received) || 0);
@@ -179,7 +183,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setPayer(undefined);
         setCreatingStudent(false);
         setCart([]);
-        setPending(invoiceId ? [invoiceId] : []);
+        setChosen(invoiceId ? [invoiceId] : []);
         setEnrollCourse(null);
         setChoosingCourse(false);
         setProductId("");
@@ -205,7 +209,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setStudent(value);
         setPayer(undefined);
         setCart([]);
-        setPending([]);
+        setChosen([]);
         setEnrollCourse(null);
         setChoosingCourse(false);
         setProductId("");
@@ -682,7 +686,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                                disabled={invoice.id === pendingEnrollmentInvoice}
                                                                                title={invoice.id === pendingEnrollmentInvoice ? "La inscripción se cobra primero" : undefined}
                                                                                onChange={(event) => {
-                                                                                   setPending((current) => event.target.checked ? [...current, invoice.id] : current.filter((id) => id !== invoice.id));
+                                                                                   setChosen((current) => event.target.checked ? [...current, invoice.id] : current.filter((id) => id !== invoice.id));
                                                                                    setReceived(null);
                                                                                }}/>
                                                                         <span className="min-w-0 flex-1">
@@ -713,15 +717,17 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                             </button>
                                                         ))}
                                                     </div>
-                                                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                                                        <label className="block"><Label>Descuento</Label>
-                                                            <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
-                                                                   value={discount} disabled={cart.length === 0}
-                                                                   onChange={(event) => {
-                                                                       setDiscount(event.target.value);
-                                                                       setReceived(null);
-                                                                   }}/>
-                                                        </label>
+                                                    <div className={clsx("grid gap-3 sm:grid-cols-2", canDiscount ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+                                                        {canDiscount && (
+                                                            <label className="block"><Label>Descuento</Label>
+                                                                <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
+                                                                       value={discount} disabled={cart.length === 0}
+                                                                       onChange={(event) => {
+                                                                           setDiscount(event.target.value);
+                                                                           setReceived(null);
+                                                                       }}/>
+                                                            </label>
+                                                        )}
                                                         <label className="block"><Label>Recibido</Label>
                                                             <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
                                                                    value={received ?? String(total)} onChange={(event) => setReceived(event.target.value)}/>
