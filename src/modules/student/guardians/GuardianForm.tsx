@@ -6,7 +6,7 @@ import {Button} from "../../../components/ui/Button.tsx";
 import {Guardian, GuardianFormValues, Relationship, RelationshipLabel, StudentGuardian} from "../../../domain/student/Guardian.ts";
 import {GuardianService} from "../../../services/student/guardian/GuardianService.ts";
 import {StudentService} from "../../../services/student/StudentService.ts";
-import {apiErrorDetail, isNotFound} from "../../../utils/apiError.ts";
+import {apiErrorCode, apiErrorDetail, apiErrorDetails, isNotFound} from "../../../utils/apiError.ts";
 
 const EMPTY = {document: "", firstname: "", lastname: "", phone: "", email: "", relationship: "" as Relationship | ""};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -110,6 +110,12 @@ export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) 
             if (guardian && !linking) return;
             await save(guardian);
         } catch (error) {
+            // La cédula es de otra persona: se muestra para confirmar que es ella antes de vincularla
+            if (apiErrorCode(error) === "GUARDIAN_DOCUMENT_CONFLICT") {
+                const {guardianId, firstname, lastname} = apiErrorDetails(error) as {guardianId: number; firstname: string; lastname: string};
+                setFound({document: documentId, guardian: {id: guardianId, document: documentId, firstname, lastname} as Guardian});
+                return;
+            }
             setFormError(apiErrorDetail(error, "No se pudo guardar el representante."));
         } finally {
             submitting.current = false;

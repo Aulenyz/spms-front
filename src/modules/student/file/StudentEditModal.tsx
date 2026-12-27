@@ -54,7 +54,7 @@ const EditForm = ({student, canEditHealth, onClose}: Props) => {
                 void handleSubmit((values) => save.mutate(values))(event);
             }}>
                 {formError && <ErrorNotice>{formError}</ErrorNotice>}
-                <StudentFileFields form={form} showHealth={canEditHealth} keepsInitialCondition={Boolean(student.initialCondition)}/>
+                <StudentFileFields form={form} showHealth={canEditHealth}/>
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn btn-sm" disabled={save.isPending} onClick={close}>Cancelar</button>
                     <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending} aria-busy={save.isPending}>

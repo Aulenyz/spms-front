@@ -102,7 +102,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const [writingNote, setWritingNote] = useState(false);
     const [discount, setDiscount] = useState("0");
     const [received, setReceived] = useState<string | null>(null);
-    const [result, setResult] = useState<CheckoutResult | null>(null);
+    // `owed` es lo que había por cobrar al confirmar: después del cobro las consultas ya cambiaron
+    const [result, setResult] = useState<(CheckoutResult & {owed: number}) | null>(null);
 
     // Solo al abrir (o si cambia el estudiante de origen): un objeto nuevo del mismo estudiante no reinicia el cobro.
     const initialStudentId = initialStudent?.id;
@@ -158,9 +159,13 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const enrollmentPriceSet = standing?.conceptPrice != null && Number(standing.conceptPrice) >= 0;
     const enrollmentPrice = enrollmentPreview ? enrollmentAmount : Number(standing?.conceptPrice ?? 0);
     const enrollmentPriceLabel = enrollmentPrice > 0 ? money.format(enrollmentPrice) : "Sin costo";
+    // Inscripción ya facturada en el año: se cobra si el curso la exige o si no se paga nada más
+    const billedFee = enrolling && Number(standing?.invoiceDue ?? 0) > 0 ? standing?.invoiceId : undefined;
+    const billedFeeRequired = billedFee && (enrollmentPreview?.resultingStatus === "PENDING" || (cart.length === 0 && chosen.length === 0));
     // La factura de una inscripción pendiente se paga siempre, también al reabrir la caja
-    const pending = useMemo(() => pendingEnrollmentInvoice && !chosen.includes(pendingEnrollmentInvoice)
-        ? [pendingEnrollmentInvoice, ...chosen] : chosen, [chosen, pendingEnrollmentInvoice]);
+    const requiredInvoice = pendingEnrollmentInvoice ?? (billedFeeRequired ? billedFee : undefined);
+    const pending = requiredInvoice && !chosen.includes(requiredInvoice) ? [requiredInvoice, ...chosen] : chosen;
+    const feeInvoiceNumber = notEnrolled ? standing?.invoiceNumber : undefined;
 
     const subtotal = round(cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
     const discountAmount = canDiscount ? round(Math.min(subtotal, Math.max(0, Number(discount) || 0))) : 0;
@@ -203,7 +208,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     };
 
     const checkout = useMutation({
-        mutationFn: () => ReceiptService.instance.checkout({
+        mutationFn: async () => ({owed: total, ...await ReceiptService.instance.checkout({
             studentId: student!.id, guardianId: payer!.id, method, date,
             reference: reference.trim() || undefined, notes: notes.trim() || undefined,
             discount: discountAmount || undefined,
@@ -214,11 +219,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
             invoiceIds: openInvoices.filter((invoice) => pending.includes(invoice.id)).map((invoice) => invoice.id),
             enrollCourseId: notEnrolled && enrollCourse ? enrollCourse.id : undefined,
             received: receivedAmount,
-        }),
+        })}),
         onSuccess: (saved) => {
             setResult(saved);
             toast.success(saved.receipt ? `Pago registrado. Recibo ${saved.receipt.receipt.number}.`
-                : saved.invoice ? "Factura creada sin pago." : "Inscripción registrada sin costo.");
+                : saved.invoice ? "Factura creada sin pago." : saved.owed > 0 ? "Inscripción registrada sin pago." : "Inscripción registrada sin costo.");
             [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all]
                 .forEach((queryKey) => void queryClient.invalidateQueries({queryKey}));
         },
@@ -472,6 +477,16 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         </aside>
     );
 
+    // Lo que impide inscribir y lo que hay que confirmar con la familia antes de hacerlo
+    const enrollmentNotices = enrollmentPreview && [
+        ...enrollmentPreview.problems.map((text) => ({text, color: "var(--danger)", icon: "fa-circle-xmark"})),
+        ...(enrollmentPreview.warnings ?? []).map((text) => ({text, color: "var(--warning)", icon: "fa-triangle-exclamation"})),
+    ].map(({text, color, icon}) => (
+        <p key={text} role="alert" className="text-sm" style={{color: "var(--text-primary)"}}>
+            <i className={`fa ${icon} me-2`} style={{color}} aria-hidden="true"/>{text}
+        </p>
+    ));
+
     // Radix aporta trampa de foco, Escape, aria-modal y retorno del foco; los clics en listas con portal no lo cierran.
     return (
         <DialogPrimitive.Root open onOpenChange={(open) => !open && close()}>
@@ -503,7 +518,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             <div className="space-y-1">
                                 <h3 className="text-lg font-bold" style={{color: "var(--text-primary)"}}>
                                     {result.receipt ? `Recibo ${result.receipt.receipt.number} por ${money.format(result.receipt.receipt.amount)}`
-                                        : result.invoice ? "Factura creada sin pago" : "Inscripción registrada sin costo"}
+                                        : result.invoice ? "Factura creada sin pago" : result.owed > 0 ? "Inscripción registrada sin pago" : "Inscripción registrada sin costo"}
                                 </h3>
                                 {result.invoice && (
                                     <p className="text-sm" style={{color: "var(--text-secondary)"}}>
@@ -629,7 +644,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                         setChoosingCourse(true);
                                                                     }}>Cambiar</button>
                                                                     <strong className="ms-auto whitespace-nowrap text-sm" style={{color: "var(--text-primary)"}}>
-                                                                        {standing?.conceptName} · {enrollmentPriceLabel}
+                                                                        {standing?.conceptName} · {feeInvoiceNumber ? "ya facturada" : enrollmentPriceLabel}
                                                                     </strong>
                                                                 </div>
                                                             ) : choosingCourse ? (
@@ -650,7 +665,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                         <i className="fa fa-graduation-cap"/>Curso para la inscripción
                                                                     </button>
                                                                     <strong className="ms-auto whitespace-nowrap text-sm" style={{color: "var(--text-primary)"}}>
-                                                                        {standing?.conceptName} · {enrollmentPriceLabel}
+                                                                        {standing?.conceptName} · {feeInvoiceNumber ? "ya facturada" : enrollmentPriceLabel}
                                                                     </strong>
                                                                 </div>
                                                             )
@@ -659,6 +674,18 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                 Configura el precio de {standing?.conceptName} en Conceptos de pago para poder inscribir.
                                                             </p>
                                                         )}
+                                                        {feeInvoiceNumber && (
+                                                            <p className="text-xs" style={{color: "var(--text-secondary)"}}>
+                                                                {standing?.conceptName} ya se facturó este año ({feeInvoiceNumber}): {Number(standing?.invoiceDue) > 0
+                                                                    ? `quedan ${money.format(Number(standing?.invoiceDue))} por pagar.` : "está pagada."}
+                                                            </p>
+                                                        )}
+                                                        {enrolling && previewQuery.isError && (
+                                                            <button type="button" className="btn btn-xs" onClick={() => void previewQuery.refetch()}>
+                                                                <i className="fa fa-rotate"/>Reintentar el cálculo de la inscripción
+                                                            </button>
+                                                        )}
+                                                        {enrollmentNotices}
                                                     </div>
                                                 )}
                                                 <div className={`space-y-3 ${conceptsLocked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={conceptsLocked}>
@@ -743,8 +770,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                     <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5">
                                                                         <input type="checkbox" className="checkbox checkbox-sm checkbox-primary"
                                                                                checked={pending.includes(invoice.id)}
-                                                                               disabled={invoice.id === pendingEnrollmentInvoice}
-                                                                               title={invoice.id === pendingEnrollmentInvoice ? "La inscripción se cobra primero" : undefined}
+                                                                               disabled={invoice.id === requiredInvoice}
+                                                                               title={invoice.id === requiredInvoice ? "La inscripción se cobra primero" : undefined}
                                                                                onChange={(event) => {
                                                                                    setChosen((current) => event.target.checked ? [...current, invoice.id] : current.filter((id) => id !== invoice.id));
                                                                                    setReceived(null);
@@ -822,7 +849,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 <h3 className="text-base font-bold" style={{color: "var(--text-primary)"}}>Revisa antes de cobrar</h3>
                                                 <ul className="space-y-2 text-sm" style={{color: "var(--text-secondary)"}}>
                                                     <li><i className="fa fa-id-card me-2"/>{student?.name}{guardian && ` · paga ${guardian.firstname} ${guardian.lastname}`}</li>
-                                                    {notEnrolled && enrollCourse && <li><i className="fa fa-user-check me-2"/>Se inscribe en {[enrollCourse.name, enrollCourse.division].filter(Boolean).join(" ")} con {standing?.conceptName} {enrollmentAmount > 0 ? `por ${money.format(enrollmentAmount)}` : "sin costo"}.</li>}
+                                                    {notEnrolled && enrollCourse && <li><i className="fa fa-user-check me-2"/>Se inscribe en {[enrollCourse.name, enrollCourse.division].filter(Boolean).join(" ")} {feeInvoiceNumber ? `sin facturar de nuevo ${standing?.conceptName} (${feeInvoiceNumber})` : `con ${standing?.conceptName} ${enrollmentAmount > 0 ? `por ${money.format(enrollmentAmount)}` : "sin costo"}`}.</li>}
                                                     {cart.length > 0 && <li><i className="fa fa-file-invoice-dollar me-2"/>Se crea una factura por {money.format(sale.total)} con {cart.length} {cart.length === 1 ? "concepto" : "conceptos"}{discountAmount > 0 && ` (descuento ${money.format(discountAmount)})`}{sale.tax > 0 && `, ITBIS incluido ${money.format(sale.tax)}`}.</li>}
                                                     {backdatedEnrollment && cart.some((line) => line.upcoming) && <li><i className="fa fa-calendar me-2"/>Con la inscripción fechada antes de hoy, los períodos se cobran desde esa fecha.</li>}
                                                     {pending.length > 0 && <li><i className="fa fa-clock-rotate-left me-2"/>Se pagan {pending.length} {pending.length === 1 ? "factura pendiente" : "facturas pendientes"} por {money.format(pendingTotal)}.</li>}
@@ -830,6 +857,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                     {balance > 0 && receivedAmount > 0 && <li style={{color: "var(--warning)"}}><i className="fa fa-hourglass-half me-2"/>Quedan {money.format(balance)} pendientes.</li>}
                                                     {balance < 0 && <li style={{color: "var(--success)"}}><i className="fa fa-coins me-2"/>Devuelta: {money.format(-balance)}.</li>}
                                                 </ul>
+                                                {enrollmentNotices}
                                                 <div>
                                                     <Label>Nota del recibo</Label>
                                                     <div className="flex items-start gap-2">
@@ -878,7 +906,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                 <button type="button" className="btn btn-sm btn-primary" disabled={!canContinue("REVIEW") || checkout.isPending}
                                         onClick={() => checkout.mutate()}>
                                     {checkout.isPending ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-check"/>}
-                                    {receivedAmount > 0 ? `Cobrar ${money.format(Math.min(receivedAmount, total))}` : total === 0 && enrolling ? "Inscribir sin costo" : "Crear factura sin pago"}
+                                    {receivedAmount > 0 ? `Cobrar ${money.format(Math.min(receivedAmount, total))}` : enrolling && cart.length === 0 ? (total === 0 ? "Inscribir sin costo" : "Inscribir sin pago") : "Crear factura sin pago"}
                                 </button>
                             )}
                         </footer>

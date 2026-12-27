@@ -152,7 +152,7 @@ export const ListEnrollmentPage = () => {
                                     )}
                                 </td>
                                 <td>
-                                    <EnrollmentStatusPill status={enrollment.status}/>
+                                    <EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/>
                                     <EnrollmentNotes enrollment={enrollment}/>
                                 </td>
                                 <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>

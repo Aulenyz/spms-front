@@ -30,11 +30,19 @@ export interface EnrollmentPreview {
     billedTo?: string;
     resultingStatus: EnrollmentStatus;
     problems: string[];
+    /** Cosas a confirmar con la familia que no impiden inscribir. */
+    warnings: string[];
+    /** La inscripción ya facturada en el año: no se cobra otra vez. */
+    chargedInvoiceId?: number;
+    chargedInvoiceNumber?: string;
+    chargedInvoiceDue?: number;
 }
 
 export interface EnrollmentResult {
     enrollment: Enrollment;
     invoice: InvoiceSummary;
+    /** `false` si la inscripción ya estaba facturada en el año e `invoice` es esa factura. */
+    newCharge: boolean;
 }
 
 /** Fecha de hoy en la hora local (yyyy-mm-dd); toISOString daría el día siguiente por la noche. */

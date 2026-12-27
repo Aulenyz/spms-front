@@ -300,7 +300,7 @@ export const CourseDetailsPage = () => {
                                 <tr key={enrollment.id}>
                                     <td>{enrollment.student?.document ?? "—"}</td>
                                     <td className="font-semibold text-[var(--text-primary)]">{studentName(enrollment)}</td>
-                                    <td><EnrollmentStatusPill status={enrollment.status}/></td>
+                                    <td><EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/></td>
                                 </tr>
                             ))}
                             </tbody>

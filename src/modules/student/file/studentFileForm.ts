@@ -58,7 +58,7 @@ export const toStudentRequest = (values: StudentFormValues, {includeHealth, clea
         rne: text(values.rne),
         birthCertificateBook: text(values.birthCertificateBook),
         birthCertificateFolio: text(values.birthCertificateFolio),
-        initialCondition: values.initialCondition || undefined,
+        initialCondition: values.initialCondition || (clearEmpty ? "" : undefined),
     };
     if (includeHealth) {
         const health: StudentHealth = {};
