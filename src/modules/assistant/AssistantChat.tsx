@@ -158,7 +158,7 @@ export const AssistantChat = () => {
     if (!statusQuery.data?.enabled) return null;
 
     return (
-        <div className="no-print fixed bottom-5 right-5 z-[9000] flex flex-col items-end gap-3">
+        <div className="no-print fixed bottom-5 right-5 z-sidebar flex flex-col items-end gap-3">
             {open && (
                 <section role="dialog" aria-label="Aula, asistente de Aulenyx"
                          className="flex h-[min(620px,calc(100vh-110px))] w-[min(420px,calc(100vw-32px))] flex-col overflow-hidden rounded-[22px] border"
