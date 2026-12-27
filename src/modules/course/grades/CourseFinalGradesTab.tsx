@@ -8,7 +8,7 @@ import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {apiErrorMessage} from "../../../utils/apiError.ts";
 import {ErrorNotice, FormSkeleton} from "../../academic/ConfigField.tsx";
 import {downloadCsv, formatScore, gradeKeys, studentFullName} from "./gradeUtils.ts";
-import {ROW_HEIGHT, TABLE, TD, TD_STICKY, TH, TH_STICKY, VIEWPORT_HEIGHT} from "./gradeStyles.ts";
+import {ROW_HEIGHT, TABLE, TD, TD_STICKY, TH, TH_ROW, TH_STICKY, VIEWPORT_HEIGHT} from "./gradeStyles.ts";
 import {useVirtualRows} from "./useVirtualRows.ts";
 
 const service = CourseGradesService.instance;
@@ -64,7 +64,7 @@ const Table = ({grades}: { grades: FinalGrades }) => {
     const visible = grades.students.slice(windowing.start, windowing.end);
     const columns = grades.areas.length + 2;
     return (
-        <div className="overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}} role="region"
+        <div className="relative overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}} role="region"
              aria-label="Notas finales por materia" tabIndex={0} onScroll={windowing.onScroll}>
             <table className={TABLE} aria-rowcount={grades.students.length + 1}>
                 <caption className="sr-only">Nota final y situación de cada estudiante por materia. Nota mínima: {formatScore(grades.scheme.minPassing) || "no definida"}.</caption>
@@ -76,11 +76,11 @@ const Table = ({grades}: { grades: FinalGrades }) => {
                 </tr>
                 </thead>
                 <tbody>
-                {windowing.padTop > 0 && <tr aria-hidden="true" style={{height: windowing.padTop}}><td colSpan={columns}/></tr>}
+                {windowing.padTop > 0 && <tr aria-hidden="true" style={{height: windowing.padTop}}><td colSpan={columns} className="!p-0"/></tr>}
                 {visible.map((student, offset) => (
                     <tr key={student.enrollmentId} aria-rowindex={windowing.start + offset + 2} style={{height: ROW_HEIGHT}}>
-                        <th scope="row" className={`${TD} ${TD_STICKY} text-left font-medium text-fg`}>
-                            <span className="block max-w-[16rem] truncate">{studentFullName(student)}</span>
+                        <th scope="row" className={`${TD} ${TD_STICKY} ${TH_ROW} text-left`}>
+                            <strong className="block max-w-[16rem] truncate">{studentFullName(student)}</strong>
                             {student.document && <span className="block text-xs font-normal text-fg-muted">{student.document}</span>}
                         </th>
                         {grades.areas.map((area) => (
@@ -91,7 +91,7 @@ const Table = ({grades}: { grades: FinalGrades }) => {
                         <td className={`${TD} text-center tabular-nums ${student.failedAreas > 0 ? "font-semibold text-status-danger" : ""}`}>{student.failedAreas}</td>
                     </tr>
                 ))}
-                {windowing.padBottom > 0 && <tr aria-hidden="true" style={{height: windowing.padBottom}}><td colSpan={columns}/></tr>}
+                {windowing.padBottom > 0 && <tr aria-hidden="true" style={{height: windowing.padBottom}}><td colSpan={columns} className="!p-0"/></tr>}
                 </tbody>
             </table>
         </div>

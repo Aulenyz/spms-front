@@ -1,7 +1,7 @@
-import {Controller, useForm, useWatch} from "react-hook-form";
-import {useEffect, useMemo, useState} from "react";
+import {useForm, useWatch} from "react-hook-form";
+import {useEffect, useId, useMemo, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 import {PeriodSelect} from "../../../components/io/input/business/PeriodSelect.tsx";
 import {SpecializationService} from "../../../services/specialization/SpecializationService.ts";
 import {Page, Pagination} from "../Page.ts";
@@ -35,6 +35,7 @@ export const CourseFilter = ({onFilter, selectedPeriodId}: {
         },
     });
 
+    const specializationFieldId = useId();
     const [specializationTerm, setSpecializationTerm] = useState("");
     const {data: specializationPage} = useQuery({
         queryKey: [...queryKeys.specializations.all, "search", specializationTerm],
@@ -42,7 +43,7 @@ export const CourseFilter = ({onFilter, selectedPeriodId}: {
         meta: {silent: true},
     });
     const specializations: SelectOption[] = useMemo(() => [
-        {value: "", description: "Todas"},
+        {value: "", description: "Todas las áreas"},
         ...((specializationPage as Page<Specialization> | undefined)?.content ?? []).map(toOption),
     ], [specializationPage]);
 
@@ -56,54 +57,35 @@ export const CourseFilter = ({onFilter, selectedPeriodId}: {
     useFilterEmitter(filters, onFilter);
 
     return (
-        <div className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-52">
-                <Controller
-                    name="periodId"
-                    control={control}
-                    render={({field}) => (
-                        <PeriodSelect
-                            id={selectedPeriodId || ""}
-                            text="Selecciona el año escolar"
-                            {...field}
-                            required
-                            className="w-full"
-                            control={control}
-                        />
-                    )}
-                />
+        <FilterBar>
+            <div className="w-full sm:w-[240px]">
+                <PeriodSelect id={selectedPeriodId || ""} name="periodId" control={control}
+                              text="Selecciona el año escolar" className="w-full"/>
             </div>
 
-            <div className="w-full sm:w-[170px]">
-                <DropdownSelect
-                    text="Estado"
-                    hasError={false}
-                    value={active ? "true" : "false"}
-                    onSelect={(value) => setValue("active", String(value ?? "true") === "true")}
-                    className="w-full"
-                    options={[
-                        {value: "true", description: "Activos"},
-                        {value: "false", description: "Inactivos"},
-                    ]}
-                />
-            </div>
+            <FilterDropdown text="Estado" value={active ? "true" : "false"}
+                            options={[
+                                {value: "true", description: "Activos"},
+                                {value: "false", description: "Inactivos"},
+                            ]}
+                            onChange={(value) => setValue("active", (value || "true") === "true")}/>
 
-            <div className="w-full sm:w-64">
+            <div className="w-full sm:w-[200px]">
+                <label htmlFor={specializationFieldId} className="sr-only">Área especializada</label>
                 <SearchSelect
-                    text="Área especializada"
+                    id={specializationFieldId}
+                    text="Todas las áreas"
                     hasError={false}
                     value={specializationId}
                     onSearch={setSpecializationTerm}
                     onSelect={(value: Optional<PlainValue>) => setValue("specializationId", String(value ?? ""))}
                     className="w-full"
                     options={specializations}
+                    portal
                 />
             </div>
 
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-search me-1"/>
-                <input placeholder="Buscar por nombre" type="text" {...register("name")}/>
-            </label>
-        </div>
+            <SearchInput placeholder="Buscar por nombre" {...register("name")}/>
+        </FilterBar>
     );
 };

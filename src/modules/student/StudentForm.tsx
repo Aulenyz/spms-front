@@ -40,7 +40,7 @@ export const StudentForm = ({
 
         try {
             await studentService.createStudent(toStudentRequest(values, {includeHealth: canEditHealth, clearEmpty: false}));
-            toast.success("Estudiante registrado correctamente.");
+            toast.success("Estudiante registrado con éxito.");
             reset();
             onSaved?.();
             onDone();

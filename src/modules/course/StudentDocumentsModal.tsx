@@ -6,6 +6,7 @@ import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {ExportExcelButton} from "../../components/ui/data/ExportExcelButton.tsx";
 import {CourseService} from "../../services/course/CourseService.ts";
 import {fileNameOf} from "./scheduleExport.ts";
+import {periodLabel} from "./grades/gradeUtils.ts";
 
 const courseService = CourseService.instance;
 
@@ -32,17 +33,17 @@ export const StudentDocumentsModal = ({courseId, studentId, studentName, initial
     const student = fileNameOf(studentName);
 
     return (
-        <LeftModal title="Documentos del estudiante" isOpen onClose={onClose}>
-            <div className="space-y-5">
+        <LeftModal title="Documentos del estudiante" isOpen onClose={onClose} className="h-full w-[min(420px,100vw)]">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-4">
                 <p className="font-semibold text-fg">{studentName}</p>
 
                 <section className="space-y-3">
                     <h3 className="text-sm font-bold text-fg">{report}</h3>
-                    <label className="block text-xs font-semibold text-fg-secondary">
-                        <span className="mb-1 block">Período</span>
+                    <label className="block">
+                        <span className="form-label">Período</span>
                         <select className="select select-sm w-full" value={periodId} onChange={(event) => setPeriodId(event.target.value)}>
                             <option value="">Todo el año escolar</option>
-                            {periods.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+                            {periods.map((item) => <option key={item.id} value={item.id}>{periodLabel(item)}</option>)}
                         </select>
                     </label>
                     <ExportExcelButton label={`Descargar ${report}`}

@@ -13,13 +13,14 @@ export const BulkOptionalColumnsGuide = () => (
             Después de las 10 columnas de la plantilla puedes añadir, en este orden, hasta 4 columnas opcionales.
             Si el archivo no las trae, se carga igual. La plantilla descargable todavía no las incluye: agrégalas con estos encabezados exactos.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="relative mt-3 overflow-x-auto">
             <table className="table-shell min-w-[480px]">
+                <caption className="sr-only">Columnas opcionales que admite el archivo</caption>
                 <thead><tr><th scope="col">Columna</th><th scope="col">Qué admite</th></tr></thead>
                 <tbody>
                 {COLUMNS.map((column, index) => (
                     <tr key={column.header}>
-                        <td className="whitespace-nowrap font-semibold">{index + 11}. {column.header}</td>
+                        <td className="whitespace-nowrap"><strong>{index + 11}. {column.header}</strong></td>
                         <td>{column.description}</td>
                     </tr>
                 ))}

@@ -1,7 +1,6 @@
 import {useState} from "react";
-import {useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import {keepPreviousData, useQuery} from "@tanstack/react-query";
-import clsx from "clsx";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {StudentService} from "../../services/student/StudentService.ts";
 import {EnrollmentService} from "../../services/student/enrollment/EnrollmentService.ts";
@@ -28,13 +27,13 @@ import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
 import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../utils/apiError.ts";
 import {Button} from "../../components/ui/Button.tsx";
-import {CenterModal} from "../../components/shared/CenterModal.tsx";
+import {Tabs} from "../../components/ui/Tabs.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
+import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {GuardianForm} from "./guardians/GuardianForm.tsx";
 
 type StudentDetails = Student;
 type Tab = "file" | "guardians" | "enrollments";
-const GUARDIANS_PAGE = 6;
-const ENROLLMENTS_PAGE = 10;
 
 const yearsOld = (birthDate: string) => {
     const [year, month, day] = birthDate.split("-").map(Number);
@@ -62,8 +61,8 @@ export const StudentDetailsPage = () => {
     const [addingGuardian, setAddingGuardian] = useState(false);
     const canAddGuardian = hasAuthority(AuthorityKey.GUARDIAN_CREATE) || hasAuthority(AuthorityKey.COLLECTION_CREATE);
     // Las dos listas pueden crecer: se piden de a página
-    const [guardiansPage, setGuardiansPage] = useState(0);
-    const [enrollmentsPage, setEnrollmentsPage] = useState(0);
+    const [guardiansPagination, setGuardiansPagination] = useState(() => Pagination.ofSize(10));
+    const [enrollmentsPagination, setEnrollmentsPagination] = useState(() => Pagination.ofSize(10));
 
     const studentQuery = useQuery({
         queryKey: [...queryKeys.students.all, "details", id],
@@ -71,17 +70,17 @@ export const StudentDetailsPage = () => {
         meta: {errorMessage: "No se pudo cargar el estudiante."},
     });
     const guardiansQuery = useQuery({
-        queryKey: [...queryKeys.students.all, "guardians", id, guardiansPage],
+        queryKey: [...queryKeys.students.all, "guardians", id, guardiansPagination.page, guardiansPagination.size],
         queryFn: ({signal}) => StudentService.instance.withSignal(signal)
-            .guardiansPage(studentId, {...Pagination.ofSize(GUARDIANS_PAGE), page: guardiansPage}),
+            .guardiansPage(studentId, guardiansPagination),
         enabled: tab === "guardians",
         placeholderData: keepPreviousData,
         meta: {errorMessage: "No se pudieron cargar los representantes."},
     });
     const enrollmentsQuery = useQuery({
-        queryKey: [...queryKeys.enrollments.all, "by-student", id, enrollmentsPage],
+        queryKey: [...queryKeys.enrollments.all, "by-student", id, enrollmentsPagination.page, enrollmentsPagination.size],
         queryFn: ({signal}) => EnrollmentService.instance.withSignal(signal)
-            .getAll({studentId, sort: "date,desc"}, {...Pagination.ofSize(ENROLLMENTS_PAGE), page: enrollmentsPage}),
+            .getAll({studentId, sort: "date,desc"}, enrollmentsPagination),
         enabled: tab === "enrollments",
         placeholderData: keepPreviousData,
         meta: {errorMessage: "No se pudieron cargar las inscripciones."},
@@ -91,7 +90,8 @@ export const StudentDetailsPage = () => {
     if (studentQuery.isPending) return <LoadingContent loading className="min-h-[320px]"><span/></LoadingContent>;
     if (!student) {
         return isNotFound(studentQuery.error)
-            ? <EmptyState title="Estudiante no encontrado" icon="fa-user-graduate" description="Vuelve al listado e intenta de nuevo."/>
+            ? <EmptyState title="Estudiante no encontrado" icon="fa-user-graduate" description="Vuelve al listado e intenta de nuevo."
+                          action={<Button asChild variant="secondary" size="sm"><Link to="/students/list">Volver</Link></Button>}/>
             : <LoadError title="No se pudo cargar el estudiante" error={studentQuery.error} onRetry={() => void studentQuery.refetch()}/>;
     }
 
@@ -102,6 +102,8 @@ export const StudentDetailsPage = () => {
     return (
         <div className="space-y-6">
             <DetailHeader
+                backTo="/students/list"
+                backLabel="Volver"
                 avatar={name}
                 title={name}
                 subtitle={[
@@ -126,67 +128,96 @@ export const StudentDetailsPage = () => {
                 )}
             />
 
-            <nav className="section-tabs w-fit">
-                {tabs.filter((item) => item.visible).map((item) => (
-                    <button key={item.key} type="button" onClick={() => setTab(item.key)}
-                            className={clsx("section-tab", tab === item.key && "section-tab-active")}>
-                        <i className={`fa ${item.icon}`}/><span>{item.label}</span>
-                    </button>
-                ))}
-            </nav>
+            <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+                <Tabs.List aria-label="Secciones del estudiante">
+                    {tabs.filter((item) => item.visible).map((item) => (
+                        <Tabs.Trigger key={item.key} value={item.key} icon={item.icon}>{item.label}</Tabs.Trigger>
+                    ))}
+                </Tabs.List>
 
-            {tab === "file" && <StudentFileSummary student={student}/>}
+                <Tabs.Content value={tab} className="space-y-4">
+                    {tab === "file" && <StudentFileSummary student={student}/>}
 
-            {tab === "guardians" && (
-                <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él."
-                               actions={canAddGuardian && (
-                                   <Button variant="secondary" size="sm" leadingIcon="fa-user-plus" onClick={() => setAddingGuardian(true)}>
-                                       Agregar representante
-                                   </Button>
-                               )}>
-                    {guardiansQuery.isPending ? <LoadingContent loading className="py-8"><span/></LoadingContent>
-                        : guardiansQuery.isError && !guardiansQuery.data ? <LoadError title="No se pudieron cargar los representantes" compact error={guardiansQuery.error} onRetry={() => void guardiansQuery.refetch()}/>
-                        : guardians.length === 0 ? (
-                            <p className="text-sm" style={{color: "var(--text-tertiary)"}}>Sin representantes registrados.</p>
-                        ) : (
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                {guardians.map(({guardian, relationship}) => (
-                                    <article key={guardian.id} className="rounded-2xl border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                                        <div className="flex items-start justify-between gap-2">
-                                            <p className="font-bold" style={{color: "var(--text-primary)"}}>{guardian.firstname} {guardian.lastname}</p>
-                                            <span className="billing-pill billing-pill-info">{RelationshipLabel[relationship] ?? relationship}</span>
-                                        </div>
-                                        <ul className="mt-2 space-y-1 text-sm" style={{color: "var(--text-secondary)"}}>
-                                            <li><i className="fa fa-id-card me-2 w-4 text-center text-xs"/>{guardian.document || "—"}</li>
-                                            <li><i className="fa fa-phone me-2 w-4 text-center text-xs"/>{guardian.phone || "—"}</li>
-                                            <li className="truncate"><i className="fa fa-envelope me-2 w-4 text-center text-xs"/>{guardian.email || "—"}</li>
-                                        </ul>
-                                    </article>
-                                ))}
-                            </div>
-                        )}
-                    {guardiansQuery.data && guardians.length > 0 && (
-                        <div className="mt-4">
-                            <Pager page={guardiansQuery.data} onChange={setGuardiansPage}/>
-                        </div>
-                    )}
-                </DetailSection>
-            )}
-
-            {tab === "enrollments" && (
-                <DetailSection title="Inscripciones" description="Cursos en los que ha estado inscrito, del más reciente al más antiguo." flush>
-                    {enrollmentsQuery.isPending ? <LoadingContent loading className="py-8"><span/></LoadingContent>
-                        : enrollmentsQuery.isError && !enrollmentsQuery.data ? <LoadError title="No se pudieron cargar las inscripciones" compact error={enrollmentsQuery.error} onRetry={() => void enrollmentsQuery.refetch()}/>
-                        : enrollments.length === 0 ? (
-                            <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>Sin inscripciones.</p>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="table-shell min-w-[720px]">
-                                    <thead><tr><th>Año escolar</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                    {tab === "guardians" && (
+                        <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él." flush
+                                       actions={canAddGuardian && (
+                                           <Button variant="secondary" size="sm" leadingIcon="fa-user-plus" onClick={() => setAddingGuardian(true)}>
+                                               Agregar representante
+                                           </Button>
+                                       )}>
+                            <div className="relative overflow-x-auto p-3 sm:p-4 lg:p-5">
+                                <table className="table-shell" aria-busy={guardiansQuery.isPending || undefined}>
+                                    <caption className="sr-only">Representantes del estudiante</caption>
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Parentesco</th>
+                                        <th scope="col">Cédula</th>
+                                        <th scope="col">Teléfono</th>
+                                        <th scope="col">Correo</th>
+                                    </tr>
+                                    </thead>
                                     <tbody>
+                                    <TableState colSpan={5}
+                                                loading={guardiansQuery.isPending}
+                                                failed={guardiansQuery.isError && !guardiansQuery.data}
+                                                error={guardiansQuery.error}
+                                                onRetry={() => void guardiansQuery.refetch()}
+                                                errorTitle="No se pudieron cargar los representantes"
+                                                empty={!guardiansQuery.isPending && !guardiansQuery.isError && guardians.length === 0}
+                                                emptyTitle="Sin representantes registrados"
+                                                emptyDescription="Todavía no hay personas vinculadas a este estudiante."
+                                                icon="fa-user-group"/>
+                                    {guardians.map(({guardian, relationship}) => (
+                                        <tr key={guardian.id}>
+                                            <td><strong>{guardian.firstname} {guardian.lastname}</strong></td>
+                                            <td>{RelationshipLabel[relationship] ?? relationship}</td>
+                                            <td className="whitespace-nowrap">{guardian.document || "—"}</td>
+                                            <td className="whitespace-nowrap">{guardian.phone || "—"}</td>
+                                            <td>{guardian.email || "—"}</td>
+                                        </tr>
+                                    ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {guardiansQuery.data && guardians.length > 0 && (
+                                <div className="px-3 pb-3 sm:px-4 lg:px-5">
+                                    <Pager page={guardiansQuery.data}
+                                           onChange={(page) => setGuardiansPagination((prev) => ({...prev, page}))}
+                                           onPageSizeChange={(size) => setGuardiansPagination((prev) => ({...prev, page: 0, size}))}/>
+                                </div>
+                            )}
+                        </DetailSection>
+                    )}
+
+                    {tab === "enrollments" && (
+                        <DetailSection title="Inscripciones" description="Cursos en los que ha estado inscrito, del más reciente al más antiguo." flush>
+                            <div className="relative overflow-x-auto p-3 sm:p-4 lg:p-5">
+                                <table className="table-shell" aria-busy={enrollmentsQuery.isPending || undefined}>
+                                    <caption className="sr-only">Inscripciones del estudiante</caption>
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">Año escolar</th>
+                                        <th scope="col">Curso</th>
+                                        <th scope="col">Fecha</th>
+                                        <th scope="col">Estado</th>
+                                        <th scope="col" className="max-md:!static"><span className="sr-only">Acciones</span></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <TableState colSpan={5}
+                                                loading={enrollmentsQuery.isPending}
+                                                failed={enrollmentsQuery.isError && !enrollmentsQuery.data}
+                                                error={enrollmentsQuery.error}
+                                                onRetry={() => void enrollmentsQuery.refetch()}
+                                                errorTitle="No se pudieron cargar las inscripciones"
+                                                empty={!enrollmentsQuery.isPending && !enrollmentsQuery.isError && enrollments.length === 0}
+                                                emptyTitle="Sin inscripciones"
+                                                emptyDescription="Este estudiante todavía no se ha inscrito en ningún curso."
+                                                icon="fa-file-signature"/>
                                     {enrollments.map((enrollment) => (
                                         <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
-                                            <td className="whitespace-nowrap">{enrollment.period?.name ?? "—"}</td>
+                                            <td className="whitespace-nowrap"><strong>{enrollment.period?.name ?? "—"}</strong></td>
                                             <td>
                                                 <span className="flex items-center gap-2 whitespace-nowrap">
                                                     <PermittedLink authority={AuthorityKey.COURSE_DETAILS_VIEW} to={`/courses/${enrollment.course.id}`}
@@ -204,28 +235,33 @@ export const StudentDetailsPage = () => {
                                                 <EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/>
                                                 <EnrollmentNotes enrollment={enrollment}/>
                                             </td>
+                                            {/* Con varias acciones la columna no se fija en teléfono: taparía la tabla. */}
                                             <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>
                                         </tr>
                                     ))}
                                     </tbody>
                                 </table>
                             </div>
-                        )}
-                    {enrollmentsQuery.data && enrollments.length > 0 && (
-                        <div className="border-t px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
-                            <Pager page={enrollmentsQuery.data} onChange={setEnrollmentsPage}/>
-                        </div>
+                            {enrollmentsQuery.data && enrollments.length > 0 && (
+                                <div className="px-3 pb-3 sm:px-4 lg:px-5">
+                                    <Pager page={enrollmentsQuery.data}
+                                           onChange={(page) => setEnrollmentsPagination((prev) => ({...prev, page}))}
+                                           onPageSizeChange={(size) => setEnrollmentsPagination((prev) => ({...prev, page: 0, size}))}/>
+                                </div>
+                            )}
+                        </DetailSection>
                     )}
-                </DetailSection>
-            )}
-            <CenterModal title="Agregar representante" description={name} isOpen={addingGuardian} className="max-w-2xl"
-                         onClose={() => setAddingGuardian(false)}>
-                <GuardianForm studentId={student.id} onCancel={() => setAddingGuardian(false)}
+                </Tabs.Content>
+            </Tabs>
+
+            <LeftModal title="Agregar representante" isOpen={addingGuardian} className="h-full w-[min(420px,100vw)]"
+                       onClose={() => setAddingGuardian(false)}>
+                <GuardianForm panel studentId={student.id} studentName={name} onCancel={() => setAddingGuardian(false)}
                               onSaved={() => {
                                   setAddingGuardian(false);
-                                  setGuardiansPage(0);
+                                  setGuardiansPagination((prev) => ({...prev, page: 0}));
                               }}/>
-            </CenterModal>
+            </LeftModal>
             <StudentEditModal open={editing} student={student} canEditHealth={canEditHealth} onClose={() => setEditing(false)}/>
         </div>
     );

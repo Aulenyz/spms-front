@@ -8,6 +8,10 @@ export const gradeKeys = {
     finals: (courseId: string | number) => ["courses", "grades", String(courseId), "finals"] as const,
 };
 
+/** "P2 · Segundo período"; si el nombre no agrega nada, solo el código. */
+export const periodLabel = ({code, name}: { code: string; name?: string | null }): string =>
+    name && name.trim() !== code ? `${code} · ${name}` : code;
+
 export const studentFullName = (student: { firstname?: string | null; lastname?: string | null }): string =>
     [student.lastname, student.firstname].filter(Boolean).join(", ") || "Estudiante";
 

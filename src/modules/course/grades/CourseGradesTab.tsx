@@ -8,13 +8,16 @@ import {CompetencySheet, QualitativeLevelLabel, SheetStatus, SheetStatusLabel} f
 import {CourseService} from "../../../services/course/CourseService.ts";
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
+import {FilterBar, FilterDropdown} from "../../../components/ui/data/FilterBar.tsx";
+import {SearchSelect} from "../../../components/io/input/SearchSelect.tsx";
+import {StatusDot, StatusTone} from "../../../components/ui/data/StatusDot.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {apiErrorCode, apiErrorMessage} from "../../../utils/apiError.ts";
 import {ErrorNotice, FormSkeleton} from "../../academic/ConfigField.tsx";
 import {GradeMatrix} from "./GradeMatrix.tsx";
 import {ReasonModal} from "./ReasonModal.tsx";
 import {DeadlinesModal} from "./DeadlinesModal.tsx";
-import {downloadCsv, formatScore, gradeKeys, studentFullName, effectiveScore} from "./gradeUtils.ts";
+import {downloadCsv, formatScore, gradeKeys, periodLabel, studentFullName, effectiveScore} from "./gradeUtils.ts";
 
 const courses = CourseService.instance;
 const gradesService = CourseGradesService.instance;
@@ -28,10 +31,10 @@ type Props = {
     canEditDeadlines: boolean;
 };
 
-const STATUS_CLASS: Record<SheetStatus, string> = {
-    OPEN: "detail-badge detail-badge-success",
-    LOCKED: "detail-badge detail-badge-muted",
-    PUBLISHED: "detail-badge",
+const STATUS_TONE: Record<SheetStatus, StatusTone> = {
+    OPEN: "success",
+    LOCKED: "muted",
+    PUBLISHED: "info",
 };
 
 const formatDate = (value?: string | null): string => {
@@ -58,6 +61,7 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
     const queryClient = useQueryClient();
     const [assignmentId, setAssignmentId] = useState<number | null>(assignments[0]?.id ?? null);
     const [periodId, setPeriodId] = useState<number | null>(null);
+    const [subjectTerm, setSubjectTerm] = useState("");
     const [dialog, setDialog] = useState<"lock" | "reopen-period" | "reopen-grades" | "deadlines" | null>(null);
 
     const periodsQuery = useQuery({
@@ -112,6 +116,10 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
         return <EmptyState icon="fa-book-open" title="El curso no tiene materias" description="Asigna materias al curso para ver sus calificaciones."/>;
     }
 
+    const subjectOptions = assignments
+        .map((assignment) => ({value: assignment.id as number, description: assignment.subject.name}))
+        .filter((option) => option.description.toLocaleLowerCase("es").includes(subjectTerm.trim().toLocaleLowerCase("es")));
+
     return (
         <DetailSection
             title="Calificaciones por competencia"
@@ -124,21 +132,23 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
             </>}
         >
             <div className="space-y-4">
-                <div className="flex flex-wrap items-end gap-3">
-                    <label className="text-xs font-semibold text-fg-secondary">
-                        <span className="mb-1 block">Materia</span>
-                        <select className="select select-sm min-w-[14rem]" value={assignmentId ?? ""} onChange={(event) => setAssignmentId(Number(event.target.value))}>
-                            {assignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignment.subject.name}</option>)}
-                        </select>
-                    </label>
-                    <label className="text-xs font-semibold text-fg-secondary">
-                        <span className="mb-1 block">Período</span>
-                        <select className="select select-sm min-w-[12rem]" value={periodId ?? ""} disabled={!periods.length}
-                                onChange={(event) => setPeriodId(Number(event.target.value))}>
-                            {periods.map((period) => <option key={period.id} value={period.id}>{period.code} · {period.name}</option>)}
-                        </select>
-                    </label>
-                </div>
+                <FilterBar>
+                    <div className="w-full sm:w-[220px]">
+                        <SearchSelect text="Materia" hasError={false} portal value={assignmentId ?? undefined} options={subjectOptions}
+                                      onSearch={setSubjectTerm} searchDelay={0} className="w-full"
+                                      onSelect={(selected) => {
+                                          // Al borrar el texto se conserva la materia que se está viendo.
+                                          if (!selected) return;
+                                          setAssignmentId(Number(selected));
+                                          setSubjectTerm("");
+                                      }}/>
+                    </div>
+                    {periods.length > 0 && (
+                        <FilterDropdown text="Período" value={String(periodId ?? "")} wide
+                                        options={periods.map((period) => ({value: String(period.id), description: periodLabel(period)}))}
+                                        onChange={(value) => value && setPeriodId(Number(value))}/>
+                    )}
+                </FilterBar>
 
                 {periodsQuery.isPending ? <FormSkeleton rows={2}/>
                     : periodsQuery.isError ? <ErrorNotice onRetry={() => void periodsQuery.refetch()}>{apiErrorMessage(periodsQuery.error, "No se pudieron cargar los períodos.")}</ErrorNotice>
@@ -148,8 +158,8 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
                     : sheet && (
                         <>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                                <span className={STATUS_CLASS[sheet.status]}><span className="detail-badge-dot"/>{SheetStatusLabel[sheet.status]}</span>
-                                {locked && sheet.status !== "LOCKED" && <span className="detail-badge detail-badge-muted"><span className="detail-badge-dot"/>Período bloqueado</span>}
+                                <StatusDot tone={STATUS_TONE[sheet.status]}>{SheetStatusLabel[sheet.status]}</StatusDot>
+                                {locked && sheet.status !== "LOCKED" && <StatusDot tone="muted">Período bloqueado</StatusDot>}
                                 {sheet.status === "PUBLISHED" && sheet.publishedAt && (
                                     <span className="text-fg-secondary">Publicada el {formatDate(sheet.publishedAt)}{sheet.publishedBy ? ` por ${sheet.publishedBy}` : ""}</span>
                                 )}
@@ -198,18 +208,18 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
                             <ReasonModal isOpen={dialog === "lock"} title="Bloquear período"
                                          description={`Nadie podrá cambiar ni publicar notas de ${sheet.period.name} hasta que lo reabras.`}
                                          confirmLabel="Bloquear" onClose={() => setDialog(null)}
-                                         onConfirm={run((reason) => gradesService.lock(courseId, sheet.period.id, reason), "Período bloqueado.")}/>
+                                         onConfirm={run((reason) => gradesService.lock(courseId, sheet.period.id, reason), "Período bloqueado con éxito.")}/>
                             <ReasonModal isOpen={dialog === "reopen-period"} title="Reabrir período"
                                          description={`Los docentes podrán volver a calificar ${sheet.period.name}.`}
                                          confirmLabel="Reabrir período" onClose={() => setDialog(null)}
-                                         onConfirm={run((reason) => gradesService.reopen(courseId, sheet.period.id, reason), "Período reabierto.")}/>
+                                         onConfirm={run((reason) => gradesService.reopen(courseId, sheet.period.id, reason), "Período reabierto con éxito.")}/>
                             <ReasonModal isOpen={dialog === "reopen-grades"} title="Reabrir notas publicadas"
                                          description={`Se reabren las notas publicadas de ${sheet.subject.name} en ${sheet.period.name} para que el docente las corrija.`}
                                          confirmLabel="Reabrir notas" onClose={() => setDialog(null)}
-                                         onConfirm={run((reason) => gradesService.reopen(courseId, sheet.period.id, reason, sheet.assignmentId), "Notas reabiertas.")}/>
+                                         onConfirm={run((reason) => gradesService.reopen(courseId, sheet.period.id, reason, sheet.assignmentId), "Notas reabiertas con éxito.")}/>
                             {dialog === "deadlines" && (
                                 <DeadlinesModal isOpen courseId={courseId} period={sheet.period} onSaved={() => {
-                                    toast.success("Fechas guardadas.");
+                                    toast.success("Fechas guardadas con éxito.");
                                     void refresh();
                                 }} onClose={() => setDialog(null)}/>
                             )}

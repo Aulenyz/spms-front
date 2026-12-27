@@ -4,7 +4,9 @@ import {yupResolver} from "@hookform/resolvers/yup";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
-import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {LeftModal} from "../../../components/shared/LeftModal.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 import {DiscardChangesDialog} from "../../../components/overlay/DiscardChangesDialog.tsx";
 import {ErrorNotice} from "../../academic/ConfigField.tsx";
 import {Student, StudentFormValues} from "../../../domain/student/Student.ts";
@@ -35,7 +37,7 @@ const EditForm = ({student, canEditHealth, onClose}: Props) => {
             .updateStudent(student.id, toStudentRequest(values, {includeHealth: canEditHealth, clearEmpty: true})),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: queryKeys.students.all});
-            toast.success("Ficha del estudiante actualizada.");
+            toast.success("Ficha del estudiante actualizada con éxito.");
             onClose();
         },
         onError: (error) => setFormError(applyStudentServerErrors(error, setError, "No se pudo guardar la ficha del estudiante.")),
@@ -49,25 +51,23 @@ const EditForm = ({student, canEditHealth, onClose}: Props) => {
     };
 
     return (
-        <CenterModal title="Editar estudiante" description={`Matrícula ${student.document}`} isOpen className="max-w-3xl" onClose={close}>
-            <form noValidate className="space-y-4" onSubmit={(event) => {
+        <LeftModal title="Editar estudiante" isOpen className="h-full w-[min(420px,100vw)]" onClose={close}>
+            <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={(event) => {
                 event.preventDefault();
                 setFormError(null);
                 void handleSubmit((values) => save.mutate(values))(event);
             }}>
-                {formError && <ErrorNotice>{formError}</ErrorNotice>}
-                <StudentFileFields form={form} showHealth={canEditHealth}/>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={save.isPending} onClick={close}>Cancelar</button>
-                    <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending} aria-busy={save.isPending}>
-                        {save.isPending ? "Guardando..." : "Guardar cambios"}
-                    </button>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon="fa-user-pen">{`Matrícula ${student.document}. Acta, RNE y salud son opcionales.`}</FormIntro>
+                    {formError && <ErrorNotice>{formError}</ErrorNotice>}
+                    <StudentFileFields form={form} showHealth={canEditHealth} compact/>
                 </div>
+                <FormFooter onCancel={close} pending={save.isPending}/>
             </form>
             <DiscardChangesDialog isOpen={confirmingClose} onKeep={() => setConfirmingClose(false)} onDiscard={onClose}/>
-        </CenterModal>
+        </LeftModal>
     );
 };
 
-/** Edición de la ficha del estudiante (PUT /students/{id}); el formulario se monta solo con el modal abierto. */
+/** Edición de la ficha del estudiante (PUT /students/{id}); el formulario se monta solo con el panel abierto. */
 export const StudentEditModal = ({open, ...props}: Props & {open: boolean}) => open ? <EditForm {...props}/> : null;

@@ -1,9 +1,8 @@
 import {AlertKind, AlertKindIcon, AlertKindLabel, AlertSeverity} from "../../domain/attendance/Attendance.ts";
+import {StatusDot} from "../../components/ui/data/StatusDot.tsx";
 
 export const SeverityPill = ({severity}: { severity: AlertSeverity }) => (
-    <span className={severity === "HIGH" ? "billing-pill billing-pill-danger" : "billing-pill billing-pill-warning"}>
-        {severity === "HIGH" ? "Alta" : "Media"}
-    </span>
+    <StatusDot tone={severity === "HIGH" ? "danger" : "warning"}>{severity === "HIGH" ? "Alta" : "Media"}</StatusDot>
 );
 
 export const KindLabel = ({kind}: { kind: AlertKind }) => (

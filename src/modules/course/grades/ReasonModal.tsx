@@ -58,8 +58,8 @@ export const ReasonModal = ({title, description, confirmLabel, isOpen, onConfirm
             }}>
                 {error && <ErrorNotice>{error}</ErrorNotice>}
                 <div>
-                    <label htmlFor={id} className="mb-1 block text-xs font-semibold text-fg-secondary">Motivo*</label>
-                    <textarea id={id} className="textarea w-full" rows={4} maxLength={MAX_REASON} value={reason} autoFocus
+                    <label htmlFor={id} className="form-label">Motivo<span aria-hidden="true">*</span></label>
+                    <textarea id={id} className="textarea w-full" rows={4} maxLength={MAX_REASON} value={reason} autoFocus aria-required
                               aria-invalid={touched && invalid ? true : undefined}
                               aria-describedby={`${id}-help`}
                               onChange={(event) => setReason(event.target.value)}/>

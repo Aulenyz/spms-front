@@ -4,7 +4,6 @@ import {keepPreviousData, useQuery} from "@tanstack/react-query";
 import {EnrollmentService} from "../../../services/student/enrollment/EnrollmentService.ts";
 import {useCurrentPeriod} from "../../../hooks/queries/useCurrentPeriod.ts";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
-import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {EnrollmentStatusPill} from "../../../components/io/output/pill/EnrollmentStatusPill.tsx";
@@ -17,10 +16,9 @@ import {Page, Pagination} from "../../../domain/filters/Page.ts";
 import {Enrollment, EnrollmentStatus} from "../../../domain/student/Enrollment.ts";
 import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
 import {formatDate} from "../../../domain/billing/Invoice.ts";
 import {PlainValue} from "../../../domain/types/steoreotype.ts";
-import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const enrollmentService: EnrollmentService = EnrollmentService.instance;
 const EMPTY_PAGE: Page<Enrollment> = Pagination.empty<Enrollment>();
@@ -87,67 +85,51 @@ export const ListEnrollmentPage = () => {
             <EnrollmentBreadcrumb selectedPeriodId={effectiveFilters.periodId}/>
 
             <DataTableCard
-                className="relative"
                 title="Inscripciones"
-                description="Filtra por estado, curso o año escolar."
-                status={<EnrollmentStatusPill status={filters.status as EnrollmentStatus}/>}
+                description="Filtra por año escolar y estado, y gestiona cada inscripción."
+                status={<EnrollmentStatusPill status={filters.status}/>}
                 filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""} initialStatus={initialStatus}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={enrollments}/>}
             >
-                {isPageLoading && (
-                    <div
-                        className="absolute inset-0 z-10 flex items-center justify-center rounded-[24px] bg-slate-950/10 backdrop-blur-sm">
-                        <LoadingContent loading={true}/>
-                    </div>
-                )}
-
-                <table className={`table-shell ${enrollmentsQuery.isFetching ? "opacity-70 transition-opacity" : ""}`} aria-busy={enrollmentsQuery.isFetching || undefined}>
-                    <thead>
-                    <tr>
-                        <th scope="col">Fecha</th>
-                        <th scope="col">Matrícula</th>
-                        <th scope="col">Estudiante</th>
-                        <th scope="col">Curso</th>
-                        <th scope="col">Estado</th>
-                        <th scope="col"><span className="sr-only">Acciones</span></th>
-                    </tr>
-                    </thead>
-
-                    {!isPageLoading && enrollmentsQuery.isError && !enrollmentsQuery.data ? (
-                        <tbody>
+                <div className="relative overflow-x-auto">
+                    <table className={`table-shell ${enrollmentsQuery.isFetching && !isPageLoading ? "opacity-70 transition-opacity" : ""}`}
+                           aria-busy={enrollmentsQuery.isFetching || undefined}>
+                        <caption className="sr-only">Listado de inscripciones</caption>
+                        <thead>
                         <tr>
-                            <td colSpan={6}>
-                                <LoadError title="No se pudieron cargar las inscripciones" error={enrollmentsQuery.error} onRetry={() => void enrollmentsQuery.refetch()}/>
-                            </td>
+                            <th scope="col">Matrícula</th>
+                            <th scope="col">Estudiante</th>
+                            <th scope="col">Curso</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" className="max-md:!static"><span className="sr-only">Acciones</span></th>
                         </tr>
-                        </tbody>
-                    ) : !isPageLoading && enrollments.content.length === 0 ? (
+                        </thead>
+
                         <tbody>
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    title="No se encontraron inscripciones"
-                                    description="Ajusta el año escolar o el estado para mostrar otros registros."
-                                    icon="fa-file-signature"
-                                />
-                            </td>
-                        </tr>
-                        </tbody>
-                    ) : !isPageLoading && (
-                        <tbody>
+                        <TableState colSpan={6}
+                                    loading={isPageLoading}
+                                    failed={enrollmentsQuery.isError && !enrollmentsQuery.data}
+                                    error={enrollmentsQuery.error}
+                                    onRetry={() => void enrollmentsQuery.refetch()}
+                                    errorTitle="No se pudieron cargar las inscripciones"
+                                    empty={!isPageLoading && !enrollmentsQuery.isError && enrollments.content.length === 0}
+                                    emptyTitle="No se encontraron inscripciones"
+                                    emptyDescription="Ajusta el año escolar o el estado para mostrar otros registros."
+                                    icon="fa-file-signature"/>
+
                         {enrollments.content.map((enrollment: Enrollment) => (
                             <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
-                                <td>{formatDate(enrollment.date)}</td>
-                                <td><strong>{enrollment.student.document}</strong></td>
+                                <td className="whitespace-nowrap"><strong>{enrollment.student.document}</strong></td>
                                 <td>
                                     <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${enrollment.student.id}`}
                                                    title="Ver el detalle del estudiante"
-                                                   className="whitespace-nowrap font-semibold hover:text-[var(--accent)] hover:underline" style={{color: "var(--text-primary)"}}>
+                                                   className="font-semibold hover:text-[var(--accent)] hover:underline" style={{color: "var(--text-primary)"}}>
                                         {[enrollment.student.firstname, enrollment.student.lastname].filter(Boolean).join(" ")}
                                     </PermittedLink>
                                 </td>
                                 <td>
-                                    <span className="flex items-center gap-2 whitespace-nowrap">
+                                    <span className="flex flex-wrap items-center gap-x-2">
                                         <span className="font-semibold" style={{color: "var(--text-primary)"}}>
                                             {enrollment.course.name} {enrollment.course.division}
                                         </span>
@@ -157,16 +139,18 @@ export const ListEnrollmentPage = () => {
                                         <span className="block text-xs text-[var(--text-tertiary)]">{enrollment.course.specialization.name}</span>
                                     )}
                                 </td>
-                                <td>
+                                <td className="whitespace-nowrap">{formatDate(enrollment.date)}</td>
+                                <td className="min-w-[9rem]">
                                     <EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/>
                                     <EnrollmentNotes enrollment={enrollment}/>
                                 </td>
+                                {/* Con varias acciones la columna no se fija en teléfono: taparía la tabla. */}
                                 <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>
                             </tr>
                         ))}
                         </tbody>
-                    )}
-                </table>
+                    </table>
+                </div>
             </DataTableCard>
         </div>
     );
