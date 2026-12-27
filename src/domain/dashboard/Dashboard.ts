@@ -58,19 +58,21 @@ export const rangeOptions: {value: RangePreset; label: string}[] = [
     {value: "today", label: "Hoy"},
     {value: "yesterday", label: "Ayer"},
     {value: "week", label: "Semana"},
-    {value: "period", label: "Período"},
     {value: "custom", label: "Personalizado"},
 ];
 
-/** El período que se muestra si no se elige otro: el de evaluación en curso o, sin él, el año escolar. */
-export const defaultPeriod = (years: SchoolYear[], today: string): PeriodRange | null => {
+/** El período de evaluación en curso o, si hoy no cae en ninguno, el último que empezó; sin períodos, el año escolar. */
+export const defaultPeriod = (years: SchoolYear[], today: string): DateSpan | null => {
     const year = years.find((value) => value.current) ?? years[0];
     if (!year) return null;
-    return year.evaluations.find((value) => value.from <= today && today <= value.to) ?? year;
+    const started = year.evaluations.length === 0 ? [] : years.flatMap((value) => value.evaluations)
+        .filter((period) => period.from <= today).sort((a, b) => b.from.localeCompare(a.from));
+    const {from, to} = started.find((period) => today <= period.to) ?? started[0] ?? year;
+    return {from, to};
 };
 
 /**
- * Las fechas de un atajo; la semana va del lunes a hoy. `custom` son las fechas elegidas para "Período" o
+ * Las fechas de un atajo; la semana va del lunes a hoy. `custom` son las del período escolar elegido o las de
  * "Personalizado"; sin ellas se muestra la semana.
  */
 export const presetSpan = (preset: RangePreset, today: string, custom: DateSpan | null): DateSpan => {

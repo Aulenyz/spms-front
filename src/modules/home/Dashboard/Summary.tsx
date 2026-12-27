@@ -22,7 +22,7 @@ const SummaryBoard = ({filters}: {filters: DashboardFilters}) => {
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-col-reverse gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col-reverse gap-2 2xl:flex-row 2xl:items-center 2xl:justify-between">
                 <p className="text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
                     {spanText(span)}
                     {data && <span className="font-medium" style={{color: "var(--text-tertiary)"}}> · comparado con {spanText({from: data.previousFrom, to: data.previousTo})}</span>}
