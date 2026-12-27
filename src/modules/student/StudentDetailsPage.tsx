@@ -28,7 +28,7 @@ import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../utils/apiError.ts";
 import {Button} from "../../components/ui/Button.tsx";
 import {Tabs} from "../../components/ui/Tabs.tsx";
-import {TableState} from "../../components/ui/data/TableState.tsx";
+import {ListState, TableState} from "../../components/ui/data/TableState.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {GuardianForm} from "./guardians/GuardianForm.tsx";
 
@@ -61,7 +61,7 @@ export const StudentDetailsPage = () => {
     const [addingGuardian, setAddingGuardian] = useState(false);
     const canAddGuardian = hasAuthority(AuthorityKey.GUARDIAN_CREATE) || hasAuthority(AuthorityKey.COLLECTION_CREATE);
     // Las dos listas pueden crecer: se piden de a página
-    const [guardiansPagination, setGuardiansPagination] = useState(() => Pagination.ofSize(10));
+    const [guardiansPagination, setGuardiansPagination] = useState(() => Pagination.ofSize(6));
     const [enrollmentsPagination, setEnrollmentsPagination] = useState(() => Pagination.ofSize(10));
 
     const studentQuery = useQuery({
@@ -139,52 +139,40 @@ export const StudentDetailsPage = () => {
                     {tab === "file" && <StudentFileSummary student={student}/>}
 
                     {tab === "guardians" && (
-                        <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él." flush
+                        <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él."
                                        actions={canAddGuardian && (
                                            <Button variant="secondary" size="sm" leadingIcon="fa-user-plus" onClick={() => setAddingGuardian(true)}>
                                                Agregar representante
                                            </Button>
                                        )}>
-                            <div className="relative overflow-x-auto p-3 sm:p-4 lg:p-5">
-                                <table className="table-shell" aria-busy={guardiansQuery.isPending || undefined}>
-                                    <caption className="sr-only">Representantes del estudiante</caption>
-                                    <thead>
-                                    <tr>
-                                        <th scope="col">Nombre</th>
-                                        <th scope="col">Parentesco</th>
-                                        <th scope="col">Cédula</th>
-                                        <th scope="col">Teléfono</th>
-                                        <th scope="col">Correo</th>
-                                    </tr>
-                                    </thead>
-                                    <tbody>
-                                    <TableState colSpan={5}
-                                                loading={guardiansQuery.isPending}
-                                                failed={guardiansQuery.isError && !guardiansQuery.data}
-                                                error={guardiansQuery.error}
-                                                onRetry={() => void guardiansQuery.refetch()}
-                                                errorTitle="No se pudieron cargar los representantes"
-                                                empty={!guardiansQuery.isPending && !guardiansQuery.isError && guardians.length === 0}
-                                                emptyTitle="Sin representantes registrados"
-                                                emptyDescription="Todavía no hay personas vinculadas a este estudiante."
-                                                icon="fa-user-group"/>
-                                    {guardians.map(({guardian, relationship}) => (
-                                        <tr key={guardian.id}>
-                                            <td><strong>{guardian.firstname} {guardian.lastname}</strong></td>
-                                            <td>{RelationshipLabel[relationship] ?? relationship}</td>
-                                            <td className="whitespace-nowrap">{guardian.document || "—"}</td>
-                                            <td className="whitespace-nowrap">{guardian.phone || "—"}</td>
-                                            <td>{guardian.email || "—"}</td>
-                                        </tr>
-                                    ))}
-                                    </tbody>
-                                </table>
+                            <ListState loading={guardiansQuery.isPending}
+                                       failed={guardiansQuery.isError && !guardiansQuery.data}
+                                       error={guardiansQuery.error}
+                                       onRetry={() => void guardiansQuery.refetch()}
+                                       errorTitle="No se pudieron cargar los representantes"
+                                       empty={!guardiansQuery.isPending && !guardiansQuery.isError && guardians.length === 0}
+                                       emptyTitle="Sin representantes registrados"
+                                       emptyDescription="Todavía no hay personas vinculadas a este estudiante."
+                                       icon="fa-user-group"/>
+                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                {guardians.map(({guardian, relationship}) => (
+                                    <article key={guardian.id} className="rounded-2xl border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
+                                        <div className="flex items-start justify-between gap-2">
+                                            <p className="font-bold" style={{color: "var(--text-primary)"}}>{guardian.firstname} {guardian.lastname}</p>
+                                            <span className="billing-pill billing-pill-info">{RelationshipLabel[relationship] ?? relationship}</span>
+                                        </div>
+                                        <ul className="mt-2 space-y-1 text-sm" style={{color: "var(--text-secondary)"}}>
+                                            <li><i className="fa fa-id-card me-2 w-4 text-center text-xs"/>{guardian.document || "—"}</li>
+                                            <li><i className="fa fa-phone me-2 w-4 text-center text-xs"/>{guardian.phone || "—"}</li>
+                                            <li className="truncate"><i className="fa fa-envelope me-2 w-4 text-center text-xs"/>{guardian.email || "—"}</li>
+                                        </ul>
+                                    </article>
+                                ))}
                             </div>
                             {guardiansQuery.data && guardians.length > 0 && (
-                                <div className="px-3 pb-3 sm:px-4 lg:px-5">
+                                <div className="mt-4">
                                     <Pager page={guardiansQuery.data}
-                                           onChange={(page) => setGuardiansPagination((prev) => ({...prev, page}))}
-                                           onPageSizeChange={(size) => setGuardiansPagination((prev) => ({...prev, page: 0, size}))}/>
+                                           onChange={(page) => setGuardiansPagination((prev) => ({...prev, page}))}/>
                                 </div>
                             )}
                         </DetailSection>

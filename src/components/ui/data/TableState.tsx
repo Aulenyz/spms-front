@@ -3,8 +3,7 @@ import {EmptyState} from "../feedback/EmptyState.tsx";
 import {LoadError} from "../feedback/LoadError.tsx";
 import {SkeletonRows} from "../Skeleton.tsx";
 
-type TableStateProps = {
-    colSpan: number;
+type ListStateProps = {
     loading?: boolean;
     /** Fallo de carga sin datos que mostrar. */
     failed?: boolean;
@@ -18,9 +17,8 @@ type TableStateProps = {
     action?: ReactNode;
 };
 
-/** Cargando, error o sin resultados dentro del `tbody` de una tabla de listado. */
-export const TableState = ({
-    colSpan,
+/** Cargando, error o sin resultados de un listado; no pinta nada cuando hay datos que mostrar. */
+export const ListState = ({
     loading,
     failed,
     error,
@@ -31,17 +29,20 @@ export const TableState = ({
     emptyDescription = "Prueba otros filtros para ver más resultados.",
     icon,
     action,
-}: TableStateProps) => {
-    if (!loading && !failed && !empty) return null;
+}: ListStateProps) => {
+    if (loading) return <SkeletonRows rows={6} className="p-4"/>;
+    if (failed) return <LoadError title={errorTitle} error={error} onRetry={() => onRetry?.()}/>;
+    return empty ? <EmptyState title={emptyTitle} description={emptyDescription} icon={icon} action={action}/> : null;
+};
+
+/** El mismo estado dentro del `tbody` de una tabla. */
+export const TableState = ({colSpan, ...state}: ListStateProps & {colSpan: number}) => {
+    if (!state.loading && !state.failed && !state.empty) return null;
 
     return (
         <tr>
             <td colSpan={colSpan}>
-                {loading
-                    ? <SkeletonRows rows={6} className="p-4"/>
-                    : failed
-                        ? <LoadError title={errorTitle} error={error} onRetry={() => onRetry?.()}/>
-                        : <EmptyState title={emptyTitle} description={emptyDescription} icon={icon} action={action}/>}
+                <ListState {...state}/>
             </td>
         </tr>
     );
