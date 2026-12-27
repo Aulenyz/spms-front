@@ -8,12 +8,16 @@ import {NavigateFunction, useNavigate} from "react-router-dom";
 import {PasswordInput} from "../../components/io/PasswordInput.tsx";
 import {changePasswordSchema} from "../../contexts/changePassword/changePasswordSchema.ts";
 import {useState} from "react";
+import {useAuthContext} from "../../contexts/AuthContext.tsx";
+import {AuthService} from "../../services/auth/AuthService.ts";
+import {apiErrorDetail} from "../../utils/apiError.ts";
 
 const changePasswordService: ChangePasswordService = ChangePasswordService.instance;
 export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
     const navigate: NavigateFunction = useNavigate();
     const [saving, setSaving] = useState(false);
+    const {refreshToken} = useAuthContext();
 
     const {register, handleSubmit, formState: {errors}}: UseForm<ChangePassword> = useForm<ChangePassword>({
         resolver: yupResolver(changePasswordSchema),
@@ -25,13 +29,16 @@ export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
         if (saving) return;
         setSaving(true);
         changePasswordService
-            .create('', params)
-            .then(() => {
-                toast.success('Contraseña actualizada.');
+            .change(params)
+            .then(async ({token}) => {
+                // El cambio cierra las sesiones abiertas: esta sigue con el token que devuelve la API
+                AuthService.instance.replaceToken(token);
+                await refreshToken().catch(() => undefined);
+                toast.success('Contraseña actualizada. Se cerraron tus otras sesiones.');
                 onSubmit?.();
                 navigate('/home');
-            }, () => {
-                toast.error('No se pudo cambiar la contraseña. Revisa la actual e inténtalo de nuevo.');
+            }, (error) => {
+                toast.error(apiErrorDetail(error, 'No se pudo cambiar la contraseña. Revisa la actual e inténtalo de nuevo.'));
             })
             .finally(() => setSaving(false));
     }

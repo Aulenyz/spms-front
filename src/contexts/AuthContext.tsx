@@ -152,7 +152,8 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
                 navigate(errorPath, {replace: true});
                 return;
             }
-            setMessage('Usuario o contraseña incorrectos.');
+            // 429: demasiados intentos; la API dice cuánto esperar
+            setMessage(error?.status === 429 && error.message ? error.message : 'Usuario o contraseña incorrectos.');
         }).finally((): void => {
             setLoading(false);
         });

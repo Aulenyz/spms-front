@@ -51,7 +51,7 @@ const getApiErrorMessage = (error: unknown) => {
 };
 
 export const UserDetailsPage = () => {
-    const {hasAuthority} = useAuthContext();
+    const {hasAuthority, current} = useAuthContext();
     const {id} = useParams<{id: string}>();
     const [loading, setLoading] = useState(false);
     const [user, setUser] = useState<User | null>(null);
@@ -124,7 +124,8 @@ export const UserDetailsPage = () => {
             : <EmptyState title="No se encontró el usuario" description="Vuelve al listado e intenta nuevamente." icon="fa-user"/>;
     }
 
-    const canChangeStatus = hasAuthority(AuthorityKey.USER_STATUS_UPDATE);
+    // Nadie puede inactivarse ni darse de baja a sí mismo
+    const canChangeStatus = hasAuthority(AuthorityKey.USER_STATUS_UPDATE) && String(user.id) !== String(current?.id);
     const canViewRole = hasAuthority(AuthorityKey.ROLE_DETAILS_VIEW);
     const canEditUser = hasAuthority(AuthorityKey.USER_EDIT);
 

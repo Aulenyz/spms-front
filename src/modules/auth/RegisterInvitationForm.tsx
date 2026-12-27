@@ -15,6 +15,7 @@ import {
 import {PublicUserService, UserInvitationRegistrationDetails} from "../../services/public/PublicUserService.ts";
 import {PublicFileService} from "../../services/public/PublicFileService.ts";
 import {resolveErrorPath} from "../errors/resolveErrorPath.ts";
+import {meetsPasswordRule, PASSWORD_RULE} from "../../schemas/passwordPolicy.ts";
 
 const publicUserService = PublicUserService.instance;
 const publicFileService = PublicFileService.instance;
@@ -70,12 +71,11 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             && Boolean(values.lastname.trim())
             && Boolean(normalizedDocument)
             && Boolean(values.username.trim())
-            && Boolean(values.password.trim())
+            && Boolean(values.password)
             && values.firstname.trim().length <= 32
             && values.lastname.trim().length <= 32
             && (values.type === DocumentType.ID_CARD ? normalizedDocument.length === 11 : normalizedDocument.length <= 20)
-            && values.username.trim().length <= 32
-            && values.password.trim().length <= 60;
+            && values.username.trim().length <= 32;
     }, [values]);
 
     if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
@@ -101,8 +101,8 @@ export const RegisterInvitationForm = ({token, existingUser}: {
         else if (values.type === DocumentType.PASSPORT && normalizedDocument.length > 20) nextErrors.document = "El pasaporte no puede exceder 20 caracteres.";
         if (!values.username.trim()) nextErrors.username = "El usuario es obligatorio.";
         else if (values.username.trim().length > 32) nextErrors.username = "El usuario no puede exceder 32 caracteres.";
-        if (!values.password.trim()) nextErrors.password = "La contraseña es obligatoria.";
-        else if (values.password.trim().length > 60) nextErrors.password = "La contraseña no puede exceder 60 caracteres.";
+        if (!values.password) nextErrors.password = "La contraseña es obligatoria.";
+        else if (!meetsPasswordRule(values.password)) nextErrors.password = PASSWORD_RULE;
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
     };
@@ -143,7 +143,7 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             ? onlyDigits(values.document)
             : values.document.trim();
 
-        if (await publicUserService.existsByUsername(username)) {
+        if (await publicUserService.existsByUsername(username, token)) {
             setErrors((prev) => ({...prev, username: "Ese nombre de usuario ya está en uso. Prueba con otro."}));
             return false;
         }
@@ -175,7 +175,6 @@ export const RegisterInvitationForm = ({token, existingUser}: {
                     ? onlyDigits(values.document)
                     : values.document.trim(),
                 username: values.username.trim(),
-                password: values.password.trim(),
                 token,
             });
 
@@ -341,10 +340,11 @@ export const RegisterInvitationForm = ({token, existingUser}: {
                     name="password"
                     placeholder="Define tu contraseña"
                     value={values.password}
-                    maxLength={60}
+                    maxLength={64}
                     error={errors.password}
                     onChange={(event) => setField("password", event.target.value)}
                 />
+                <p className="text-xs" style={{color: "var(--text-tertiary)"}}>{PASSWORD_RULE}</p>
             </div>
 
             <button className="btn btn-primary flex justify-center grow"

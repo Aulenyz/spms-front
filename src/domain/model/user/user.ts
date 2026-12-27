@@ -89,6 +89,9 @@ export interface UserInvitation extends BaseModel {
     role: UserRole;
     createdBy: MiniUser;
     status: InvitationStatus;
+    expiresAt?: string;
+    /** Pendiente pero pasada la fecha: el enlace no funciona hasta reenviarla. */
+    expired?: boolean;
 }
 
 export interface UserInvitationFormValues {

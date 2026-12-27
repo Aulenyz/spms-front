@@ -35,6 +35,10 @@ export class AuthService extends BaseService {
         return this.saveToken(response.token);
     }
 
+    replaceToken(token: string): TokenInfo {
+        return this.saveToken(token);
+    }
+
     get current(): AuthToken {
         return this.getTokenInfo().info;
     }
