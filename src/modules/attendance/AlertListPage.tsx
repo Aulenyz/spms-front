@@ -61,7 +61,7 @@ export const AlertListPage = () => {
             <PageHeader title="Alertas académicas"
                         description="Estudiantes con asistencia baja, ausencias seguidas o notas bajas. Las más graves aparecen primero."/>
             <DataTableCard title="Alertas activas" description="Se calculan con las reglas del esquema de evaluación de cada curso."
-                           filters={filterBar} filtersLayout="row"
+                           filters={filterBar}
                            footer={alerts.content.length > 0 && <Pager page={alerts} onChange={setPage}
                                                                        onPageSizeChange={(value) => {setSize(value); setPage(0);}}/>}>
                 {query.isPending ? <LoadingContent loading className="py-16"/> : query.isError && !query.data ? (

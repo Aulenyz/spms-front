@@ -57,7 +57,7 @@ export const DatePicker = ({
     return (
         // Es un div y no un label: un label reenvía el clic de un día del calendario al botón y lo vuelve a abrir.
         <div className={clsx("block", className)}>
-            {label && <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>{label}</span>}
+            {label && <span className="form-label">{label}</span>}
             <ReactDatePicker
                 selected={parseDate(value)}
                 minDate={minDate ?? undefined}

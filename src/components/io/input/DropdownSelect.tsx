@@ -3,7 +3,6 @@ import {forwardRef, KeyboardEvent, useId, RefObject, useEffect, useMemo, useRef,
 import clsx from "clsx";
 import {SelectOption} from "../output/Select.tsx";
 import {Optional, PlainValue, State} from "../../../domain/types/steoreotype.ts";
-import {titleCase} from "../../../utils/texts.ts";
 
 interface DropdownSelectProps {
     text: string;
@@ -172,7 +171,7 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                                                 "search-select-option-active": index === highlightedIndex,
                                             })}
                                         >
-                                            {titleCase(option.description)}
+                                            {option.description}
                                         </li>
                                     ))
                                 ) : (
@@ -196,7 +195,7 @@ export const DropdownSelect = forwardRef<HTMLInputElement, DropdownSelectProps>(
                                             "search-select-option-active": index === highlightedIndex,
                                         })}
                                     >
-                                        {titleCase(option.description)}
+                                        {option.description}
                                     </li>
                                 ))
                             ) : (

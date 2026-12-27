@@ -41,9 +41,9 @@ export const FormField = ({label, htmlFor, required, hint, error, className, chi
 
     return (
         <div className={cn("space-y-1.5", className)}>
-            <label htmlFor={ids.id} className="block text-sm font-medium text-fg">
+            <label htmlFor={ids.id} className="form-label">
                 {label}
-                {required && <span aria-hidden="true" className="ms-0.5 text-status-danger">*</span>}
+                {required && <span aria-hidden="true">*</span>}
                 {required && <span className="sr-only"> (obligatorio)</span>}
             </label>
             {content}

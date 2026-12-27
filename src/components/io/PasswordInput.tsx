@@ -10,7 +10,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputParams>(
         const toggleVisibility = () => setShow(prev => !prev);
 
         const ids = useFieldIds(props.id);
-        const labelClassName = clsx('form-label text-md mb-1', {
+        const labelClassName = clsx('form-label', {
             'text-status-danger': Boolean(error),
         });
 
@@ -20,9 +20,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputParams>(
                     <div className="relative w-fit">
                         <label htmlFor={ids.id} className={labelClassName}>
                             {label}
-                            {props.required && <small className="text-4xs absolute -right-2">
-                                <i className="fa fa-asterisk"/>
-                            </small>}
+                            {props.required && <span aria-hidden="true">*</span>}
                         </label>
                     </div>
                 )}

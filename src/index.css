@@ -145,9 +145,32 @@
             white-space: normal;
         }
 
+        /* `position` retiene dentro del desplazamiento el texto oculto para lectores de pantalla. */
         :where(div):has(> .table-shell) {
+            position: relative;
+            container-type: inline-size;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+        }
+
+        /* El aviso de tabla vacía se queda a la vista aunque la tabla sea más ancha que la pantalla. */
+        .table-shell .empty-state {
+            position: sticky;
+            left: 1rem;
+            width: calc(100cqw - 2rem);
+        }
+
+        /* La acción de la fila queda fija a la derecha. */
+        .table-shell td:last-child:has(.table-link) {
+            position: sticky;
+            right: 0;
+            background: var(--surface);
+            box-shadow: -10px 0 10px -10px color-mix(in srgb, var(--text-primary) 25%, transparent);
+        }
+
+        .table-shell:has(td:last-child .table-link) th:last-child {
+            position: sticky;
+            right: 0;
         }
     }
 
@@ -261,8 +284,8 @@
     }
 
     .form-label {
-        @apply mb-1.5 block text-sm font-semibold;
-        color: var(--text-primary);
+        @apply mb-1 block text-xs font-semibold;
+        color: var(--text-secondary);
     }
 
     .input,
@@ -866,33 +889,39 @@
         display: none;
     }
 
-    .detail-badge-success {
-        color: var(--success);
-        background: var(--success-soft);
+    /* Los estados se muestran como punto de color y texto. */
+    .detail-badge-success,
+    .detail-badge-muted {
+        @apply px-0 text-sm font-medium;
+        color: var(--text-secondary);
+        background: transparent;
     }
 
-    .detail-badge-muted {
-        color: var(--text-tertiary);
-        background: var(--surface-soft);
+    .detail-badge-success .detail-badge-dot,
+    .detail-badge-muted .detail-badge-dot {
+        @apply h-2.5 w-2.5;
     }
+
+    .detail-badge-success .detail-badge-dot { background: var(--success); }
+    .detail-badge-muted .detail-badge-dot { background: var(--text-tertiary); }
 
     /* Estados de facturas y recibos */
     .billing-pill {
-        @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+        @apply inline-flex items-center gap-1.5 whitespace-nowrap text-sm;
+        color: var(--text-secondary);
     }
 
     .billing-pill::before {
-        @apply h-1.5 w-1.5 rounded-full;
+        @apply h-2.5 w-2.5 shrink-0 rounded-full;
         content: "";
-        background: currentColor;
+        background: var(--text-tertiary);
     }
 
-    .billing-pill-success { color: var(--success); background: var(--success-soft); }
-    .billing-pill-warning { color: var(--warning); background: var(--warning-soft); }
-    .billing-pill-partial { color: var(--partial); background: var(--partial-soft); }
-    .billing-pill-danger { color: var(--danger); background: var(--danger-soft); }
-    .billing-pill-info { color: var(--accent); background: var(--accent-soft); }
-    .billing-pill-muted { color: var(--text-tertiary); background: var(--surface-soft); }
+    .billing-pill-success::before { background: var(--success); }
+    .billing-pill-warning::before { background: var(--warning); }
+    .billing-pill-partial::before { background: var(--partial); }
+    .billing-pill-danger::before { background: var(--danger); }
+    .billing-pill-info::before { background: var(--accent); }
 
     /* Recibo imprimible: al imprimir solo se ve el recibo */
     @media print {
@@ -926,6 +955,11 @@
 
     .detail-section .table-shell th {
         background: var(--surface-muted);
+    }
+
+    /* Las tablas de las fichas llevan el mismo margen que las de los listados. */
+    .detail-section > div:has(> .table-shell) {
+        @apply p-3 sm:p-4 lg:p-5;
     }
 
     .info-list {

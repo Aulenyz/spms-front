@@ -12,7 +12,7 @@ export interface TextareaInputParams
 
 const TextareaInputRender = ({error, label, ...props}: TextareaInputParams, ref: ForwardedRef<HTMLTextAreaElement>) => {
     const ids = useFieldIds(props.id);
-    const labelClassName = clsx("form-label text-md mb-1", {
+    const labelClassName = clsx("form-label", {
         "text-status-danger": Boolean(error),
     });
 
@@ -23,9 +23,7 @@ const TextareaInputRender = ({error, label, ...props}: TextareaInputParams, ref:
                     <label htmlFor={ids.id} className={labelClassName}>
                         {label}
                         {props.required && (
-                            <small className="text-4xs absolute -right-2">
-                                <i className="fa fa-asterisk"/>
-                            </small>
+                            <span aria-hidden="true">*</span>
                         )}
                     </label>
                 </div>

@@ -185,6 +185,7 @@ export const secondaryQuickLinks: NavigationItem[] = [
     {
         label: "Reportes",
         icon: "fa-file-lines",
+        badge: "Pronto",
         authority: AuthorityKey.REPORTS_VIEW,
     },
     {

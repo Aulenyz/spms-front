@@ -89,7 +89,7 @@ export const ExcuseListPage = () => {
                             <i className="fa fa-plus"/>Nueva excusa
                         </button>}/>
 
-            <DataTableCard title="Listado de excusas" description="Filtra por estado, curso y fechas." filters={filterBar} filtersLayout="row"
+            <DataTableCard title="Listado de excusas" description="Filtra por estado, curso y fechas." filters={filterBar}
                            footer={excuses.content.length > 0 && <Pager page={excuses} onChange={setPage}
                                                                         onPageSizeChange={(value) => {setSize(value); reset();}}/>}>
                 {invalidRange ? (
