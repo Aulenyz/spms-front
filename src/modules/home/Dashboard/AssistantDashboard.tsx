@@ -1,6 +1,5 @@
 import {FormEvent, KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore} from "react";
 import {createPortal} from "react-dom";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {currentTone} from "../../../components/overlay/currentTone.ts";
 import {Drawer} from "../../../components/overlay/Drawer.tsx";
 import {IconButton} from "../../../components/ui/Button.tsx";
@@ -8,19 +7,15 @@ import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
-import {useCompany} from "../../../contexts/CompanyContext.tsx";
 import {DashboardChart, DashboardTag, DateSpan, defaultPeriod, spanText} from "../../../domain/dashboard/Dashboard.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {StorageItem} from "../../../domain/types/StorageItem.ts";
-import {AssistantChart, AssistantService} from "../../../services/assistant/AssistantService.ts";
-import {apiErrorMessage, isNotFound} from "../../../utils/apiError.ts";
+import {AssistantChart} from "../../../services/assistant/AssistantService.ts";
 import {LocalStorage} from "../../../utils/LocalStorage.ts";
-import {notifyError} from "../../../utils/notify.ts";
 import {AulaLogo} from "../../assistant/AulaLogo.tsx";
 import {ChatEntries} from "../../assistant/ChatEntries.tsx";
 import {ConversationHistory} from "../../assistant/ConversationHistory.tsx";
 import {useAssistantStatus} from "../../assistant/useAiAssistant.ts";
-import {dropFromHistory} from "../../assistant/historyCache.ts";
 import {useAulaChat} from "../../assistant/useAulaChat.ts";
 import {ChartCard} from "./ChartCard.tsx";
 import {useDashboardFilters} from "./useDashboard.ts";
@@ -64,10 +59,8 @@ const useWideScreen = () => useSyncExternalStore(
 /** La conversación y su historial. `period` es el período escolar actual, al que se refiere lo que no diga fechas. */
 const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}) => {
     const {current} = useAuthContext();
-    const {rnc} = useCompany();
-    const queryClient = useQueryClient();
     const firstName = current?.info?.firstname?.trim().split(/\s+/)[0];
-    const chat = useAulaChat("dashboard", period);
+    const chat = useAulaChat(period);
     const wide = useWideScreen();
     // El menú del historial abre al lado y se recuerda cómo quedó; el panel del teléfono empieza siempre cerrado
     const [docked, setDocked] = useState(() => !LocalStorage.getOr(StorageItem.AssistantHistoryClosed, false));
@@ -78,16 +71,6 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
         setDocked(open);
         LocalStorage.set(StorageItem.AssistantHistoryClosed, !open);
     };
-    const opening = useMutation({
-        mutationFn: (id: number) => AssistantService.instance.conversation(id),
-        onMutate: () => chat.entries[chat.entries.length - 1],
-        onSuccess: (conversation, _, seen) => chat.open(conversation, seen),
-        onError: (error, id) => {
-            notifyError(apiErrorMessage(error, "No se pudo abrir la conversación."));
-            if (isNotFound(error)) dropFromHistory(queryClient, rnc, id);
-        },
-    });
-    const busy = chat.pending || chat.saving || opening.isPending;
     const [input, setInput] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
     const count = chat.entries.length;
@@ -99,17 +82,20 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     }, [count, chat.conversationId]);
 
     const ask = (text: string) => {
-        if (!opening.isPending && chat.ask(text)) setInput("");
+        if (chat.ask(text)) setInput("");
     };
 
-    const openConversation = (id: number) => {
-        setShowDrawer(false);
-        // La que está a la vista no se vuelve a cargar: conserva sus pagos por confirmar
-        if (id !== chat.conversationId) opening.mutate(id);
-    };
-
+    // En el teléfono, elegir en el menú lo cierra
     const history = (
-        <ConversationHistory currentId={chat.conversationId} disabled={busy} onOpen={openConversation}
+        <ConversationHistory currentId={chat.conversationId} disabled={chat.busy}
+                             onNew={() => {
+                                 setShowDrawer(false);
+                                 chat.reset();
+                             }}
+                             onOpen={(id) => {
+                                 setShowDrawer(false);
+                                 chat.load(id);
+                             }}
                              onDeleted={(id) => id === chat.conversationId && chat.reset()}/>
     );
 
@@ -133,13 +119,14 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                         {period && <>Período actual: {spanText(period)}</>}
                     </p>
                     <div className="ms-auto flex flex-wrap items-center gap-2">
-                        {count > 0 && (
-                            <button type="button" className="btn btn-sm" onClick={chat.reset} disabled={busy}>
-                                <i className="fa fa-rotate-left" aria-hidden="true"/>Nueva conversación
+                        {/* Con el menú a la vista, «Chat nuevo» está dentro */}
+                        {count > 0 && !historyOpen && (
+                            <button type="button" className="btn btn-sm" onClick={chat.reset} disabled={chat.busy}>
+                                <i className="fa fa-pen-to-square" aria-hidden="true"/>Chat nuevo
                             </button>
                         )}
                         <button type="button" className="btn btn-sm" aria-expanded={historyOpen} onClick={() => showHistory(!historyOpen)}>
-                            <i className="fa fa-clock-rotate-left" aria-hidden="true"/>Historial
+                            <i className="fa fa-table-columns" aria-hidden="true"/>Historial
                         </button>
                     </div>
                 </div>
@@ -174,7 +161,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                 )}
 
                 <div ref={listRef} className="space-y-4 text-sm leading-6 [&_[data-role=user]]:scroll-mt-24" aria-live="polite">
-                    <ChatEntries chat={chat} locked={opening.isPending} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
+                    <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
                 </div>
 
                 <div className="sticky bottom-3 z-10 mt-auto rounded-[22px] border border-line bg-surface p-2 shadow-soft">
@@ -182,7 +169,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                         <textarea rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
                                   onChange={(event) => setInput(event.target.value)} placeholder="Pregunta o pide una comparación…"
                                   className="textarea max-h-40 min-h-[44px] flex-1 resize-none border-0 bg-transparent text-sm" aria-label="Mensaje"/>
-                        <button type="submit" className="btn btn-primary h-11 w-11 rounded-full p-0" disabled={!input.trim() || chat.pending || opening.isPending}
+                        <button type="submit" className="btn btn-primary h-11 w-11 rounded-full p-0" disabled={!input.trim() || chat.pending || chat.loading}
                                 aria-label="Enviar">
                             <i className="fa fa-paper-plane" aria-hidden="true"/>
                         </button>

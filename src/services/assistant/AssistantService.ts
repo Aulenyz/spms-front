@@ -116,11 +116,11 @@ export class AssistantService extends BaseService<ChatReply> {
     }
 
     /**
-     * `range` son las fechas que muestra la pantalla: las preguntas sin fechas se refieren a ellas. Con `history` la
-     * pregunta y su respuesta se guardan, en la conversación indicada o en una nueva.
+     * `range` son las fechas que muestra la pantalla: las preguntas sin fechas se refieren a ellas. La pregunta y su
+     * respuesta se guardan en el historial, en la conversación indicada o en una nueva.
      */
-    chat(messages: ChatMessage[], range?: {from: string; to: string}, history?: {conversationId?: number}): Promise<ChatReply> {
-        return this.post<ChatReply>("/chat", {messages, range, keep: history ? true : undefined, conversationId: history?.conversationId});
+    chat(messages: ChatMessage[], range?: {from: string; to: string}, conversationId?: number): Promise<ChatReply> {
+        return this.post<ChatReply>("/chat", {messages, range, keep: true, conversationId});
     }
 
     /** `before` es la última conversación ya recibida; sin ella, la primera página. */
