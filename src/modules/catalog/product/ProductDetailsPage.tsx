@@ -24,6 +24,7 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {ProductService} from "../../../services/product/ProductService.ts";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {RightModal} from "../../../components/shared/RightModal.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
@@ -72,6 +73,7 @@ export const ProductDetailsPage = () => {
     const [newPrice, setNewPrice] = useState("");
     const [changeReason, setChangeReason] = useState("");
     const [savingPrice, setSavingPrice] = useState(false);
+    const [confirmingInactive, setConfirmingInactive] = useState(false);
     const [showPriceForm, setShowPriceForm] = useState(false);
     const [showEditForm, setShowEditForm] = useState(false);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -95,6 +97,7 @@ export const ProductDetailsPage = () => {
         } catch (error) {
             toast.error(getApiErrorMessage(error) ?? "No se pudo cambiar el estado.");
         } finally {
+            setConfirmingInactive(false);
             setUpdatingStatus(false);
         }
     };
@@ -187,7 +190,8 @@ export const ProductDetailsPage = () => {
                 </>}
                 actions={canEdit && <>
                     {!product.systemKey && (
-                        <button type="button" className="btn btn-sm" disabled={updatingStatus} onClick={() => void toggleStatus()}>
+                        <button type="button" className="btn btn-sm" disabled={updatingStatus}
+                                onClick={() => product.status === ProductStatus.ACTIVE ? setConfirmingInactive(true) : void toggleStatus()}>
                             <i className={product.status === ProductStatus.ACTIVE ? "fa fa-circle-pause" : "fa fa-circle-check"}/>
                             {product.status === ProductStatus.ACTIVE ? "Inactivar" : "Activar"}
                         </button>
@@ -262,6 +266,11 @@ export const ProductDetailsPage = () => {
                 <ProductForm product={product} onDone={() => setShowEditForm(false)}
                              onSaved={() => void reload(product.id)}/>
             </RightModal>
+
+            <ConfirmDialog isOpen={confirmingInactive} title={`Inactivar ${product.name}`}
+                           description="Dejará de estar disponible para nuevos cobros. Puedes activarlo de nuevo."
+                           confirmLabel="Inactivar" loading={updatingStatus}
+                           onConfirm={() => void toggleStatus()} onCancel={() => setConfirmingInactive(false)}/>
 
             <RightModal
                 title="Cambiar precio"

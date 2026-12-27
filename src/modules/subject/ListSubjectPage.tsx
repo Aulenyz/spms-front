@@ -14,6 +14,7 @@ import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {SubjectFilter} from "../../domain/filters/course/SubjectFilter.tsx";
 import {SubjectBreadcrumb} from "../breadcrumb/SubjectBreadcrumb.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
+import {ConfirmDialog} from "../../components/overlay/ConfirmDialog.tsx";
 import {SubjectForm} from "./SubjectForm.tsx";
 import {CourseActivePill} from "../../components/io/output/pill/CourseActivePill.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
@@ -41,6 +42,7 @@ export const ListSubjectPage = () => {
     const [editing, setEditing] = useState<Subject | null>(null);
     const [menuId, setMenuId] = useState<number | null>(null);
     const [togglingId, setTogglingId] = useState<number | null>(null);
+    const [deactivating, setDeactivating] = useState<Subject | null>(null);
     const menuRef = useRef<HTMLDivElement | null>(null);
 
     const queryClient = useQueryClient();
@@ -75,6 +77,20 @@ export const ListSubjectPage = () => {
     }, []);
 
     const refresh = () => void queryClient.invalidateQueries({queryKey: queryKeys.subjects.all});
+
+    const changeStatus = (subject: Subject) => {
+        setTogglingId(subject.id);
+        subjectService
+            .updateStatus(subject.id)
+            .then(() => {
+                toast.success("Estado actualizado satisfactoriamente.");
+                setMenuId(null);
+                setDeactivating(null);
+                refresh();
+            })
+            .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))
+            .finally(() => setTogglingId(null));
+    };
 
     const pagerPage: Page<Subject> = {
         ...subjects,
@@ -184,16 +200,9 @@ export const ListSubjectPage = () => {
                                                                 type="button"
                                                                 disabled={togglingId === subject.id}
                                                                 onClick={() => {
-                                                                    setTogglingId(subject.id);
-                                                                    subjectService
-                                                                        .updateStatus(subject.id)
-                                                                        .then(() => {
-                                                                            toast.success("Estado actualizado satisfactoriamente.");
-                                                                            setMenuId(null);
-                                                                            refresh();
-                                                                        })
-                                                                        .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))
-                                                                        .finally(() => setTogglingId(null));
+                                                                    if (!subject.active) return changeStatus(subject);
+                                                                    setMenuId(null);
+                                                                    setDeactivating(subject);
                                                                 }}
                                                                 className="profile-menu-item w-full"
                                                             >
@@ -221,6 +230,11 @@ export const ListSubjectPage = () => {
                     </div>
                 ))}
             </DataTableCard>
+
+            <ConfirmDialog isOpen={deactivating !== null} title={`Inactivar ${deactivating?.name ?? "materia"}`}
+                           description="Dejará de estar disponible para nuevas asignaciones. Puedes activarla de nuevo."
+                           confirmLabel="Inactivar" loading={togglingId !== null}
+                           onConfirm={() => deactivating && changeStatus(deactivating)} onCancel={() => setDeactivating(null)}/>
 
             <LeftModal
                 title="Nueva materia"
