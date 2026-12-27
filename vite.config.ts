@@ -12,6 +12,12 @@ const vendorChunks: Record<string, string[]> = {
     'vendor-ui': ['clsx'],
 };
 
+/**
+ * Hooks y observadores de react-query. El arranque solo necesita el cliente y su proveedor, así que van en un chunk
+ * aparte que descargan las pantallas.
+ */
+const queryHooks = /[\\/](use\w+|\w+Observer|suspense|errorBoundaryUtils|QueryErrorResetBoundary)\.js$/;
+
 const packageName = (id: string): string | undefined => {
     const match = id.split('node_modules/').pop()?.match(/^(@[^/]+\/[^/]+|[^/]+)/);
     return match?.[1];
@@ -27,6 +33,7 @@ export default defineConfig({
                     if (!id.includes('node_modules') || id.endsWith('.css')) return undefined;
                     const name = packageName(id);
                     if (!name) return undefined;
+                    if (name.startsWith('@tanstack/') && queryHooks.test(id)) return 'vendor-query-hooks';
                     for (const [chunk, packages] of Object.entries(vendorChunks)) {
                         if (packages.some((pkg) => name === pkg || name.startsWith(`${pkg}/`))) return chunk;
                     }
