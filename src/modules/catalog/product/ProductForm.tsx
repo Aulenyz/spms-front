@@ -20,6 +20,9 @@ import {TaxCategoryService} from "../../../services/product/TaxCategoryService.t
 import {Pagination} from "../../../domain/filters/Page.ts";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
+import {FormField} from "../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 
 const productService = ProductService.instance;
 const categoryService = ProductCategoryService.instance;
@@ -143,7 +146,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
             const saved = editing && product
                 ? await productService.updateProduct(product.id, payload)
                 : await productService.createProduct(payload);
-            toast.success(editing ? "Concepto actualizado." : "Concepto creado.");
+            toast.success(editing ? "Concepto actualizado con éxito." : "Concepto creado con éxito.");
             onSaved(saved);
             onDone();
         } catch (error) {
@@ -153,62 +156,60 @@ export const ProductForm = ({product, onDone, onSaved}: {
         }
     };
 
+    const priceError = values.price !== "" && !(price > 0) ? "El precio debe ser mayor que cero."
+        : price > MAX_PRICE ? MAX_PRICE_MESSAGE : undefined;
+
     return (
         <form className="flex h-full min-h-0 flex-col" onSubmit={submit}>
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-4">
-                {locked && (
-                    <p className="rounded-[12px] px-3 py-2 text-xs" style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                        <i className="fa fa-lock me-1"/>Concepto del sistema: se cobra una vez por estudiante en cada año escolar.
-                        Puedes cambiar el nombre, la descripción, el impuesto y las fechas.
-                    </p>
-                )}
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon={locked ? "fa-lock" : editing ? "fa-pen-to-square" : "fa-box-open"}>
+                    {locked
+                        ? "Concepto del sistema: se cobra una vez por estudiante en cada año escolar. Puedes cambiar el nombre, la descripción, el impuesto y las fechas."
+                        : editing
+                            ? "El precio no se edita aquí: usa «Cambiar precio» para que quede en el historial."
+                            : "Define qué se cobra, cuánto cuesta y cada cuánto se cobra."}
+                </FormIntro>
 
                 <Group title="Datos del concepto">
-                    <label className="block">
-                        <span className="form-label">Nombre *</span>
+                    <FormField label="Nombre" required>
                         <input className="input input-sm" value={values.name} maxLength={128} autoFocus
                                onChange={(event) => set("name", event.target.value)} placeholder="Ej.: Mensualidad, Transporte, Libro de Matemáticas"/>
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                        <label className="block">
-                            <span className="form-label">Categoría *</span>
+                    </FormField>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <FormField label="Categoría" required>
                             <select className="select select-sm" value={values.categoryId} disabled={locked}
                                     onChange={(event) => set("categoryId", event.target.value)}>
                                 <option value="">Selecciona</option>
                                 {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                             </select>
-                        </label>
-                        <label className="block">
-                            <span className="form-label">Tipo *</span>
+                        </FormField>
+                        <FormField label="Tipo" required>
                             <select className="select select-sm" value={values.type} disabled={locked}
                                     onChange={(event) => set("type", event.target.value as ProductType)}>
                                 {Object.values(ProductType).map((type) => <option key={type} value={type}>{ProductTypeLabel[type]}</option>)}
                             </select>
-                        </label>
+                        </FormField>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                         {!editing && (
-                            <label className="block">
-                                <span className="form-label">Precio *</span>
+                            <FormField label="Precio" required error={priceError}>
                                 <input className="input input-sm" type="number" min={0} max={MAX_PRICE} step="0.01" value={values.price}
                                        onChange={(event) => set("price", event.target.value)} placeholder="0.00"/>
-                                {values.price !== "" && !(price > 0) && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">El precio debe ser mayor que cero.</span>}
-                                {price > MAX_PRICE && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">{MAX_PRICE_MESSAGE}</span>}
-                            </label>
+                            </FormField>
                         )}
-                        {taxesEnabled && <label className={editing ? "col-span-2 block" : "block"}>
-                            <span className="form-label">Impuesto *</span>
-                            <select className="select select-sm" value={values.taxCategoryId}
-                                    onChange={(event) => set("taxCategoryId", event.target.value)}>
-                                {activeTaxes.map((tax) => <option key={tax.id} value={tax.id}>{formatTaxRate(tax)}</option>)}
-                            </select>
-                        </label>}
+                        {taxesEnabled && (
+                            <FormField label="Impuesto" required className={editing ? "sm:col-span-2" : undefined}>
+                                <select className="select select-sm" value={values.taxCategoryId}
+                                        onChange={(event) => set("taxCategoryId", event.target.value)}>
+                                    {activeTaxes.map((tax) => <option key={tax.id} value={tax.id}>{formatTaxRate(tax)}</option>)}
+                                </select>
+                            </FormField>
+                        )}
                     </div>
-                    <label className="block">
-                        <span className="form-label">Código</span>
+                    <FormField label="Código (opcional)">
                         <input className="input input-sm uppercase" value={values.code} maxLength={32} disabled={locked}
-                               onChange={(event) => set("code", event.target.value)} placeholder="Opcional, para identificarlo rápido"/>
-                    </label>
+                               onChange={(event) => set("code", event.target.value)} placeholder="Para identificarlo rápido"/>
+                    </FormField>
                 </Group>
 
                 <Group title="¿Cómo se cobra?">
@@ -219,20 +220,18 @@ export const ProductForm = ({product, onDone, onSaved}: {
                                 icon="fa-rotate" title="Recurrente" hint="Se repite cada cierto tiempo"/>
                     </div>
                     {values.recurring && (
-                        <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                                <span className="form-label">Frecuencia *</span>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <FormField label="Frecuencia" required>
                                 <select className="select select-sm" value={values.intervalMonths}
                                         onChange={(event) => set("intervalMonths", event.target.value)}>
                                     {INTERVALS.map((months) => <option key={months} value={months}>{intervalLabel(months)}</option>)}
                                 </select>
-                            </label>
-                            <label className="block">
-                                <span className="form-label">Día de pago *</span>
+                            </FormField>
+                            <FormField label="Día de pago" required>
                                 <input className="input input-sm" type="number" min={1} max={28} value={values.billingDay}
                                        onChange={(event) => set("billingDay", event.target.value)}/>
-                            </label>
-                            <label className="col-span-2 flex items-start gap-3 rounded-xl border p-3" style={{borderColor: "var(--border-soft)"}}>
+                            </FormField>
+                            <label className="flex items-start gap-3 rounded-xl border p-3 sm:col-span-2" style={{borderColor: "var(--border-soft)"}}>
                                 <input type="checkbox" className="checkbox checkbox-sm checkbox-primary mt-0.5" checked={values.autoCharge}
                                        onChange={(event) => set("autoCharge", event.target.checked)}/>
                                 <span>
@@ -247,19 +246,17 @@ export const ProductForm = ({product, onDone, onSaved}: {
                 </Group>
 
                 <Group title="¿Cuándo se cobra?" hint="Déjalo vacío si se puede cobrar en cualquier fecha.">
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <span className="form-label">Desde</span>
-                            <DatePicker clearable placeholder="Sin fecha" value={values.startDate}
-                                        max={values.endDate || undefined} onChange={(value) => set("startDate", value)}/>
-                        </div>
-                        <div>
-                            <span className="form-label">Hasta</span>
-                            <DatePicker clearable placeholder="Sin fecha" value={values.endDate}
-                                        min={values.startDate || undefined} onChange={(value) => set("endDate", value)}/>
-                        </div>
+                    <div className="space-y-1.5">
+                        <span className="form-label">Desde (opcional)</span>
+                        <DatePicker clearable placeholder="Sin fecha" value={values.startDate}
+                                    max={values.endDate || undefined} onChange={(value) => set("startDate", value)}/>
                     </div>
-                    {!datesValid && <p className="text-xs text-[var(--danger)]">La fecha final no puede ser anterior a la inicial.</p>}
+                    <div className="space-y-1.5">
+                        <span className="form-label">Hasta (opcional)</span>
+                        <DatePicker clearable placeholder="Sin fecha" value={values.endDate}
+                                    min={values.startDate || undefined} onChange={(value) => set("endDate", value)}/>
+                        {!datesValid && <p role="alert" className="text-xs font-medium text-status-danger">La fecha final no puede ser anterior a la inicial.</p>}
+                    </div>
                 </Group>
 
                 <Group title="Límite por estudiante" hint="Cuántas veces se le puede cobrar a un mismo estudiante en el año escolar.">
@@ -272,29 +269,21 @@ export const ProductForm = ({product, onDone, onSaved}: {
                                 title="Varias"/>
                     </div>
                     {values.limitMode === "custom" && (
-                        <label className="block">
-                            <span className="form-label">Máximo de veces *</span>
+                        <FormField label="Máximo de veces" required>
                             <input className="input input-sm" type="number" min={1} value={values.maxPerStudent}
                                    onChange={(event) => set("maxPerStudent", event.target.value)}/>
-                        </label>
+                        </FormField>
                     )}
                 </Group>
 
-                <label className="block">
-                    <span className="form-label">Descripción</span>
+                <FormField label="Descripción (opcional)">
                     <textarea className="textarea min-h-[80px] resize-none" maxLength={1000} value={values.description}
                               onChange={(event) => set("description", event.target.value)}
                               placeholder="Qué incluye este concepto"/>
-                </label>
+                </FormField>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t px-5 py-4" style={{borderColor: "var(--border-soft)"}}>
-                <button type="button" className="btn btn-sm" onClick={onDone} disabled={saving}>Cancelar</button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={saving || !valid}>
-                    <i className={saving ? "fa fa-spinner fa-spin" : "fa fa-check"}/>
-                    {saving ? "Guardando..." : editing ? "Guardar cambios" : "Crear concepto"}
-                </button>
-            </div>
+            <FormFooter onCancel={onDone} pending={saving} disabled={!valid}/>
         </form>
     );
 };
@@ -315,7 +304,7 @@ const Choice = ({active, disabled, onClick, icon, title, hint}: {
     title: string;
     hint?: string;
 }) => (
-    <button type="button" disabled={disabled} onClick={onClick}
+    <button type="button" disabled={disabled} onClick={onClick} aria-pressed={active}
             className="rounded-[12px] border px-3 py-2.5 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-60"
             style={{
                 borderColor: active ? "var(--accent)" : "var(--border-soft)",

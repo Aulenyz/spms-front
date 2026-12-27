@@ -27,7 +27,7 @@ export const StudentPicker = ({value, onChange, label = "Estudiante"}: {
     }));
     return (
         <label className="block">
-            <span className="form-label mb-1 block text-sm font-semibold">{label}</span>
+            <span className="form-label">{label}<span aria-hidden="true">*</span></span>
             <SearchSelect
                 text="Busca por nombre o documento"
                 hasError={false}

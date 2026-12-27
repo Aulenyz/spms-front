@@ -87,7 +87,7 @@ export const GuardiansStep = ({student, payerId, onPayer}: Props) => {
 
             {adding && (
                 <div className="space-y-4 rounded-2xl border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                    <h4 className="text-sm font-bold" style={{color: "var(--text-primary)"}}>Nuevo representante</h4>
+                    <h4 className="text-sm font-bold" style={{color: "var(--text-primary)"}}>Agregar representante</h4>
                     <GuardianForm studentId={student.id} onSaved={saved}
                                   onCancel={guardians.length > 0 ? () => setAdding(false) : undefined}/>
                 </div>

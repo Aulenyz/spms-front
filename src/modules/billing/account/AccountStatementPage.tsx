@@ -1,7 +1,6 @@
 import {ReactNode, useState} from "react";
-import {Link, useNavigate, useParams} from "react-router-dom";
+import {Link, useParams} from "react-router-dom";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
-import clsx from "clsx";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {AccountService, InvoiceService, ReceiptService} from "../../../services/billing/BillingService.ts";
 import {Page, Pagination} from "../../../domain/filters/Page.ts";
@@ -9,6 +8,11 @@ import {formatDate, money, invoiceLink, receiptLink} from "../../../domain/billi
 import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
+import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
+import {StatusDot} from "../../../components/ui/data/StatusDot.tsx";
+import {Tabs} from "../../../components/ui/Tabs.tsx";
+import {Button} from "../../../components/ui/Button.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {Pager} from "../../../components/io/input/Pager.tsx";
 import {ExportExcelButton} from "../../../components/ui/data/ExportExcelButton.tsx";
@@ -31,31 +35,49 @@ const TABS: {key: Tab; label: string; icon: string}[] = [
 ];
 const PAGE_SIZE = 10;
 
-/** Lista de una pestaña: tabla, vacío, carga y paginación con el mismo diseño en las tres. */
-const PagedSection = <T, >({title, description, query, empty, actions, onPage, children}: {
+/** Lista de una pestaña: tabla con su carga, error o vacío y la paginación, igual en las tres. */
+const PagedSection = <T, >({title, description, query, empty, actions, onPage, columns, children}: {
     title: string;
     description?: string;
     query: {data?: Page<T>; error: unknown; isPending: boolean; isError: boolean; refetch: () => unknown};
     empty: string;
     actions: ReactNode;
     onPage: (page: number) => void;
-    children: (rows: T[]) => ReactNode;
-}) => (
-    <DetailSection title={title} description={description} actions={actions} flush>
-        {query.isPending ? <LoadingContent loading className="py-12"><span/></LoadingContent>
-            : query.isError && !query.data ? <LoadError title="No se pudo cargar esta lista" error={query.error} onRetry={() => void query.refetch()} compact/>
-            : !query.data || query.data.content.length === 0 ? (
-                <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>{empty}</p>
-            ) : (
-                <>
-                    <div className="overflow-x-auto">{children(query.data.content)}</div>
-                    <div className="border-t px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
-                        <Pager page={query.data} onChange={onPage}/>
-                    </div>
-                </>
+    /** Celdas `th` del encabezado. */
+    columns: ReactNode[];
+    children: (row: T) => ReactNode;
+}) => {
+    const rows = query.data?.content ?? [];
+    return (
+        <DetailSection title={title} description={description} actions={actions} flush>
+            <div className="p-3 sm:p-4 lg:p-5">
+                <div className="relative overflow-x-auto">
+                    <table className="table-shell" aria-busy={query.isPending || undefined}>
+                        <caption className="sr-only">{title}</caption>
+                        <thead><tr>{columns}</tr></thead>
+                        <tbody>
+                        <TableState colSpan={columns.length}
+                                    loading={query.isPending}
+                                    failed={query.isError && rows.length === 0}
+                                    error={query.error}
+                                    onRetry={() => void query.refetch()}
+                                    errorTitle="No se pudo cargar esta lista"
+                                    empty={!query.isPending && !query.isError && rows.length === 0}
+                                    emptyTitle={empty}
+                                    emptyDescription=""/>
+                        {rows.map(children)}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {query.data && rows.length > 0 && (
+                <div className="px-3 pb-3 sm:px-4 lg:px-5">
+                    <Pager page={query.data} onChange={onPage}/>
+                </div>
             )}
-    </DetailSection>
-);
+        </DetailSection>
+    );
+};
 
 /**
  * Estado de cuenta de un estudiante: los totales vienen del servidor en una sola consulta y cada lista
@@ -63,7 +85,6 @@ const PagedSection = <T, >({title, description, query, empty, actions, onPage, c
  */
 export const AccountStatementPage = () => {
     const {studentId = ""} = useParams();
-    const navigate = useNavigate();
     const {hasAuthority} = useAuthContext();
     const canSeeReceipts = hasAuthority(AuthorityKey.PAYMENTS_VIEW);
     const tabs = TABS.filter((item) => item.key !== "receipts" || canSeeReceipts);
@@ -122,6 +143,8 @@ export const AccountStatementPage = () => {
     return (
         <div className="space-y-6">
             <DetailHeader
+                backTo="/accounts/list"
+                backLabel="Volver"
                 avatar={statement.student.name}
                 title={statement.student.name}
                 subtitle={<>
@@ -143,15 +166,17 @@ export const AccountStatementPage = () => {
                         </span>
                     )}
                 </>}
-                badges={Number(statement.due) > 0
-                    ? <span className={`billing-pill billing-pill-${Number(statement.overdue) > 0 ? "danger" : "warning"}`}>
-                        {Number(statement.overdue) > 0 ? "Con atraso" : "Con saldo"}
-                      </span>
-                    : <span className="billing-pill billing-pill-success">Al día</span>}
+                badges={<span className="text-sm">
+                    {Number(statement.due) > 0
+                        ? <StatusDot tone={Number(statement.overdue) > 0 ? "danger" : "warning"}>
+                            {Number(statement.overdue) > 0 ? "Con atraso" : "Con saldo"}
+                        </StatusDot>
+                        : <StatusDot tone="success">Al día</StatusDot>}
+                </span>}
                 actions={Number(statement.due) > 0 && hasAuthority(AuthorityKey.COLLECTION_CREATE) ? (
-                    <button type="button" className="btn btn-sm btn-primary" onClick={() => setPaying(true)}>
-                        <i className="fa fa-receipt"/>Registrar pago
-                    </button>
+                    <Button size="sm" leadingIcon="fa-receipt" onClick={() => setPaying(true)}>
+                        Registrar pago
+                    </Button>
                 ) : undefined}
             />
 
@@ -169,95 +194,101 @@ export const AccountStatementPage = () => {
                 ))}
             </div>
 
-            <div className="section-tabs">
-                {tabs.map((item) => (
-                    <button key={item.key} type="button" onClick={() => setTab(item.key)}
-                            className={clsx("section-tab", {"section-tab-active": tab === item.key})}>
-                        <i className={`fa ${item.icon}`}/>{item.label}
-                    </button>
-                ))}
-            </div>
+            <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+                <Tabs.List aria-label="Listas del estado de cuenta">
+                    {tabs.map((item) => <Tabs.Trigger key={item.key} value={item.key} icon={item.icon}>{item.label}</Tabs.Trigger>)}
+                </Tabs.List>
 
-            {tab === "movements" && (
-                <PagedSection title="Movimientos" description="Cargos y pagos, del más reciente al más antiguo, con el saldo acumulado."
-                              query={movementsQuery} empty="Sin movimientos." onPage={setMovementsPage}
-                              actions={<ExportExcelButton dateRange fileName={fileName("movimientos")}
-                                                          fetchFile={(range) => AccountService.instance.exportMovements(studentId, range!)}/>}>
-                    {(movements) => (
-                        <table className="table-shell min-w-[640px]">
-                            <thead>
-                            <tr><th>Fecha</th><th>Documento</th><th>Descripción</th><th className="text-right">Cargo</th><th className="text-right">Pago</th><th className="text-right">Saldo</th></tr>
-                            </thead>
-                            <tbody>
-                            {movements.map((movement) => (
-                                <tr key={`${movement.type}-${movement.documentId}`}>
-                                    <td className="whitespace-nowrap">{formatDate(movement.date)}</td>
-                                    <td className="whitespace-nowrap">
-                                        {movement.type === "INVOICE"
-                                            ? <Link to={invoiceLink(movement.document)} className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
-                                            : <PermittedLink authority={AuthorityKey.PAYMENTS_VIEW} to={receiptLink(movement.document)}
-                                                             className="font-semibold hover:text-[var(--accent)]">{movement.document}</PermittedLink>}
-                                    </td>
-                                    <td>{movement.description ?? "—"}</td>
-                                    <td className="text-right">{movement.charge ? money.format(movement.charge) : ""}</td>
-                                    <td className="text-right" style={{color: "var(--success)"}}>{movement.payment ? money.format(movement.payment) : ""}</td>
-                                    <td className="text-right font-semibold">{money.format(movement.balance)}</td>
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
-                    )}
-                </PagedSection>
-            )}
+                <Tabs.Content value="movements">
+                    <PagedSection title="Movimientos" description="Cargos y pagos, del más reciente al más antiguo, con el saldo acumulado."
+                                  query={movementsQuery} empty="Sin movimientos." onPage={setMovementsPage}
+                                  actions={<ExportExcelButton dateRange fileName={fileName("movimientos")}
+                                                              fetchFile={(range) => AccountService.instance.exportMovements(studentId, range!)}/>}
+                                  columns={[
+                                      <th key="date" scope="col">Fecha</th>,
+                                      <th key="document" scope="col">Documento</th>,
+                                      <th key="description" scope="col">Descripción</th>,
+                                      <th key="charge" scope="col" className="text-right">Cargo</th>,
+                                      <th key="payment" scope="col" className="text-right">Pago</th>,
+                                      <th key="balance" scope="col" className="text-right">Saldo</th>,
+                                  ]}>
+                        {(movement) => (
+                            <tr key={`${movement.type}-${movement.documentId}`}>
+                                <td className="whitespace-nowrap"><strong>{formatDate(movement.date)}</strong></td>
+                                <td className="whitespace-nowrap">
+                                    {movement.type === "INVOICE"
+                                        ? <Link to={invoiceLink(movement.document)} className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
+                                        : <PermittedLink authority={AuthorityKey.PAYMENTS_VIEW} to={receiptLink(movement.document)}
+                                                         className="font-semibold hover:text-[var(--accent)]">{movement.document}</PermittedLink>}
+                                </td>
+                                <td><span className="block min-w-[12rem] whitespace-normal">{movement.description ?? "—"}</span></td>
+                                <td className="whitespace-nowrap text-right">{movement.charge ? money.format(movement.charge) : ""}</td>
+                                <td className="whitespace-nowrap text-right" style={{color: "var(--success)"}}>{movement.payment ? money.format(movement.payment) : ""}</td>
+                                <td className="whitespace-nowrap text-right font-semibold">{money.format(movement.balance)}</td>
+                            </tr>
+                        )}
+                    </PagedSection>
+                </Tabs.Content>
 
-            {tab === "invoices" && (
-                <PagedSection title="Facturas" query={invoicesQuery} empty="Sin facturas." onPage={setInvoicesPage}
-                              actions={<ExportExcelButton dateRange fileName={fileName("facturas")}
-                                                          fetchFile={(range) => InvoiceService.instance.exportExcel({...studentFilter, ...range})}/>}>
-                    {(invoices) => (
-                        <table className="table-shell min-w-[640px]">
-                            <thead><tr><th>Factura</th><th>Vence</th><th className="text-right">Total</th><th className="text-right">Saldo</th><th>Estado</th></tr></thead>
-                            <tbody>
-                            {invoices.map((invoice) => (
-                                <tr key={invoice.id} className="cursor-pointer" onClick={() => navigate(invoiceLink(invoice.number))}>
-                                    <td>
-                                        <span className="font-semibold">{invoice.description || invoice.number}</span>
-                                        <span className="block text-xs text-[var(--text-tertiary)]">{invoice.number}</span>
-                                    </td>
-                                    <td className="whitespace-nowrap">{formatDate(invoice.dueDate)}</td>
-                                    <td className="text-right">{money.format(invoice.total)}</td>
-                                    <td className="text-right font-semibold">{money.format(invoice.due)}</td>
-                                    <td><InvoiceStatusPill status={invoice.status}/></td>
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
-                    )}
-                </PagedSection>
-            )}
+                <Tabs.Content value="invoices">
+                    <PagedSection title="Facturas" query={invoicesQuery} empty="Sin facturas." onPage={setInvoicesPage}
+                                  actions={<ExportExcelButton dateRange fileName={fileName("facturas")}
+                                                              fetchFile={(range) => InvoiceService.instance.exportExcel({...studentFilter, ...range})}/>}
+                                  columns={[
+                                      <th key="invoice" scope="col">Factura</th>,
+                                      <th key="due-date" scope="col">Vence</th>,
+                                      <th key="total" scope="col" className="text-right">Total</th>,
+                                      <th key="due" scope="col" className="text-right">Saldo</th>,
+                                      <th key="status" scope="col">Estado</th>,
+                                      <th key="actions" scope="col"><span className="sr-only">Acciones</span></th>,
+                                  ]}>
+                        {(invoice) => (
+                            <tr key={invoice.id}>
+                                <td>
+                                    <strong>{invoice.description || invoice.number}</strong>
+                                    <span className="block text-xs text-[var(--text-tertiary)]">{invoice.number}</span>
+                                </td>
+                                <td className="whitespace-nowrap">{formatDate(invoice.dueDate)}</td>
+                                <td className="whitespace-nowrap text-right">{money.format(invoice.total)}</td>
+                                <td className="whitespace-nowrap text-right font-semibold">{money.format(invoice.due)}</td>
+                                <td><InvoiceStatusPill status={invoice.status}/></td>
+                                <td className="text-right">
+                                    <TableDetailAction to={invoiceLink(invoice.number)} ariaLabel={`Detalles de ${invoice.number}`}/>
+                                </td>
+                            </tr>
+                        )}
+                    </PagedSection>
+                </Tabs.Content>
 
-            {tab === "receipts" && (
-                <PagedSection title="Recibos" query={receiptsQuery} empty="Sin pagos registrados." onPage={setReceiptsPage}
-                              actions={<ExportExcelButton dateRange fileName={fileName("recibos")}
-                                                          fetchFile={(range) => ReceiptService.instance.exportExcel({...studentFilter, ...range})}/>}>
-                    {(receipts) => (
-                        <table className="table-shell min-w-[640px]">
-                            <thead><tr><th>Recibo</th><th>Fecha</th><th>Forma de pago</th><th className="text-right">Monto</th><th>Estado</th></tr></thead>
-                            <tbody>
-                            {receipts.map((receipt) => (
-                                <tr key={receipt.id} className="cursor-pointer" onClick={() => navigate(receiptLink(receipt.number))}>
-                                    <td className="font-semibold">{receipt.number}</td>
+                {canSeeReceipts && (
+                    <Tabs.Content value="receipts">
+                        <PagedSection title="Recibos" query={receiptsQuery} empty="Sin pagos registrados." onPage={setReceiptsPage}
+                                      actions={<ExportExcelButton dateRange fileName={fileName("recibos")}
+                                                                  fetchFile={(range) => ReceiptService.instance.exportExcel({...studentFilter, ...range})}/>}
+                                      columns={[
+                                          <th key="receipt" scope="col">Recibo</th>,
+                                          <th key="date" scope="col">Fecha</th>,
+                                          <th key="method" scope="col">Forma de pago</th>,
+                                          <th key="amount" scope="col" className="text-right">Monto</th>,
+                                          <th key="status" scope="col">Estado</th>,
+                                          <th key="actions" scope="col"><span className="sr-only">Acciones</span></th>,
+                                      ]}>
+                            {(receipt) => (
+                                <tr key={receipt.id}>
+                                    <td><strong>{receipt.number}</strong></td>
                                     <td className="whitespace-nowrap">{formatDate(receipt.date)}</td>
                                     <td><PaymentMethodTag method={receipt.method}/></td>
-                                    <td className="text-right">{money.format(receipt.amount)}</td>
+                                    <td className="whitespace-nowrap text-right">{money.format(receipt.amount)}</td>
                                     <td><ReceiptStatusPill status={receipt.status}/></td>
+                                    <td className="text-right">
+                                        <TableDetailAction to={receiptLink(receipt.number)} ariaLabel={`Detalles de ${receipt.number}`}/>
+                                    </td>
                                 </tr>
-                            ))}
-                            </tbody>
-                        </table>
-                    )}
-                </PagedSection>
-            )}
+                            )}
+                        </PagedSection>
+                    </Tabs.Content>
+                )}
+            </Tabs>
 
             <RegisterPaymentModal isOpen={paying} student={statement.student} onClose={() => {
                 setPaying(false);

@@ -1,6 +1,6 @@
 import {useCallback, useMemo, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 import {SearchSelect} from "../../../components/io/input/SearchSelect.tsx";
 import {SelectOption} from "../../../components/io/output/Select.tsx";
 import {Pagination} from "../Page.ts";
@@ -18,13 +18,13 @@ export type {ProductFilterValues} from "./productFilterDefaults.ts";
 
 const productCategoryService = ProductCategoryService.instance;
 
-const statusOptions: SelectOption[] = [
-    {value: "", description: "Todos"},
+const statusOptions: {value: ProductStatus | ""; description: string}[] = [
+    {value: "", description: "Todos los estados"},
     ...Object.values(ProductStatus).map((status) => ({value: status, description: ProductStatusLabel[status]})),
 ];
 
-const chargeModeOptions: SelectOption[] = [
-    {value: "", description: "Todos"},
+const chargeModeOptions: {value: RecurrenceType | ""; description: string}[] = [
+    {value: "", description: "Todos los cobros"},
     {value: RecurrenceType.NONE, description: "Pago único"},
     {value: RecurrenceType.MONTHLY, description: "Recurrente"},
 ];
@@ -42,10 +42,13 @@ export const ProductFilter = ({
         queryFn: ({signal}) => productCategoryService.withSignal(signal).search({term: categoryTerm, active: true}, Pagination.ofSize(12)),
         meta: {silent: true},
     });
-    const categoryOptions: SelectOption[] = useMemo(() => (categoryPage?.content ?? []).map((category) => ({
-        value: category.id ?? category.code,
-        description: `${category.code} · ${category.name}`,
-    })), [categoryPage]);
+    const categoryOptions: SelectOption[] = useMemo(() => [
+        {value: "", description: "Todas las categorías"},
+        ...(categoryPage?.content ?? []).map((category) => ({
+            value: category.id ?? category.code,
+            description: `${category.code} · ${category.name}`,
+        })),
+    ], [categoryPage]);
 
     const emit = useCallback(
         (next: ProductFilterValues) => onFilter(next, {field: next.field, order: next.order}),
@@ -57,27 +60,19 @@ export const ProductFilter = ({
         setValues((current) => ({...current, [key]: value}));
     };
 
-    // Mismo diseño que los filtros de Estudiantes: desplegables compactos y búsqueda en una fila.
     return (
-        <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect text="Estado" hasError={false} value={values.status ?? ""} options={statusOptions} portal
-                                onSelect={(value) => setField("status", (value || undefined) as ProductStatus | undefined)}/>
-            </div>
-            <div className="w-full sm:w-[160px]">
+        <FilterBar>
+            <FilterDropdown text="Estado" value={values.status ?? ""} options={statusOptions} wide portal
+                            onChange={(value) => setField("status", value || undefined)}/>
+            <div className="w-full sm:w-[200px]">
                 <SearchSelect text="Categoría" hasError={false} value={values.categoryId} options={categoryOptions} portal
                               onSearch={setCategoryTerm}
                               onSelect={(value) => setField("categoryId", value ? Number(value) : undefined)}/>
             </div>
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect text="Cobro" hasError={false} value={values.chargeMode ?? ""} options={chargeModeOptions} portal
-                                onSelect={(value) => setField("chargeMode", (value || undefined) as RecurrenceType | undefined)}/>
-            </div>
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-search me-1"/>
-                <input type="text" value={values.term} placeholder="Nombre o código"
-                       onChange={(event) => setField("term", event.target.value)}/>
-            </label>
-        </form>
+            <FilterDropdown text="Cobro" value={values.chargeMode ?? ""} options={chargeModeOptions} wide portal
+                            onChange={(value) => setField("chargeMode", value || undefined)}/>
+            <SearchInput placeholder="Nombre o código" value={values.term}
+                         onChange={(event) => setField("term", event.target.value)}/>
+        </FilterBar>
     );
 };

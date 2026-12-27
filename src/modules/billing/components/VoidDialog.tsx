@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {FormField} from "../../../components/forms/FormField.tsx";
 
 type Props = {
     isOpen: boolean;
@@ -22,19 +23,18 @@ export const VoidDialog = ({isOpen, title, consequence, loading, onConfirm, onCl
         <CenterModal title={title} isOpen={isOpen} onClose={close} className="max-w-lg">
             <div className="space-y-4">
                 <p className="rounded-xl px-4 py-3 text-sm" style={{background: "var(--danger-soft)", color: "var(--danger)"}}>
-                    <i className="fa fa-triangle-exclamation me-2"/>{consequence}
+                    <i className="fa fa-triangle-exclamation me-2" aria-hidden="true"/>{consequence}
                 </p>
-                <label className="block">
-                    <span className="form-label mb-1 block text-sm font-semibold">Motivo*</span>
-                    <textarea className="textarea textarea-bordered w-full" rows={3} maxLength={255} value={reason}
+                <FormField label="Motivo" required>
+                    <textarea className="textarea w-full" rows={3} maxLength={255} value={reason}
                               placeholder="Ej.: transferencia rechazada por el banco"
                               onChange={(event) => setReason(event.target.value)}/>
-                </label>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" onClick={close}>Cancelar</button>
+                </FormField>
+                <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" className="btn btn-sm" disabled={loading} onClick={close}>Cancelar</button>
                     <button type="button" className="btn btn-sm btn-danger" disabled={!reason.trim() || loading}
-                            onClick={() => onConfirm(reason.trim())}>
-                        {loading ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-ban"/>}Anular
+                            aria-busy={loading || undefined} onClick={() => onConfirm(reason.trim())}>
+                        <i className={`fa ${loading ? "fa-spinner fa-spin" : "fa-ban"}`} aria-hidden="true"/>Anular
                     </button>
                 </div>
             </div>
