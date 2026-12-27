@@ -13,6 +13,7 @@ const AuthPage = lazyPage(() => import("./modules/auth/AuthPage"), "AuthPage");
 const OAuthAuthorizePage = lazyPage(() => import("./modules/assistant/connector/OAuthAuthorizePage.tsx"), "OAuthAuthorizePage");
 const HomeRouting = lazyPage(() => import("./modules/home/HomeRouting"), "HomeRouting");
 const DashboardPage = lazyPage(() => import("./modules/home/Dashboard/Dashboard.tsx"), "Dashboard");
+const AssistantDashboardPage = lazyPage(() => import("./modules/home/Dashboard/AssistantDashboard.tsx"), "AssistantDashboard");
 const Error500 = lazyPage(() => import("./modules/errors/components/Error500.tsx"), "Error500");
 const Error404 = lazyPage(() => import("./modules/errors/components/Error404.tsx"), "Error404");
 const Error403 = lazyPage(() => import("./modules/errors/components/Error403.tsx"), "Error403");
@@ -54,6 +55,7 @@ export const AppRouting = () => {
             <Route path="/" element={<MainLayout/>}>
                 <Route path="home/*" element={<HomeRouting/>}/>
                 <Route path="dashboard" element={<RequireAuthority authority={AuthorityKey.DASHBOARD_VIEW}><DashboardPage/></RequireAuthority>}/>
+                <Route path="aula-ia" element={<RequireAuthority authority={AuthorityKey.ASSISTANT_USE}><AssistantDashboardPage/></RequireAuthority>}/>
                 <Route path="students/*" element={<RequireAuthority authority={AuthorityKey.STUDENTS_VIEW}><StudentRouting/></RequireAuthority>}/>
                 <Route path="enrollments/*" element={<RequireAuthority authority={AuthorityKey.ENROLLMENTS_VIEW}><EnrollmentRouting/></RequireAuthority>}/>
                 <Route path="payments/*" element={<RequireAuthority authority={AuthorityKey.PAYMENTS_VIEW}><ReceiptRouting/></RequireAuthority>}/>

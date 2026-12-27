@@ -8,7 +8,7 @@ export type NavigationItem = {
     action?: "collection";
     authority?: AuthorityKey;
     /** Solo visible si la organización tiene la función activa. */
-    feature?: "taxes";
+    feature?: "taxes" | "assistant";
 };
 
 /** Color de identidad de cada módulo; ver `[data-tone]` en index.css. */
@@ -36,6 +36,13 @@ export const navigationSections: NavigationSection[] = [
                 icon: "fa-chart-line",
                 to: "/dashboard",
                 authority: AuthorityKey.DASHBOARD_VIEW,
+            },
+            {
+                label: "Aula IA",
+                icon: "fa-wand-magic-sparkles",
+                to: "/aula-ia",
+                authority: AuthorityKey.ASSISTANT_USE,
+                feature: "assistant",
             },
         ],
     },

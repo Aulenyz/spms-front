@@ -100,7 +100,7 @@ const Graph = ({chart, host}: {chart: DashboardChart; host: HTMLElement}) => {
     }
 
     // Los repartos van tumbados: los nombres de niveles y períodos se leen enteros
-    const horizontal = chart.step === null;
+    const horizontal = chart.step === null && !chart.upright;
     return (
         <Bar
             data={{labels, datasets: chart.series.map((series, index) => ({

@@ -14,10 +14,18 @@ const ICON: Record<string, string> = {
     "attendance.courses": "fa-ranking-star",
     "academic.periods": "fa-chart-column",
     "academic.courses": "fa-ranking-star",
+    "assistant": "fa-wand-magic-sparkles",
 };
 
-const seriesColor = (index: number) => `var(--chart-${index + 1})`;
+const seriesColor = (index: number) => `var(--chart-${(index % 6) + 1})`;
 const sum = (values: (number | null)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+
+/**
+ * La cifra de una serie en la leyenda. La del asistente la trae el servidor cuando la hay: un promedio o un saldo
+ * no salen de sumar los puntos.
+ */
+const seriesTotal = (chart: DashboardChart, series: DashboardChart["series"][number]) =>
+    chart.code === "assistant" ? series.total ?? null : sum(series.values);
 const Dot = ({color}: {color: string}) => <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{background: color}} aria-hidden="true"/>;
 
 const Graph = ({chart}: {chart: DashboardChart}) => (
@@ -78,10 +86,12 @@ const Parts = ({chart}: {chart: DashboardChart}) => {
     );
 };
 
-/** Lo mismo que dibuja la gráfica, para lectores de pantalla. */
-const DataTable = ({chart}: {chart: DashboardChart}) => (
-    <table className="sr-only">
-        <caption>{chart.title}</caption>
+/** Lo mismo que dibuja la gráfica: para lectores de pantalla o, con `visible`, escrito bajo ella. */
+const DataTable = ({chart, visible = false}: {chart: DashboardChart; visible?: boolean}) => (
+    <table className={visible
+        ? "mt-3 w-full text-xs tabular-nums [&_td]:border-t [&_td]:border-line [&_td]:py-1.5 [&_td]:text-right [&_th]:py-1.5 [&_th]:text-right [&_th:first-child]:text-left [&_tbody_th]:border-t [&_tbody_th]:border-line [&_tbody_th]:font-semibold"
+        : "sr-only"}>
+        <caption className="sr-only">{chart.title}</caption>
         <thead>
         <tr>
             <th scope="col">{chart.step ? "Fecha" : "Grupo"}</th>
@@ -98,6 +108,11 @@ const DataTable = ({chart}: {chart: DashboardChart}) => (
         </tbody>
     </table>
 );
+
+/** Las barras tumbadas crecen con sus filas para que ninguna quede aplastada. */
+const graphHeight = (chart: DashboardChart) => chart.type === "BAR" && !chart.step && !chart.upright
+    ? Math.max(260, chart.labels.length * (12 + 14 * chart.series.length))
+    : 260;
 
 const Body = ({chart}: {chart: DashboardChart}) => {
     if (!hasData(chart)) {
@@ -118,15 +133,18 @@ const Body = ({chart}: {chart: DashboardChart}) => {
                             <span className="flex items-center gap-2 text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                                 <Dot color={seriesColor(index)}/>{series.name}
                             </span>
-                            <strong className="text-lg font-extrabold" style={{color: "var(--text-primary)"}}>{formatHeadline(sum(series.values), chart.unit)}</strong>
+                            {seriesTotal(chart, series) !== null && (
+                                <strong className="block text-lg font-extrabold" style={{color: "var(--text-primary)"}}>{formatHeadline(seriesTotal(chart, series), chart.unit)}</strong>
+                            )}
                         </li>
                     ))}
                 </ul>
             )}
             {chart.type === "DOUGHNUT" ? <Parts chart={chart}/> : (
-                <div className="h-[260px] min-w-0" aria-hidden="true"><Graph chart={chart}/></div>
+                <div className="min-w-0" style={{height: graphHeight(chart)}} aria-hidden="true"><Graph chart={chart}/></div>
             )}
-            <DataTable chart={chart}/>
+            {/* En un comparativo de totales las cifras importan tanto como las barras */}
+            <DataTable chart={chart} visible={chart.code === "assistant" && chart.type === "BAR" && !chart.upright}/>
         </>
     );
 };
