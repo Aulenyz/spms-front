@@ -56,7 +56,7 @@ const LABELS: Record<string, Label> = {
     PAYMENTS_VIEW: ["Ver pagos", "Permite ver los pagos recibidos y sus recibos."],
     PAYMENT_VOID: ["Anular pagos", "Permite anular recibos de pago y devolver el saldo a las facturas."],
     PRICE_TEMPLATES_VIEW: ["Ver plantillas de precios", "Permite ver las plantillas de precios."],
-    REPORTS_VIEW: ["Ver reportes", "Permite entrar en los reportes."],
+    REPORTS_VIEW: ["Ver reportes", "Permite entrar en los reportes y descargar actas, boletines y el Registro de Grado."],
     ROLES_VIEW: ["Ver roles", "Permite ver el listado de roles."],
     ROLE_ASSIGN_AUTHORITIES: ["Asignar permisos a roles", "Permite asignar y quitar permisos de un rol."],
     ROLE_CREATE: ["Crear roles", "Permite crear roles."],

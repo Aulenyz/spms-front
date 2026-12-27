@@ -49,12 +49,10 @@ type Props = {
     showHealth: boolean;
     /** Una sola columna, para el panel estrecho del alta. */
     compact?: boolean;
-    /** La ficha ya tiene condición inicial: se puede cambiar por otra, la API no permite quitarla. */
-    keepsInitialCondition?: boolean;
 };
 
 /** Secciones de la ficha del estudiante (Datos, Acta y RNE, Salud y emergencia), compartidas por el alta y la edición. */
-export const StudentFileFields = ({form, showHealth, compact, keepsInitialCondition}: Props) => {
+export const StudentFileFields = ({form, showHealth, compact}: Props) => {
     const {register, setValue, watch, formState: {errors}} = form;
     const birthDate = watch("birthDate");
     const health = errors.health;
@@ -89,11 +87,10 @@ export const StudentFileFields = ({form, showHealth, compact, keepsInitialCondit
                 <Field label="RNE" error={errors.rne} hint="6 a 20 letras, números o guiones. No puede repetirse en el colegio.">
                     {(a) => <input {...a} className="input input-sm w-full" maxLength={20} autoComplete="off" {...register("rne")}/>}
                 </Field>
-                <Field label="Condición inicial" error={errors.initialCondition}
-                       hint={keepsInitialCondition ? "Una vez indicada se puede cambiar, pero no quitar." : undefined}>
+                <Field label="Condición inicial" error={errors.initialCondition}>
                     {(a) => (
                         <select {...a} className="input input-sm w-full" {...register("initialCondition")}>
-                            {!keepsInitialCondition && <option value="">Sin indicar</option>}
+                            <option value="">Sin indicar</option>
                             {Object.values(InitialCondition).map((value) => (
                                 <option key={value} value={value}>{InitialConditionLabel[value]}</option>
                             ))}

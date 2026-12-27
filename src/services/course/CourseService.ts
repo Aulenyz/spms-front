@@ -50,6 +50,20 @@ export class CourseService extends BaseService<Course> {
         return this.get<EvaluationPeriod[]>(`/${courseId}/evaluation-periods`);
     }
 
+    /** Acta final del curso en Excel. */
+    exportActa(courseId: string | number): Promise<Blob> {
+        return this.get<Blob>(`/${courseId}/acta/export`);
+    }
+
+    /** Boletín (Informe de Evaluación en Inicial) de un período o, sin él, del año escolar. */
+    exportReportCard(courseId: string | number, studentId: number, periodId?: number): Promise<Blob> {
+        return this.get<Blob>(`/${courseId}/report-cards/${studentId}/export`, periodId ? {periodId} : {});
+    }
+
+    exportGradeRegister(courseId: string | number, studentId: number): Promise<Blob> {
+        return this.get<Blob>(`/${courseId}/grade-register/${studentId}/export`);
+    }
+
     createEvaluationPeriod(courseId: string | number, request: EvaluationPeriodRequest): Promise<EvaluationPeriod> {
         return this.post<EvaluationPeriod>(`/${courseId}/evaluation-periods`, request);
     }
