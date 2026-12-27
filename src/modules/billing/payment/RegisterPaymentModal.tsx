@@ -470,9 +470,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                 ) : (
                     <>
                         <div className="flex-1 overflow-y-auto px-5 py-5 lg:px-6">
-                            <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-                                <div className="space-y-4">
-                                    <ol className="flex gap-3 overflow-x-auto pb-1">
+                            <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+                                <div className="min-w-0 space-y-4">
+                                    <ol className="flex flex-wrap gap-3 pb-1">
                                         {STEPS.map((item, index) => {
                                             const active = item.id === step;
                                             const done = index < currentIndex;
