@@ -1,5 +1,6 @@
 import {QueryCache, QueryClient} from "@tanstack/react-query";
 import {notifyError} from "../../utils/notify.ts";
+import {sessionChange} from "../../services/BaseService.ts";
 
 type ApiError = { status?: number, message?: string };
 
@@ -17,7 +18,8 @@ export const queryClient = new QueryClient({
     queryCache: new QueryCache({
         onError: (error, query) => {
             // 401 se gestiona en BaseService (redirige al login); `meta.silent` deja el manejo a la pantalla.
-            if (statusOf(error) === 401 || query.meta?.silent) return;
+            // Si la sesión cambió en otra pestaña ya lo explica SessionChangeGate.
+            if (statusOf(error) === 401 || query.meta?.silent || sessionChange()) return;
             const message = apiErrorMessage(error, (query.meta?.errorMessage as string | undefined) ?? undefined);
             notifyError(message, {toastId: `query-error-${statusOf(error)}-${message}`});
         },
@@ -26,6 +28,8 @@ export const queryClient = new QueryClient({
         queries: {
             staleTime: 30_000,
             refetchOnWindowFocus: false,
+            // Con la sesión cambiada en otra pestaña la petición fallaría y la pantalla cambiaría los datos por el error
+            refetchOnReconnect: () => !sessionChange(),
             // Un reintento solo para fallos de red/5xx; nunca para errores 4xx.
             retry: (failureCount, error) => {
                 const status = statusOf(error);

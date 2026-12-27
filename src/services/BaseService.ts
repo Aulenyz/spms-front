@@ -103,6 +103,7 @@ export abstract class BaseService<R = unknown> {
     }
 
     private async execRequest<T>(url: string, options: RequestInit, isJson: boolean = true): Promise<T> {
+        assertTabSession();
         const token: Nullable<TokenInfo> = readStoredToken();
         const headers: KeyValueOf<string> = (options?.headers as KeyValueOf<string>) ?? {};
         const companyId: string = readCompanyId();
@@ -126,7 +127,7 @@ export abstract class BaseService<R = unknown> {
 
     private async handleResponse<T>(res: Response, url: string): Promise<T> {
         if (!res.ok) {
-            if (res.status === 401 && !isLoginRequest(url)) {
+            if (res.status === 401 && !isLoginRequest(url) && !sessionChange()) {
                 BaseService.unauthorizedHandler();
             }
             const text: string = await res.text();
@@ -189,6 +190,49 @@ export const readStoredToken = (): Nullable<TokenInfo> => {
 export const readCompanyId = (): string => {
     const value: string = (localStorage.getItem(StorageItem.CompanyRNC) ?? '').trim();
     return value && value !== 'null' && value !== 'undefined' ? value : '';
+};
+
+/**
+ * Usuario y colegio con los que trabaja esta pestaña. `localStorage` es común a todas: si otra cambia de colegio,
+ * cierra la sesión o entra otro usuario, las peticiones de esta dejan de corresponder a lo que muestra.
+ */
+let tabUser: string;
+let tabCompany: string;
+
+/** Se llama cada vez que esta pestaña escribe la sesión o el colegio. */
+export const bindTabSession = (): void => {
+    tabUser = readStoredToken()?.info?.id ?? '';
+    tabCompany = readCompanyId();
+};
+bindTabSession();
+
+/** Una pestaña que aún no tenía sesión hace suya la que va a usar. */
+export const adoptTabSession = (): void => {
+    if (!tabUser) bindTabSession();
+};
+
+/** La sesión guardada es de un usuario que esta pestaña no conoce: no le toca cerrarla. */
+export const openedElsewhere = (): boolean => {
+    const user: Nullable<string> = readStoredToken()?.info?.id;
+    return !!user && user !== tabUser;
+};
+
+export type SessionChange = 'signed-out' | 'user' | 'company';
+
+/** Qué cambió en otra pestaña respecto a la sesión de esta, si algo cambió. */
+export const sessionChange = (): SessionChange | undefined => {
+    const path: string = window.location.pathname;
+    // Las pantallas públicas de /auth no muestran datos de un colegio.
+    if (!tabUser || (path.startsWith('/auth/') && path !== '/auth/select-organization')) return undefined;
+    const user: Nullable<string> = readStoredToken()?.info?.id;
+    if (!user) return 'signed-out';
+    if (user !== tabUser) return 'user';
+    return tabCompany && readCompanyId() !== tabCompany ? 'company' : undefined;
+};
+
+/** Impide enviar o guardar nada con una sesión distinta a la de la pestaña. */
+export const assertTabSession = (): void => {
+    if (sessionChange()) throw {status: 409, message: 'La sesión cambió en otra pestaña. Recarga la página.'};
 };
 
 const isAbortError = (error: unknown): boolean =>

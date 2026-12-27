@@ -5,6 +5,7 @@ import {yupResolver} from "@hookform/resolvers/yup";
 import {SendRecoverPasswordSchema} from "../../../schemas/AuthSchemas.ts";
 import {Input} from "../../../components/io/Input.tsx";
 import {AccountRecoverService} from "../../../services/account/RecoveryService.ts";
+import {AuthService} from "../../../services/auth/AuthService.ts";
 import {toast} from "react-toastify";
 import {Form} from "../../../components/io/Form.tsx";
 import {useState} from "react";
@@ -24,7 +25,7 @@ export const SendRecoverSchema = () => {
     const [success, setSuccess] = useState(false);
 
     const doRecover = (params: SendRecoverRequest) => {
-        localStorage.removeItem('token_info');
+        AuthService.instance.clearSession();
         recoveryService.send(params)
             .then(() => {
                 toast.success("Correo de recuperación enviado con éxito.");

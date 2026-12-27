@@ -1,4 +1,4 @@
-import {BaseService} from "../BaseService.ts";
+import {assertTabSession, BaseService, bindTabSession, openedElsewhere, sessionChange} from "../BaseService.ts";
 import {KeyValue} from "../../domain/types/steoreotype.ts";
 import {StorageItem} from "../../domain/types/StorageItem.ts";
 import {AuthToken, TokenInfo, TokenResponse} from "../../domain/model/auth/Token.ts";
@@ -36,7 +36,8 @@ export class AuthService extends BaseService {
     }
 
     replaceToken(token: string): TokenInfo {
-        return this.saveToken(token);
+        // El token nuevo anula los anteriores: si mientras llegaba solo se cambió de colegio, sigue haciendo falta
+        return this.saveToken(token, sessionChange() === 'company');
     }
 
     get current(): AuthToken {
@@ -65,15 +66,20 @@ export class AuthService extends BaseService {
     }
 
     clearSession(): void {
+        if (openedElsewhere()) return;
         LocalStorage.remove(StorageItem.TokenInfo);
+        bindTabSession();
     }
 
     logout(): void {
         // Se limpia todo, incluida la organización activa, para que el siguiente usuario no la herede.
         localStorage.clear();
+        bindTabSession();
     }
 
-    private saveToken(token: string): TokenInfo {
+    private saveToken(token: string, keepStale: boolean = false): TokenInfo {
+        // La respuesta pudo llegar después de que otra pestaña cambiara la sesión: ese token ya no se guarda.
+        if (!keepStale) assertTabSession();
         const previous = this.getTokenInfo().info;
         const current = this.mapTokenToInfo(token);
         const info: AuthToken = {
@@ -86,6 +92,7 @@ export class AuthService extends BaseService {
         };
         const tokenInfo: TokenInfo = {info, token};
         localStorage.setItem(StorageItem.TokenInfo, JSON.stringify(tokenInfo));
+        if (!keepStale) bindTabSession();
         return tokenInfo;
     }
 

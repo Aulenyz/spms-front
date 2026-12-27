@@ -27,24 +27,26 @@ export type DialogProps = VariantProps<typeof panelVariants> & {
     title: string;
     description?: string;
     footer?: ReactNode;
-    /** Si es false, no se cierra con Escape ni al hacer clic fuera (por ejemplo, durante un envío). */
+    /** Si es false, no tiene botón de cerrar ni se cierra con Escape o al hacer clic fuera. */
     dismissible?: boolean;
     /** Clases del panel (por ejemplo, un ancho máximo concreto cuando no se usa `size`). */
     className?: string;
+    /** Clases del fondo (por ejemplo, para ocultar del todo la pantalla). */
+    overlayClassName?: string;
     /** Clases del cuerpo con scroll; por defecto `p-6`. */
     contentClassName?: string;
     children: ReactNode;
 };
 
 export const Dialog = ({
-    open, onOpenChange, title, description, footer, dismissible = true, size, className, contentClassName, children,
+    open, onOpenChange, title, description, footer, dismissible = true, size, className, overlayClassName, contentClassName, children,
 }: DialogProps) => {
     const onCloseAutoFocus = useRestoreFocus(open);
     return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay
-                className="fixed inset-0 z-modal grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-in"
+                className={cn("fixed inset-0 z-modal grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-in", overlayClassName)}
             >
                 <DialogPrimitive.Content
                     data-tone={currentTone()}
@@ -66,9 +68,11 @@ export const Dialog = ({
                                 </DialogPrimitive.Description>
                             )}
                         </div>
-                        <DialogPrimitive.Close asChild>
-                            <IconButton icon="fa-times" label="Cerrar" variant="ghost" size="sm" className="shrink-0"/>
-                        </DialogPrimitive.Close>
+                        {dismissible && (
+                            <DialogPrimitive.Close asChild>
+                                <IconButton icon="fa-times" label="Cerrar" variant="ghost" size="sm" className="shrink-0"/>
+                            </DialogPrimitive.Close>
+                        )}
                     </header>
                     <div className={cn("overflow-y-auto", contentClassName ?? "p-6")}>{children}</div>
                     {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}

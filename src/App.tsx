@@ -8,6 +8,7 @@ import {ThemeProvider} from "./app/providers/ThemeProvider.tsx";
 import {GlobalErrorGuard} from "./modules/errors/GlobalErrorGuard.tsx";
 import {QueryClientProvider} from "@tanstack/react-query";
 import {queryClient} from "./app/query/queryClient.ts";
+import {SessionChangeGate} from "./app/session/SessionChangeGate.tsx";
 
 // Los avisos no hacen falta para pintar la primera pantalla.
 const AppToaster = lazy(() => import("./app/providers/AppToaster.tsx")
@@ -30,6 +31,7 @@ const App = () => {
             <Suspense fallback={null}>
                 <AppToaster/>
             </Suspense>
+            <SessionChangeGate/>
         </BrowserRouter>
         </QueryClientProvider>
     );
