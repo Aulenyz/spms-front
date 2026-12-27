@@ -8,6 +8,7 @@ import {navigationSections, secondaryQuickLinks} from "../../../app/navigation/m
 import {APP_DESCRIPTOR, APP_SHORT_NAME} from "../../../app/config/branding.ts";
 import {lazyPage} from "../../../app/routing/lazyPage.ts";
 import {useMountOnOpen} from "../../../hooks/useMountOnOpen.ts";
+import {SchoolCalendarControls} from "./SchoolCalendarControls.tsx";
 import {useBillingSettings} from "../../billing/useBillingSettings.ts";
 import {AuthContextValue, useAuthContext} from "../../../contexts/AuthContext.tsx";
 
@@ -111,6 +112,11 @@ export const MainSidebar = ({
                     </div>
 
                     <div className="app-sidebar-body">
+                        {/* La barra superior no tiene sitio para el año escolar en pantallas estrechas. */}
+                        <div className="flex flex-wrap items-center gap-2 lg:hidden">
+                            <SchoolCalendarControls/>
+                        </div>
+
                         {!collapsed && (
                             <div className="sidebar-search-wrap">
                                 <i className="fa fa-search sidebar-search-icon"/>

@@ -71,8 +71,8 @@ export const MainNavbar = ({subtitle, onOpenSidebar, breadcrumbs = []}: MainNavb
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3">
+                    <OrganizationSwitcher/>
                     <div className="hidden lg:flex items-center gap-2">
-                        <OrganizationSwitcher/>
                         <SchoolCalendarControls/>
                     </div>
 
