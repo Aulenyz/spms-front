@@ -113,7 +113,7 @@ export const MainSidebar = ({
 
                     <div className="app-sidebar-body">
                         {/* La barra superior no tiene sitio para el año escolar en pantallas estrechas. */}
-                        <div className="flex flex-wrap items-center gap-2 lg:hidden">
+                        <div className="flex flex-wrap items-center gap-2 empty:hidden lg:hidden">
                             <SchoolCalendarControls/>
                         </div>
 
