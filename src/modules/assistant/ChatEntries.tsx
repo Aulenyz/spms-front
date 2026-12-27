@@ -65,6 +65,11 @@ export const ChatEntries = ({chat, renderChart}: {chat: ReturnType<typeof useAul
                         </button>
                     )}
                     {entry.charts?.map((chart, index) => <Fragment key={index}>{renderChart(chart)}</Fragment>)}
+                    {entry.unkeptDraft && (
+                        <p className="text-xs" style={{color: "var(--text-tertiary)"}}>
+                            Aquí hubo un pago por confirmar y el historial no lo conserva. Revisa en Pagos si se registró antes de pedirlo de nuevo.
+                        </p>
+                    )}
                     {entry.drafts?.map((draft, index) => {
                         const state = entry.draftStates?.[index] ?? {status: "pending"};
                         return (

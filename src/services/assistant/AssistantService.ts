@@ -36,6 +36,23 @@ export interface ChatReply {
     charts?: AssistantChart[];
     /** IA que respondió (puede ser una de respaldo). */
     provider?: string;
+    /** Conversación del historial en la que quedó guardada. */
+    conversationId?: number;
+}
+
+/** Conversación del historial: se borra una semana después de empezar. */
+export interface ConversationSummary {
+    id: number;
+    title: string;
+    updatedAt: string;
+    expiresAt: string;
+}
+
+export interface Conversation {
+    id: number;
+    title: string;
+    /** `draft` marca la respuesta que dejó un pago por confirmar, que no se guarda. */
+    entries: {role: ChatRole; content: string; charts: AssistantChart[] | null; draft: boolean}[];
 }
 
 export interface AssistantStatus {
@@ -92,9 +109,24 @@ export class AssistantService extends BaseService<ChatReply> {
         return this.post<{description: string; code?: string | null}>("/describe", {kind, name, detail});
     }
 
-    /** `range` son las fechas elegidas en pantalla: las preguntas sin fechas se refieren a ellas. */
-    chat(messages: ChatMessage[], range?: {from: string; to: string}): Promise<ChatReply> {
-        return this.post<ChatReply>("/chat", {messages, range});
+    /**
+     * `range` son las fechas que muestra la pantalla: las preguntas sin fechas se refieren a ellas. Con `history` la
+     * pregunta y su respuesta se guardan, en la conversación indicada o en una nueva.
+     */
+    chat(messages: ChatMessage[], range?: {from: string; to: string}, history?: {conversationId?: number}): Promise<ChatReply> {
+        return this.post<ChatReply>("/chat", {messages, range, keep: history ? true : undefined, conversationId: history?.conversationId});
+    }
+
+    conversations(): Promise<ConversationSummary[]> {
+        return this.get<ConversationSummary[]>("/conversations");
+    }
+
+    conversation(id: number): Promise<Conversation> {
+        return this.get<Conversation>(`/conversations/${id}`);
+    }
+
+    deleteConversation(id: number): Promise<void> {
+        return this.delete<void>(`/conversations/${id}`);
     }
 
     connector(): Promise<ConnectorInfo> {

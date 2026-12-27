@@ -3,6 +3,8 @@ import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 export type NavigationItem = {
     label: string;
     icon: string;
+    /** El menú muestra el logo de Aula en lugar del ícono. */
+    logo?: boolean;
     to?: string;
     badge?: string;
     action?: "collection";
@@ -40,6 +42,7 @@ export const navigationSections: NavigationSection[] = [
             {
                 label: "Aula IA",
                 icon: "fa-wand-magic-sparkles",
+                logo: true,
                 to: "/aula-ia",
                 authority: AuthorityKey.ASSISTANT_USE,
                 feature: "assistant",

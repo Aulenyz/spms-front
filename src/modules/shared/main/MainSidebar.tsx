@@ -4,7 +4,8 @@ import clsx from "clsx";
 import {NavLink, useLocation} from "react-router-dom";
 import {toast} from "react-toastify";
 import logo from "../../../assets/images/logo.webp";
-import {navigationSections, secondaryQuickLinks} from "../../../app/navigation/menu.ts";
+import {NavigationItem, navigationSections, secondaryQuickLinks} from "../../../app/navigation/menu.ts";
+import {AulaLogo} from "../../assistant/AulaLogo.tsx";
 import {APP_DESCRIPTOR, APP_SHORT_NAME} from "../../../app/config/branding.ts";
 import {lazyPage} from "../../../app/routing/lazyPage.ts";
 import {useMountOnOpen} from "../../../hooks/useMountOnOpen.ts";
@@ -23,6 +24,12 @@ type MainSidebarProps = {
     onCloseMobile: () => void;
     onToggleCollapse: () => void;
 };
+
+const NavIcon = ({item}: {item: NavigationItem}) => (
+    <span className={clsx("sidebar-nav-icon", item.logo && "sidebar-nav-logo")}>
+        {item.logo ? <AulaLogo size={26} label=""/> : <i className={`fa ${item.icon}`}/>}
+    </span>
+);
 
 export const MainSidebar = ({
                                 collapsed,
@@ -173,9 +180,7 @@ export const MainSidebar = ({
                                                             "sidebar-nav-item-collapsed": collapsed,
                                                         })}
                                                     >
-                                                        <span className="sidebar-nav-icon">
-                                                            <i className={`fa ${item.icon}`}/>
-                                                        </span>
+                                                        <NavIcon item={item}/>
                                                         {collapsed && (
                                                             <span
                                                                 className="sidebar-collapsed-tooltip">{item.label}</span>
@@ -202,9 +207,7 @@ export const MainSidebar = ({
                                                             "sidebar-nav-item-collapsed": collapsed,
                                                         })}
                                                     >
-                                                        <span className="sidebar-nav-icon">
-                                                            <i className={`fa ${item.icon}`}/>
-                                                        </span>
+                                                        <NavIcon item={item}/>
                                                         {collapsed && (
                                                             <span
                                                                 className="sidebar-collapsed-tooltip">{item.label}</span>

@@ -793,6 +793,12 @@
         color: var(--accent);
     }
 
+    /* El logo conserva sus colores, también con el ítem activo y en oscuro */
+    .sidebar-nav-icon.sidebar-nav-logo,
+    .sidebar-nav-item-active .sidebar-nav-icon.sidebar-nav-logo {
+        background: #ffffff;
+    }
+
     .sidebar-collapsed-tooltip {
         @apply pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-30 hidden -translate-y-1/2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold opacity-0 transition;
         background: color-mix(in srgb, var(--surface) 98%, transparent);
