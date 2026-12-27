@@ -392,14 +392,14 @@
 
     .btn-success {
         border-color: transparent;
-        background: #059669;
+        background: #047857;
         color: #ffffff;
-        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.22);
+        box-shadow: 0 6px 16px rgba(4, 120, 87, 0.22);
     }
 
     .btn-success:hover {
         border-color: transparent;
-        background: #047857;
+        background: #065f46;
     }
 
     .btn-danger {
