@@ -497,12 +497,6 @@
         color: var(--text-secondary);
     }
 
-    .notification-dot {
-        @apply absolute right-2 top-2 h-2.5 w-2.5 rounded-full;
-        background: linear-gradient(135deg, #fb7185, #ef4444);
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--surface) 90%, transparent);
-    }
-
     .floating-panel {
         @apply absolute overflow-hidden rounded-[18px] border;
         border-color: var(--border-soft);
@@ -514,22 +508,6 @@
         @apply border-b px-4 py-3 text-sm font-semibold;
         border-color: var(--border-soft);
         color: var(--text-primary);
-    }
-
-    .notification-card {
-        @apply rounded-[18px] border p-3;
-        border-color: var(--border-soft);
-        background: var(--surface-muted);
-    }
-
-    .notification-card strong {
-        @apply mb-1 block text-sm;
-        color: var(--text-primary);
-    }
-
-    .notification-card p {
-        @apply text-xs leading-5;
-        color: var(--text-secondary);
     }
 
     .profile-button {
