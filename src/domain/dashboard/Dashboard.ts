@@ -10,13 +10,10 @@ export const DashboardTagLabel: Record<DashboardTag, string> = {
 };
 
 export type DateSpan = {from: string; to: string};
-export type NamedSpan = DateSpan & {name: string};
 
 export type DashboardFilters = {
     tags: DashboardTag[];
     today: string;
-    schoolYear: NamedSpan | null;
-    evaluationPeriod: NamedSpan | null;
 };
 
 export type DashboardUnit = "COUNT" | "MONEY" | "PERCENT" | "SCORE";
@@ -42,42 +39,33 @@ export type DashboardData = DateSpan & {
     charts: DashboardChart[];
 };
 
-export type RangePreset = "month" | "previousMonth" | "last2" | "last3" | "period" | "schoolYear" | "custom";
+export type RangePreset = "today" | "yesterday" | "week" | "custom";
 
 const two = (value: number) => String(value).padStart(2, "0");
 export const toIsoDate = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 export const fromIsoDate = (value: string) => new Date(`${value}T00:00:00`);
 
-export const presetOptions = (filters: DashboardFilters): {value: RangePreset; description: string}[] => [
-    {value: "month", description: "Este mes"},
-    {value: "previousMonth", description: "Mes anterior"},
-    {value: "last2", description: "Últimos 2 meses"},
-    {value: "last3", description: "Últimos 3 meses"},
-    ...(filters.evaluationPeriod ? [{value: "period" as const, description: `Período actual (${filters.evaluationPeriod.name})`}] : []),
-    ...(filters.schoolYear ? [{value: "schoolYear" as const, description: `Año escolar ${filters.schoolYear.name}`}] : []),
-    {value: "custom", description: "Personalizado"},
+export const rangeOptions: {value: RangePreset; label: string}[] = [
+    {value: "today", label: "Hoy"},
+    {value: "yesterday", label: "Ayer"},
+    {value: "week", label: "Semana"},
+    {value: "custom", label: "Personalizado"},
 ];
 
-/** Las fechas de un atajo. Los que no se pueden resolver (sin período o rango a medias) dan el mes en curso. */
-export const presetSpan = (preset: RangePreset, filters: DashboardFilters, custom: DateSpan | null): DateSpan => {
-    const today = fromIsoDate(filters.today);
-    const firstOfMonth = (monthsBack: number) => toIsoDate(new Date(today.getFullYear(), today.getMonth() - monthsBack, 1));
-    const currentMonth = {from: firstOfMonth(0), to: filters.today};
+/** Las fechas de un atajo; la semana va del lunes a hoy. Un rango personalizado a medias da la semana. */
+export const presetSpan = (preset: RangePreset, today: string, custom: DateSpan | null): DateSpan => {
+    const date = fromIsoDate(today);
+    const daysBack = (days: number) => toIsoDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() - days));
+    const week = {from: daysBack((date.getDay() + 6) % 7), to: today};
     switch (preset) {
-        case "previousMonth":
-            return {from: firstOfMonth(1), to: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 0))};
-        case "last2":
-            return {from: firstOfMonth(1), to: filters.today};
-        case "last3":
-            return {from: firstOfMonth(2), to: filters.today};
-        case "period":
-            return filters.evaluationPeriod ?? currentMonth;
-        case "schoolYear":
-            return filters.schoolYear ?? currentMonth;
+        case "today":
+            return {from: today, to: today};
+        case "yesterday":
+            return {from: daysBack(1), to: daysBack(1)};
         case "custom":
-            return custom ?? currentMonth;
+            return custom ?? week;
         default:
-            return currentMonth;
+            return week;
     }
 };
 

@@ -1,5 +1,5 @@
 import {Suspense} from "react";
-import {Dashboard} from "./Dashboard/Dashboard"
+import {Summary} from "./Dashboard/Summary.tsx";
 import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
@@ -10,7 +10,7 @@ export const HomePage = () => {
     const {hasAuthority} = useAuthContext();
     return (
         <div className="space-y-6">
-            <Dashboard/>
+            <Summary/>
             {hasAuthority(AuthorityKey.ATTENDANCE_VIEW) && (
                 <Suspense fallback={null}>
                     <AcademicAlertsWidget/>

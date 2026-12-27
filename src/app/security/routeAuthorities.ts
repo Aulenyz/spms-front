@@ -7,6 +7,7 @@ type RouteAuthorityRule = {
 
 const routeAuthorityRules: RouteAuthorityRule[] = [
     {pattern: /^\/home\/?$/, authority: AuthorityKey.DASHBOARD_VIEW},
+    {pattern: /^\/dashboard\/?$/, authority: AuthorityKey.DASHBOARD_VIEW},
 
     {pattern: /^\/assistant\/connect$/, authority: AuthorityKey.ASSISTANT_USE},
 
