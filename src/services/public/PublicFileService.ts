@@ -1,5 +1,6 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
 import {readStoredToken} from "../BaseService.ts";
+import {responseError} from "./responseError.ts";
 
 type ResultResponse<T> = {
     result: T;
@@ -30,12 +31,7 @@ export class PublicFileService {
             });
 
             if (!response.ok) {
-                const text = await response.text();
-                try {
-                    throw JSON.parse(text);
-                } catch {
-                    throw {message: text || response.statusText, status: response.status};
-                }
+                throw await responseError(response);
             }
 
             const payload = await response.json() as ResultResponse<string>;

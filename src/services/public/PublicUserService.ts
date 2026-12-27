@@ -1,6 +1,7 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
 import {DocumentType, PublicRegisterUserFormValues} from "../../domain/model/user/user.ts";
 import {pathSegment} from "../../utils/URIs.ts";
+import {responseError} from "./responseError.ts";
 
 const jsonHeaders = {
     "Content-Type": "application/json",
@@ -14,12 +15,7 @@ const normalizeFetchError = (error: unknown) => {
 
 const parseJson = async <T>(response: Response): Promise<T> => {
     if (!response.ok) {
-        const text = await response.text();
-        try {
-            throw JSON.parse(text);
-        } catch {
-            throw {message: text || response.statusText, status: response.status};
-        }
+        throw await responseError(response);
     }
     return response.json() as Promise<T>;
 };
@@ -72,12 +68,7 @@ export class PublicUserService {
                 body: JSON.stringify({token}),
             });
             if (!response.ok) {
-                const text = await response.text();
-                try {
-                    throw JSON.parse(text);
-                } catch {
-                    throw {message: text || response.statusText, status: response.status};
-                }
+                throw await responseError(response);
             }
         } catch (error) {
             throw normalizeFetchError(error);
@@ -125,12 +116,7 @@ export class PublicUserService {
                 body: JSON.stringify(payload),
             });
             if (!response.ok) {
-                const text = await response.text();
-                try {
-                    throw JSON.parse(text);
-                } catch {
-                    throw {message: text || response.statusText, status: response.status};
-                }
+                throw await responseError(response);
             }
         } catch (error) {
             throw normalizeFetchError(error);
