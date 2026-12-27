@@ -5,6 +5,7 @@ import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {DiscardChangesDialog} from "../../../components/overlay/DiscardChangesDialog.tsx";
 import {ErrorNotice} from "../../academic/ConfigField.tsx";
 import {Student, StudentFormValues} from "../../../domain/student/Student.ts";
 import {StudentSchema} from "../../../schemas/StudentSchema.ts";
@@ -40,10 +41,11 @@ const EditForm = ({student, canEditHealth, onClose}: Props) => {
         onError: (error) => setFormError(applyStudentServerErrors(error, setError, "No se pudo guardar la ficha del estudiante.")),
     });
 
+    const [confirmingClose, setConfirmingClose] = useState(false);
     const close = () => {
         if (save.isPending) return;
-        if (isDirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
-        onClose();
+        if (isDirty) setConfirmingClose(true);
+        else onClose();
     };
 
     return (
@@ -62,6 +64,7 @@ const EditForm = ({student, canEditHealth, onClose}: Props) => {
                     </button>
                 </div>
             </form>
+            <DiscardChangesDialog isOpen={confirmingClose} onKeep={() => setConfirmingClose(false)} onDiscard={onClose}/>
         </CenterModal>
     );
 };
