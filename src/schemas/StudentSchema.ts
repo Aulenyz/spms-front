@@ -7,24 +7,9 @@ export const RNE_PATTERN = /^[A-Za-z0-9-]{6,20}$/;
 const ACTA_PATTERN = /^[A-Za-z0-9 ./-]{1,20}$/;
 const BLOOD_PATTERN = /^(A|B|AB|O)[+-]$/i;
 const PHONE_PATTERN = /^[0-9+()\- ]{7,32}$/;
+import {latestBirthDate, MIN_AGE_YEARS, NAME_MESSAGE, NAME_PATTERN, today} from "./studentRules.ts";
+
 export const MAX_AGE_YEARS = 30;
-const MIN_AGE_YEARS = 1;
-/** Letras (con acentos), espacios, apóstrofo, punto y guion. */
-const NAME_PATTERN = /^\p{L}[\p{L}\p{M} .'’-]*$/u;
-const NAME_MESSAGE = "Usa solo letras, espacios, guiones o apóstrofos.";
-
-/** Fecha más reciente permitida para nacer: hoy menos la edad mínima. */
-const latestBirthDate = () => {
-    const limit = today();
-    limit.setFullYear(limit.getFullYear() - MIN_AGE_YEARS);
-    return limit;
-};
-
-const today = () => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-};
-
 const parse = (value: string) => {
     const [year, month, day] = value.split("-").map(Number);
     return new Date(year, month - 1, day);
