@@ -90,7 +90,7 @@ export const AlertListPage = () => {
                                         <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${alert.studentId}`}
                                                        className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline">{alert.studentName}</PermittedLink>
                                     </td>
-                                    <td><Link to={`/courses/${alert.courseId}`} className="hover:text-[var(--accent)] hover:underline">{alert.courseName}</Link></td>
+                                    <td><Link to={`/courses/${alert.courseId}`} className="hover:text-[var(--accent)] hover:underline">{alert.courseName} {alert.courseDivision}</Link></td>
                                     <td className="max-w-md text-sm">
                                         <span className="block">{alert.message}</span>
                                         {alertDetail(alert) && <span className="block text-xs text-[var(--text-tertiary)]">{alertDetail(alert)}</span>}

@@ -12,7 +12,7 @@ import {addThreeMonths, configurationValue, dayAfter, tomorrowValue} from "./nav
 import {useSchoolCalendar} from "./useSchoolCalendar.ts";
 import {useCurrentOrganization} from "./navbarQueries.ts";
 
-type SettingsCategory = "schoolYear" | "courses" | "billing";
+type SettingsCategory = "schoolYear" | "courses" | "billing" | "assistant";
 
 const SETTINGS_ORDER = [
     "AUTO_CREATE_SCHOOL_YEAR", "SCHOOL_YEAR_START_DATE", "SCHOOL_YEAR_END_DATE", "AUTO_CREATE_COURSES",
@@ -24,15 +24,20 @@ const CATEGORIES: {key: SettingsCategory; label: string; icon: string; descripti
     {key: "schoolYear", label: "Año escolar", icon: "fa-calendar-days", description: "Define el inicio y el final del próximo año escolar."},
     {key: "courses", label: "Cursos", icon: "fa-book", description: "Configura cómo se crean los cursos de cada año escolar."},
     {key: "billing", label: "Facturación", icon: "fa-file-invoice-dollar", description: "Cómo se cobra la inscripción y cómo se numeran las facturas."},
+    {key: "assistant", label: "Inteligencia artificial", icon: "fa-wand-magic-sparkles", description: "Decide si el colegio usa las funciones de IA."},
 ];
 
 const categoryOf = (name: string): SettingsCategory => {
     if (BILLING_SETTINGS.includes(name)) return "billing";
     if (name === "AUTO_CREATE_COURSES") return "courses";
+    if (name === "AI_ENABLED") return "assistant";
     return "schoolYear";
 };
 
 const settingPresentation = (configuration: OrganizationConfiguration) => {
+    if (configuration.name === "AI_ENABLED") {
+        return {label: "Usar inteligencia artificial", icon: "fa-wand-magic-sparkles", help: "El asistente Aula y las sugerencias de texto solo funcionan con esta opción activa."};
+    }
     if (configuration.name === "AUTO_CREATE_SCHOOL_YEAR") {
         return {label: "Generar automáticamente", icon: "fa-rotate", help: "Al llegar la fecha final, crea el siguiente año escolar y conserva el mismo rango desplazado un año."};
     }
@@ -96,6 +101,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
             );
             void queryClient.invalidateQueries({queryKey: queryKeys.organizationConfiguration.all});
             void queryClient.invalidateQueries({queryKey: ["billing", "settings"]});
+            void queryClient.invalidateQueries({queryKey: ["assistant", "status"]});
             toast.success(successMessage);
         } catch (error) {
             toast.error((error as { message?: string })?.message ?? errorMessage);
@@ -140,6 +146,9 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
         configuration.name === "AUTO_CREATE_SCHOOL_YEAR" || (automaticSchoolYear && configuration.dataType === "DATE"));
     const courseSettings = visibleSettings.filter((configuration) => configuration.name === "AUTO_CREATE_COURSES");
     const billingSettings = visibleSettings.filter((configuration) => BILLING_SETTINGS.includes(configuration.name));
+    const assistantSettings = visibleSettings.filter((configuration) => configuration.name === "AI_ENABLED");
+    // La API solo entrega AI_ENABLED a quien puede cambiarlo
+    const categories = CATEGORIES.filter((category) => category.key !== "assistant" || settings.some((item) => item.name === "AI_ENABLED"));
 
     const renderSettingRows = (configurations: OrganizationConfiguration[]) => configurations.map((configuration, index) => (
         <div
@@ -231,7 +240,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                     </label>
 
                     <div className="mt-5 space-y-1">
-                        {CATEGORIES.map((category) => {
+                        {categories.map((category) => {
                             const selected = settingsCategory === category.key;
                             return (
                                 <button key={category.key} type="button" onClick={() => setSettingsCategory(category.key)}
@@ -310,6 +319,12 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                                 Si esta opción está desactivada, puedes usar “Generar o actualizar curso” en cada curso
                                 base.
                             </p>
+                        </section>}
+
+                        {assistantSettings.length > 0 && <section aria-label="Inteligencia artificial">
+                            <div className="overflow-hidden rounded-2xl border" style={{borderColor: "var(--border-soft)"}}>
+                                {renderSettingRows(assistantSettings)}
+                            </div>
                         </section>}
 
                         {billingSettings.length > 0 && <section aria-labelledby="billing-settings-title">
