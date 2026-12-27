@@ -78,7 +78,7 @@ export const ExcuseResolutionModal = ({excuse, decision, onClose}: {
                 </div>
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn" disabled={resolve.isPending} onClick={onClose}>Cancelar</button>
-                    <button type="submit" className={rejecting ? "btn btn-primary" : "btn btn-success"} disabled={resolve.isPending}>
+                    <button type="submit" className={rejecting ? "btn btn-danger" : "btn btn-success"} disabled={resolve.isPending}>
                         {resolve.isPending ? <><i className="fa fa-spinner fa-spin"/>Guardando...</>
                             : rejecting ? "Rechazar excusa" : "Aprobar excusa"}
                     </button>

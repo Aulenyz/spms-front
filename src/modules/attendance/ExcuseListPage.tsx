@@ -152,7 +152,7 @@ export const ExcuseListPage = () => {
                                                 <span className="inline-flex gap-1">
                                                     <button type="button" className="btn btn-sm btn-success" onClick={() => setResolving({excuse, decision: "approve"})}
                                                             aria-label={`Aprobar excusa de ${excuse.studentName}`}>Aprobar</button>
-                                                    <button type="button" className="btn btn-sm" onClick={() => setResolving({excuse, decision: "reject"})}
+                                                    <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setResolving({excuse, decision: "reject"})}
                                                             aria-label={`Rechazar excusa de ${excuse.studentName}`}>Rechazar</button>
                                                 </span>
                                             )}

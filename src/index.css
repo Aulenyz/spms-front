@@ -402,6 +402,17 @@
         background: #047857;
     }
 
+    .btn-danger {
+        border-color: transparent;
+        background: var(--danger);
+        color: #ffffff;
+    }
+
+    .btn-danger:hover {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--danger) 85%, #000000);
+    }
+
     .btn-light {
         background: var(--accent-soft);
         border-color: transparent;

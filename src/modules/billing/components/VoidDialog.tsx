@@ -32,7 +32,7 @@ export const VoidDialog = ({isOpen, title, consequence, loading, onConfirm, onCl
                 </label>
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn btn-sm" onClick={close}>Cancelar</button>
-                    <button type="button" className="btn btn-sm btn-error" disabled={!reason.trim() || loading}
+                    <button type="button" className="btn btn-sm btn-danger" disabled={!reason.trim() || loading}
                             onClick={() => onConfirm(reason.trim())}>
                         {loading ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-ban"/>}Anular
                     </button>

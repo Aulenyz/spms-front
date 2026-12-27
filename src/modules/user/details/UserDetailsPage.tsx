@@ -141,6 +141,7 @@ export const UserDetailsPage = () => {
                 actions={<OptionsMenu label={`Opciones de ${name}`} items={[
                     ...([UserStatus.ACTIVE, UserStatus.INACTIVE, UserStatus.CANCELLED] as const).map((status) => ({
                         ...STATUS_ACTIONS[status],
+                        danger: status !== UserStatus.ACTIVE,
                         visible: canChangeStatus && status !== user.status,
                         onSelect: () => STATUS_CONFIRM[status] ? setConfirmStatus(status) : changeStatus(status),
                     })),
@@ -200,7 +201,7 @@ export const UserDetailsPage = () => {
                     </p>
                     <div className="flex justify-end gap-2">
                         <button type="button" className="btn btn-sm" disabled={updatingStatus} onClick={() => setConfirmStatus(null)}>Volver</button>
-                        <button type="button" className="btn btn-sm btn-error" disabled={updatingStatus}
+                        <button type="button" className="btn btn-sm btn-danger" disabled={updatingStatus}
                                 onClick={() => confirmStatus && changeStatus(confirmStatus)}>
                             <i className={updatingStatus ? "fa fa-spinner fa-spin" : `fa ${confirmStatus ? STATUS_ACTIONS[confirmStatus].icon : ""}`}/>
                             {confirmStatus ? STATUS_ACTIONS[confirmStatus].label : ""}

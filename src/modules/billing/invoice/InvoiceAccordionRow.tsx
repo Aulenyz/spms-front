@@ -192,7 +192,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                 {isOpen && (
                                     <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-3 xl:col-span-4">
                                         {hasAuthority(AuthorityKey.INVOICE_VOID) && !hasPayments && (
-                                            <button type="button" className="btn btn-sm" onClick={() => setVoiding(true)}>
+                                            <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setVoiding(true)}>
                                                 <i className="fa fa-ban"/>Anular factura
                                             </button>
                                         )}

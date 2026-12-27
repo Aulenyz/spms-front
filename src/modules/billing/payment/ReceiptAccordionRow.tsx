@@ -174,7 +174,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                 )}
                                 {!voided && hasAuthority(AuthorityKey.PAYMENT_VOID) && (
                                     <div className="flex items-end justify-end sm:col-span-3 xl:col-span-4">
-                                        <button type="button" className="btn btn-sm" onClick={() => setVoiding(true)}>
+                                        <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setVoiding(true)}>
                                             <i className="fa fa-ban"/>Anular pago
                                         </button>
                                     </div>
