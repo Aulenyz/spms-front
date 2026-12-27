@@ -57,7 +57,8 @@ export const ListEnrollmentPage = () => {
         meta: {errorMessage: "No se pudieron cargar las inscripciones. Inténtalo de nuevo."},
     });
     const enrollments: Page<Enrollment> = enrollmentsQuery.data ?? EMPTY_PAGE;
-    const isPageLoading: boolean = enrollmentsQuery.isFetching;
+    // Solo la primera carga oculta las filas; al refrescar se conservan a la vista.
+    const isPageLoading: boolean = enrollmentsQuery.isPending;
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -100,7 +101,7 @@ export const ListEnrollmentPage = () => {
                     </div>
                 )}
 
-                <table className="table-shell">
+                <table className={`table-shell ${enrollmentsQuery.isFetching ? "opacity-70 transition-opacity" : ""}`} aria-busy={enrollmentsQuery.isFetching || undefined}>
                     <thead>
                     <tr>
                         <th scope="col">Fecha</th>
