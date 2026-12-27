@@ -25,6 +25,58 @@
 }
 
 @layer components {
+    /* Inicio y dashboard */
+    .dash-pill {
+        @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold;
+        background: var(--surface-soft);
+        color: var(--text-secondary);
+    }
+
+    .dash-pill[data-verdict="better"] { background: var(--success-soft); color: var(--success); }
+    .dash-pill[data-verdict="worse"] { background: var(--danger-soft); color: var(--danger); }
+    .dash-pill.dash-pill-on-color { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .dash-pill.dash-pill-on-color[data-verdict="better"] { background: #fff; color: #047857; }
+    .dash-pill.dash-pill-on-color[data-verdict="worse"] { background: #fff; color: #be123c; }
+
+    .dash-icon {
+        @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm;
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+
+    /* Los colores del área son fijos: el texto blanco se lee igual en claro y oscuro */
+    .dash-hero {
+        @apply relative isolate flex min-w-0 flex-col gap-3 overflow-hidden rounded-[22px] p-3.5 text-white transition-transform duration-200 hover:-translate-y-0.5 hover:text-white sm:p-5;
+        background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+        box-shadow: 0 16px 32px -20px var(--hero-to);
+    }
+
+    .dash-hero::after {
+        content: "";
+        @apply absolute -right-10 -top-10 -z-10 h-36 w-36 rounded-full bg-white/10;
+    }
+
+    .dash-hero h2 { color: inherit; }
+
+    .dash-hero-icon {
+        @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-base;
+    }
+
+    .dash-bar {
+        transform-origin: left;
+        animation: dash-grow 0.7s ease-out both;
+        background: linear-gradient(90deg, var(--accent), var(--tone-bright));
+    }
+
+    @keyframes dash-grow {
+        from { transform: scaleX(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dash-bar { animation: none; }
+        .dash-hero { transition: none; }
+    }
+
     .page-header {
         @apply relative flex flex-col gap-4 overflow-hidden rounded-[22px] border p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between;
         border-color: color-mix(in srgb, var(--accent) 18%, transparent);

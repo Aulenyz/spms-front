@@ -27,8 +27,14 @@ export const navigationSections: NavigationSection[] = [
         items: [
             {
                 label: "Inicio",
-                icon: "fa-chart-line",
+                icon: "fa-house",
                 to: "/home",
+                authority: AuthorityKey.DASHBOARD_VIEW,
+            },
+            {
+                label: "Dashboard",
+                icon: "fa-chart-line",
+                to: "/dashboard",
                 authority: AuthorityKey.DASHBOARD_VIEW,
             },
         ],

@@ -1,11 +1,10 @@
-import {keepPreviousData, useQuery} from "@tanstack/react-query";
-import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 import {Skeleton} from "../../../components/ui/Skeleton.tsx";
 import {DashboardTag, DashboardTagLabel, DateSpan, spanText} from "../../../domain/dashboard/Dashboard.ts";
-import {DashboardService} from "../../../services/dashboard/DashboardService.ts";
+import {DashboardArea} from "../../../domain/dashboard/areas.ts";
 import {ChartCard} from "./ChartCard.tsx";
 import {KpiCard} from "./KpiCard.tsx";
+import {useDashboardSection} from "./useDashboard.ts";
 
 const KPI_GRID = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4";
 // Una gráfica que quede sola en su fila la ocupa entera
@@ -13,15 +12,7 @@ const CHART_GRID = "grid gap-4 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]
 
 /** Las cifras y gráficas de un área en el rango elegido. */
 export const DashboardSection = ({tag, span}: {tag: DashboardTag; span: DateSpan}) => {
-    const query = useQuery({
-        queryKey: queryKeys.dashboard.section(tag, span.from, span.to),
-        queryFn: ({signal}) => DashboardService.instance.withSignal(signal).section(tag, span),
-        placeholderData: keepPreviousData,
-        // Las cifras cambian con cada cobro, lista o nota: al volver al inicio se piden de nuevo
-        staleTime: 0,
-        meta: {errorMessage: "No se pudo cargar el tablero."},
-    });
-    const data = query.data?.tag === tag ? query.data : undefined;
+    const {query, data} = useDashboardSection(tag, span);
 
     if (query.isError && !data) {
         return <LoadError title={`No se pudo cargar ${DashboardTagLabel[tag].toLowerCase()}`} error={query.error} onRetry={() => void query.refetch()}/>;
@@ -35,7 +26,7 @@ export const DashboardSection = ({tag, span}: {tag: DashboardTag; span: DateSpan
         );
     }
     return (
-        <div className="space-y-4" aria-busy={query.isFetching}>
+        <div className="space-y-4" data-tone={DashboardArea[tag].tone} aria-busy={query.isFetching}>
             <p className="text-xs" style={{color: "var(--text-tertiary)"}}>
                 {spanText(data)} · comparado con {spanText({from: data.previousFrom, to: data.previousTo})}
             </p>
