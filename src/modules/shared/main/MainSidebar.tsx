@@ -120,7 +120,7 @@ export const MainSidebar = ({
                         {!collapsed && (
                             <div className="sidebar-search-wrap">
                                 <i className="fa fa-search sidebar-search-icon"/>
-                                <input
+                                <input aria-label="Buscar módulo"
                                     type="text"
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}

@@ -120,7 +120,7 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                     Descripción*
                 </label>
-                <textarea
+                <textarea aria-label="Descripción del permiso"
                     className="input min-h-[120px] w-full resize-none py-3"
                     placeholder="Describe cuándo se usa este permiso"
                     maxLength={255}

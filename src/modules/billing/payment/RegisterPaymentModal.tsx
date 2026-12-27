@@ -772,7 +772,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 <div>
                                                     <Label>Nota del recibo</Label>
                                                     <div className="flex items-start gap-2">
-                                                        <textarea className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
+                                                        <textarea aria-label="Nota del recibo" className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
                                                                   value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
                                                                   onChange={(event) => {
                                                                       setNotes(event.target.value);

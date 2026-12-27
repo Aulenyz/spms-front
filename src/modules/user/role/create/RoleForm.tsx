@@ -123,7 +123,7 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     Descripción*
                 </label>
                 <div className="flex items-start gap-2">
-                    <textarea
+                    <textarea aria-label="Descripción del rol"
                         className="input min-h-[120px] w-full min-w-0 flex-1 resize-none py-3"
                         placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Describe el objetivo de este rol"}
                         maxLength={200}

@@ -287,7 +287,7 @@ export const AssistantChat = () => {
                                     <i className="fa fa-paper-plane"/>
                                 </button>
                             </form>
-                            <p className="px-4 pb-2 text-[10px]" style={{color: "var(--text-tertiary)"}}>
+                            <p className="px-4 pb-2 text-xs" style={{color: "var(--text-tertiary)"}}>
                                 Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
                             </p>
                         </>

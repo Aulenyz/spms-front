@@ -154,7 +154,7 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
                                             )
                                         }
                                     >
-                                        <input
+                                        <input aria-label={auth.name}
                                             type="checkbox"
                                             checked={checked}
                                             onChange={(e) => handleCheckboxChange(e, auth.id)}
