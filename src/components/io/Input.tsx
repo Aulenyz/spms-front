@@ -16,7 +16,7 @@ export interface SimpleInputParams extends PropsWithoutRef<JSX.IntrinsicElements
 
 const InputRender = ({error, label, isPassword, ...props}: InputParams, ref: ForwardedRef<HTMLInputElement>) => {
     const ids = useFieldIds(props.id);
-    const labelClassName: string = clsx('form-label text-md mb-1', {
+    const labelClassName: string = clsx('form-label', {
         'text-status-danger': Boolean(error),
     });
 
@@ -26,9 +26,7 @@ const InputRender = ({error, label, isPassword, ...props}: InputParams, ref: For
                 <div className="relative w-fit">
                     <label htmlFor={ids.id} className={labelClassName}>
                         {label}
-                        {props.required && <small className="text-4xs absolute -right-2">
-                            <i className="fa fa-asterisk"/>
-                        </small>}
+                        {props.required && <span aria-hidden="true">*</span>}
                     </label>
                 </div>
             )}

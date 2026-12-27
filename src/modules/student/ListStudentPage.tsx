@@ -12,9 +12,7 @@ import {StudentBreadcrumb} from "../breadcrumb/StudentBreadcrumb.tsx";
 import {StudentFilter} from "../../domain/filters/student/StudentFilter.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
-import {Button} from "../../components/ui/Button.tsx";
-import {SkeletonRows} from "../../components/ui/Skeleton.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {StudentForm} from "./StudentForm.tsx";
 import {queryKeys} from "../../app/query/queryKeys.ts";
@@ -30,7 +28,7 @@ export const ListStudentPage = () => {
     });
     const [showCreate, setShowCreate] = useState(false);
 
-    const {data: students = EMPTY_PAGE, isPending, isError, refetch} = useQuery({
+    const {data: students = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.students.list({filters, pagination}),
         queryFn: ({signal}) => studentService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
@@ -74,40 +72,19 @@ export const ListStudentPage = () => {
                         <th scope="col">Apellido</th>
                         <th scope="col">Género</th>
                         <th scope="col">Estado</th>
-                        <th scope="col"></th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
                     <tbody>
-                    {isPending && (
-                        <tr>
-                            <td colSpan={6}><SkeletonRows rows={6} className="p-4"/></td>
-                        </tr>
-                    )}
-
-                    {isError && students.content.length === 0 && (
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    variant="error"
-                                    title="No se pudieron cargar los estudiantes"
-                                    description="Revisa tu conexión e inténtalo de nuevo."
-                                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void refetch()}>Reintentar</Button>}
-                                />
-                            </td>
-                        </tr>
-                    )}
-
-                    {!isPending && !isError && students.content.length === 0 && (
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    title="No hay estudiantes para mostrar"
-                                    description="Prueba otros filtros para ver más resultados."
-                                    icon="fa-user-graduate"
-                                />
-                            </td>
-                        </tr>
-                    )}
+                    <TableState colSpan={6}
+                                loading={isPending}
+                                failed={isError && students.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar los estudiantes"
+                                empty={!isPending && !isError && students.content.length === 0}
+                                emptyTitle="No hay estudiantes para mostrar"
+                                icon="fa-user-graduate"/>
 
                     {students.content.map((student: Student) => (
                         <tr key={student.id}>
@@ -126,7 +103,7 @@ export const ListStudentPage = () => {
             </DataTableCard>
 
             <LeftModal
-                title="Registrar estudiante"
+                title="Nuevo estudiante"
                 isOpen={showCreate}
                 onClose={() => setShowCreate(false)}
                 className="w-[420px] h-full z-[9999]"

@@ -3,6 +3,7 @@ import {toast} from "react-toastify";
 import {useQueryClient} from "@tanstack/react-query";
 import {CenterModal} from "../../../components/shared/CenterModal.tsx";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
 import {OrganizationConfigurationService} from "../../../services/configuration/OrganizationConfigurationService.ts";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {addThreeMonths, configurationValue, schoolYearDefaults, todayValue} from "./navbarUtils.ts";
@@ -43,7 +44,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                 queryClient.invalidateQueries({queryKey: queryKeys.period.all}),
             ]);
             onClose();
-            toast.success("Año escolar iniciado.");
+            toast.success("Año escolar iniciado con éxito.");
         } catch (error) {
             toast.error((error as { message?: string })?.message ?? "No se pudo iniciar el año escolar.");
         } finally {
@@ -65,7 +66,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
             }}>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <DatePicker
-                        label="Fecha de inicio"
+                        label="Fecha de inicio*"
                         value={schoolYearForm.start}
                         max={today}
                         required
@@ -76,7 +77,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                         }))}
                     />
                     <DatePicker
-                        label="Fecha de finalización"
+                        label="Fecha de finalización*"
                         value={schoolYearForm.end}
                         min={addThreeMonths(schoolYearForm.start)}
                         required
@@ -88,13 +89,8 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                     <i className="fa fa-circle-info me-2" style={{color: "var(--accent)"}}/>
                     Al iniciar, este año escolar quedará activo y el anterior se cerrará.
                 </div>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" onClick={onClose}>Cancelar</button>
-                    <button type="submit" className="btn btn-sm btn-primary" disabled={generatingSchoolYear}>
-                        <i className={generatingSchoolYear ? "fa fa-spinner fa-spin me-1" : "fa fa-calendar-check me-1"}/>
-                        {generatingSchoolYear ? "Iniciando..." : "Iniciar año escolar"}
-                    </button>
-                </div>
+                <FormFooter className="-mx-6 -mb-6 px-6" onCancel={onClose} pending={generatingSchoolYear}
+                            submitLabel="Iniciar año escolar" icon="fa-calendar-plus" pendingLabel="Iniciando..."/>
             </form>
         </CenterModal>
     );

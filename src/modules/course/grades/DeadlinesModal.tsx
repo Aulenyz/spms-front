@@ -1,6 +1,9 @@
-import {useId, useState} from "react";
+import {useState} from "react";
 
-import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {LeftModal} from "../../../components/shared/LeftModal.tsx";
+import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 import {GradePeriodRef} from "../../../domain/model/course/CompetencyGrades.ts";
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
 import {apiErrorMessage} from "../../../utils/apiError.ts";
@@ -19,7 +22,6 @@ type Props = {
 
 /** Fecha límite de recuperación (RP) y fecha del reporte de un período; vacío borra la fecha. */
 export const DeadlinesModal = ({courseId, period, isOpen, onSaved, onClose}: Props) => {
-    const id = useId();
     const [recovery, setRecovery] = useState(period.recoveryDeadline ?? "");
     const [report, setReport] = useState(period.reportDate ?? "");
     const [busy, setBusy] = useState(false);
@@ -42,31 +44,27 @@ export const DeadlinesModal = ({courseId, period, isOpen, onSaved, onClose}: Pro
     };
 
     return (
-        <CenterModal title="Fechas límite" description={`${period.name}: del ${formatDayAndMonth(period.startsAt)} al ${formatDayAndMonth(period.endsAt)}`}
-                     isOpen={isOpen} className="max-w-md" onClose={() => !busy && onClose()}>
-            <form noValidate className="space-y-4" onSubmit={(event) => {
+        <LeftModal title="Fechas límite" isOpen={isOpen} className="h-full w-[min(420px,100vw)]" onClose={() => !busy && onClose()}>
+            <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}>
-                {error && <ErrorNotice>{error}</ErrorNotice>}
-                <div>
-                    <label htmlFor={`${id}-recovery`} className="mb-1 block text-xs font-semibold text-fg-secondary">Fecha límite de recuperación</label>
-                    <input id={`${id}-recovery`} type="date" className="input input-sm w-full" value={recovery}
-                           aria-invalid={recoveryProblem ? true : undefined} onChange={(event) => setRecovery(event.target.value)}/>
-                    <p className={`mt-1 text-xs ${recoveryProblem ? "text-status-danger" : "text-fg-muted"}`} role={recoveryProblem ? "alert" : undefined}>
-                        {recoveryProblem ?? "Después de este día los docentes ya no pueden registrar ni cambiar notas de recuperación. Vacío: sin límite."}
-                    </p>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon="fa-calendar-days" title={period.name}>
+                        {`Del ${formatDayAndMonth(period.startsAt)} al ${formatDayAndMonth(period.endsAt)}.`}
+                    </FormIntro>
+                    {error && <ErrorNotice>{error}</ErrorNotice>}
+                    <div>
+                        <DatePicker label="Fecha límite de recuperación (opcional)" value={recovery} min={period.startsAt} clearable
+                                    placeholder="Sin límite" onChange={setRecovery}/>
+                        <p className={`mt-1 text-xs ${recoveryProblem ? "text-status-danger" : "text-fg-muted"}`} role={recoveryProblem ? "alert" : undefined}>
+                            {recoveryProblem ?? "Después de este día los docentes ya no pueden registrar ni cambiar notas de recuperación. Vacío: sin límite."}
+                        </p>
+                    </div>
+                    <DatePicker label="Fecha del reporte (opcional)" value={report} clearable placeholder="Sin definir" onChange={setReport}/>
                 </div>
-                <div>
-                    <label htmlFor={`${id}-report`} className="mb-1 block text-xs font-semibold text-fg-secondary">Fecha del reporte</label>
-                    <input id={`${id}-report`} type="date" className="input input-sm w-full" value={report}
-                           onChange={(event) => setReport(event.target.value)}/>
-                </div>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={busy} onClick={onClose}>Cancelar</button>
-                    <button type="submit" className="btn btn-sm btn-primary" disabled={busy || Boolean(recoveryProblem)}>{busy ? "Guardando..." : "Guardar fechas"}</button>
-                </div>
+                <FormFooter onCancel={onClose} pending={busy} disabled={Boolean(recoveryProblem)}/>
             </form>
-        </CenterModal>
+        </LeftModal>
     );
 };

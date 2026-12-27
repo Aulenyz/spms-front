@@ -8,17 +8,15 @@ import {Page, Pagination} from "../../../domain/filters/Page.ts";
 import {Product} from "../../../domain/model/product/Product.ts";
 import {ProductSearchFilters, ProductService} from "../../../services/product/ProductService.ts";
 import {Pager} from "../../../components/io/input/Pager.tsx";
-import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
 import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
-import {ProductTable} from "./ProductTable.tsx";
+import {PRODUCT_COLUMNS, ProductTable} from "./ProductTable.tsx";
 import {ProductActions} from "./ProductActions.tsx";
 import {ProductForm} from "./ProductForm.tsx";
-import {RightModal} from "../../../components/shared/RightModal.tsx";
+import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
-import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const productService = ProductService.instance;
 const EMPTY_PAGE: Page<Product> = Pagination.empty<Product>();
@@ -32,7 +30,7 @@ export const ListProductPage = () => {
     const [showForm, setShowForm] = useState(false);
     // Deben coincidir con PRODUCT_FILTER_DEFAULTS: el filtro no emite su valor inicial.
     const [pagination, setPagination] = useState<Pagination>({
-        ...Pagination.ofSize(5),
+        ...Pagination.ofSize(10),
         field: PRODUCT_FILTER_DEFAULTS.field,
         order: PRODUCT_FILTER_DEFAULTS.order,
     });
@@ -53,8 +51,6 @@ export const ListProductPage = () => {
         meta: {errorMessage: "No se pudieron cargar los conceptos de pago."},
     });
     const products: Page<Product> = productsQuery.data ?? EMPTY_PAGE;
-    // Spinner en la carga inicial y al cambiar filtros/página (no en refrescos en segundo plano).
-    const loading: boolean = productsQuery.isPending || (productsQuery.isFetching && productsQuery.isPlaceholderData);
 
     const handleFilters = useCallback((values: ProductFilterValues, sort: Pick<Pagination, "field" | "order">) => {
         setFilters({
@@ -70,7 +66,7 @@ export const ListProductPage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                title="Conceptos de pago"
+                title="Listado de conceptos de pago"
                 description="Lo que el colegio cobra a sus estudiantes: inscripción, mensualidades, transporte, libros y más, con su precio y cómo se cobra."
             />
 
@@ -78,41 +74,37 @@ export const ListProductPage = () => {
                             onCreate={canEdit ? () => setShowForm(true) : undefined}/>
 
             <DataTableCard
-                title="Conceptos registrados"
+                title="Conceptos"
                 description="Abre un concepto para ver su detalle, cambiar su precio o editar cómo se cobra."
                 filters={<ProductFilter onFilter={handleFilters}/>}
-                footer={!loading ? (
-                    <Pager
-                        page={products}
-                        onChange={(page) => setPagination((current) => ({...current, page}))}
-                        onPageSizeChange={(size) => setPagination((current) => ({...current, page: 0, size}))}
-                        pageSizeOptions={[5, 10, 20, 50]}
-                    />
-                ) : undefined}
+                footer={<Pager
+                    page={products}
+                    onChange={(page) => setPagination((current) => ({...current, page}))}
+                    onPageSizeChange={(size) => setPagination((current) => ({...current, page: 0, size}))}
+                />}
             >
-                <LoadingContent loading={loading} className="min-h-[280px]">
-                    {productsQuery.isError && !productsQuery.data ? (
-                        <LoadError title="No se pudieron cargar los conceptos de pago" error={productsQuery.error} onRetry={() => void productsQuery.refetch()}/>
-                    ) : products.content.length === 0 ? (
-                        <EmptyState
-                            title="No hay conceptos para mostrar"
-                            description="Ajusta los filtros o crea un concepto nuevo."
-                            icon="fa-box-open"
-                        />
-                    ) : (
-                        <ProductTable products={products.content}/>
-                    )}
-                </LoadingContent>
+                <ProductTable products={products.content} busy={productsQuery.isPending} state={
+                    <TableState colSpan={PRODUCT_COLUMNS}
+                                loading={productsQuery.isPending}
+                                failed={productsQuery.isError && products.content.length === 0}
+                                error={productsQuery.error}
+                                onRetry={() => void productsQuery.refetch()}
+                                errorTitle="No se pudieron cargar los conceptos de pago"
+                                empty={!productsQuery.isPending && !productsQuery.isError && products.content.length === 0}
+                                emptyTitle="No hay conceptos para mostrar"
+                                emptyDescription="Ajusta los filtros o crea un concepto nuevo."
+                                icon="fa-box-open"/>
+                }/>
             </DataTableCard>
 
-            <RightModal title="Nuevo concepto de pago" isOpen={showForm} onClose={() => setShowForm(false)}
-                        className="h-full w-[460px] z-[9999]">
+            <LeftModal title="Nuevo concepto" isOpen={showForm} onClose={() => setShowForm(false)}
+                       className="w-[min(420px,100vw)]">
                 <ProductForm onDone={() => setShowForm(false)}
                              onSaved={(saved) => {
                                  void queryClient.invalidateQueries({queryKey: queryKeys.products.all});
                                  navigate(`/catalog/products/${saved.id}`);
                              }}/>
-            </RightModal>
+            </LeftModal>
         </div>
     );
 };

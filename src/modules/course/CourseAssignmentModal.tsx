@@ -2,6 +2,8 @@ import {useEffect, useState} from "react";
 import {toast} from "react-toastify";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {SearchSelect} from "../../components/io/input/SearchSelect.tsx";
+import {FormFooter} from "../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../components/forms/FormIntro.tsx";
 import {CourseAcademicAssignment} from "../../domain/model/course/Course.ts";
 import {CourseAcademicAssignmentRequest, CourseService} from "../../services/course/CourseService.ts";
 import {Subject} from "../../domain/model/course/Subject.ts";
@@ -33,7 +35,7 @@ export const CourseAssignmentModal = ({courseId, assignment, open, onClose, onSa
         try {
             if (assignment?.id) await service.updateAcademicAssignment(courseId, assignment.id, toRequest(form));
             else await service.saveAcademicAssignment(courseId, toRequest(form));
-            toast.success(assignment?.id ? "Asignación actualizada." : "Asignación agregada.");
+            toast.success(assignment?.id ? "Asignación actualizada con éxito." : "Asignación agregada con éxito.");
             onSaved();
             onClose();
         } catch (error) {
@@ -43,31 +45,22 @@ export const CourseAssignmentModal = ({courseId, assignment, open, onClose, onSa
         }
     };
 
-    return <LeftModal title={assignment?.id ? "Editar materia y docente" : "Agregar materia y docente"} isOpen={open}
-                      onClose={onClose} className="h-full w-[min(620px,100vw)]">
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
+    return <LeftModal title={assignment?.id ? "Cambiar docente" : "Agregar materia"} isOpen={open}
+                      onClose={onClose} className="h-full w-[min(420px,100vw)]">
+        <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={(event) => {
             event.preventDefault();
             void save();
         }}>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-4 pr-1">
-                <AssignmentEditor value={form} index={0} canRemove={false} onChange={setForm}/>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-chalkboard-user">La materia y el docente que la imparte en este curso.</FormIntro>
+                <AssignmentFields value={form} onChange={setForm}/>
             </div>
-            <div className="flex justify-end border-t pt-4" style={{borderColor: "var(--border-soft)"}}>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={saving || !validAssignment(form)}>
-                    <i className={saving ? "fa fa-spinner fa-spin me-1" : "fa fa-check me-1"}/>{saving ? "Guardando..." : "Guardar"}
-                </button>
-            </div>
+            <FormFooter onCancel={onClose} pending={saving} disabled={!validAssignment(form)}/>
         </form>
     </LeftModal>;
 };
 
-const AssignmentEditor = ({value, index, canRemove, onChange, onRemove}: {
-    value: AssignmentForm;
-    index: number;
-    canRemove: boolean;
-    onChange: (next: AssignmentForm) => void;
-    onRemove?: () => void;
-}) => {
+const AssignmentFields = ({value, onChange}: {value: AssignmentForm; onChange: (next: AssignmentForm) => void}) => {
     const [subjects, setSubjects] = useState<Subject[]>(value.subject ? [value.subject] : []);
     const [teachers, setTeachers] = useState<TeacherOption[]>(value.teacher ? [value.teacher] : []);
     useEffect(() => {
@@ -75,30 +68,24 @@ const AssignmentEditor = ({value, index, canRemove, onChange, onRemove}: {
         if (value.teacher) setTeachers((current) => current.some((item) => item.id === value.teacher?.id) ? current : [value.teacher!, ...current]);
     }, [value.subject, value.teacher]);
 
-    return <article className="rounded-2xl border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
-        {canRemove && <div className="mb-4 flex items-center justify-between gap-3">
-            <strong className="text-sm">Materia {index + 1}</strong>
-            <button type="button" className="row-action row-action-danger" onClick={onRemove} title="Quitar materia">
-                <i className="fa fa-trash"/>
-            </button>
-        </div>}
-        <div className="grid gap-4 sm:grid-cols-2">
-            <label><span className="mb-2 block text-sm font-bold">Materia *</span>
-                <SearchSelect text="Buscar materia" hasError={false} portal value={value.subjectId || undefined}
-                              options={subjects.map((subject) => ({value: subject.id, description: `${subject.name}${subject.code ? ` · ${subject.code}` : ""}`}))}
-                              onSearch={(term) => service.subjectOptions(term).then(setSubjects)}
-                              onSelect={(selected) => onChange({...value, subjectId: selected?.toString() ?? "", subject: undefined})}
-                              className="w-full"/>
-            </label>
-            <label><span className="mb-2 block text-sm font-bold">Docente *</span>
-                <SearchSelect text="Buscar docente" hasError={false} portal value={value.teacherId || undefined}
-                              options={teachers.map((teacher) => ({value: teacher.id, description: `${teacher.name} · ${teacher.email}`}))}
-                              onSearch={(term) => service.teacherOptions(term).then(setTeachers)}
-                              onSelect={(selected) => onChange({...value, teacherId: selected?.toString() ?? "", teacher: undefined})}
-                              className="w-full"/>
-            </label>
-        </div>
-    </article>;
+    return <>
+        <label className="block">
+            <span className="form-label">Materia<span aria-hidden="true">*</span></span>
+            <SearchSelect text="Buscar materia" hasError={false} portal value={value.subjectId || undefined}
+                          options={subjects.map((subject) => ({value: subject.id, description: `${subject.name}${subject.code ? ` · ${subject.code}` : ""}`}))}
+                          onSearch={(term) => service.subjectOptions(term).then(setSubjects)}
+                          onSelect={(selected) => onChange({...value, subjectId: selected?.toString() ?? "", subject: undefined})}
+                          className="w-full"/>
+        </label>
+        <label className="block">
+            <span className="form-label">Docente<span aria-hidden="true">*</span></span>
+            <SearchSelect text="Buscar docente" hasError={false} portal value={value.teacherId || undefined}
+                          options={teachers.map((teacher) => ({value: teacher.id, description: `${teacher.name} · ${teacher.email}`}))}
+                          onSearch={(term) => service.teacherOptions(term).then(setTeachers)}
+                          onSelect={(selected) => onChange({...value, teacherId: selected?.toString() ?? "", teacher: undefined})}
+                          className="w-full"/>
+        </label>
+    </>;
 };
 
 const toRequest = (assignment: AssignmentForm): CourseAcademicAssignmentRequest => ({

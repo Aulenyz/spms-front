@@ -33,7 +33,7 @@ export const ExcuseResolutionModal = ({excuse, decision, onClose}: {
     const resolve = useMutation({
         mutationFn: () => rejecting ? service.reject(excuse!.id, note.trim()) : service.approve(excuse!.id, note.trim()),
         onSuccess: () => {
-            toast.success(rejecting ? "Excusa rechazada." : "Excusa aprobada.");
+            toast.success(rejecting ? "Excusa rechazada con éxito." : "Excusa aprobada con éxito.");
             void queryClient.invalidateQueries({queryKey: queryKeys.excuses.all});
             void queryClient.invalidateQueries({queryKey: queryKeys.attendance.all});
             void queryClient.invalidateQueries({queryKey: queryKeys.alerts.all});
@@ -69,16 +69,16 @@ export const ExcuseResolutionModal = ({excuse, decision, onClose}: {
                     </div>
                 )}
                 <div>
-                    <label htmlFor="excuse-note" className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                        {rejecting ? "Motivo del rechazo *" : "Nota (opcional)"}
+                    <label htmlFor="excuse-note" className="form-label">
+                        {rejecting ? <>Motivo del rechazo<span aria-hidden="true">*</span></> : "Nota (opcional)"}
                     </label>
                     <textarea id="excuse-note" rows={3} maxLength={NOTE_MAX} value={note} className="input h-auto min-h-[5rem] w-full resize-none py-3"
-                              aria-invalid={Boolean(error) && missingNote} onChange={(event) => setNote(event.target.value)}/>
+                              aria-required={rejecting || undefined} aria-invalid={Boolean(error) && missingNote} onChange={(event) => setNote(event.target.value)}/>
                     <p className="mt-1 text-right text-xs" style={{color: "var(--text-tertiary)"}}>{note.length}/{NOTE_MAX}</p>
                 </div>
                 <div className="flex justify-end gap-2">
-                    <button type="button" className="btn" disabled={resolve.isPending} onClick={onClose}>Cancelar</button>
-                    <button type="submit" className={rejecting ? "btn btn-danger" : "btn btn-success"} disabled={resolve.isPending}>
+                    <button type="button" className="btn btn-sm" disabled={resolve.isPending} onClick={onClose}>Cancelar</button>
+                    <button type="submit" className={rejecting ? "btn btn-sm btn-danger" : "btn btn-sm btn-success"} disabled={resolve.isPending}>
                         {resolve.isPending ? <><i className="fa fa-spinner fa-spin"/>Guardando...</>
                             : rejecting ? "Rechazar excusa" : "Aprobar excusa"}
                     </button>

@@ -7,16 +7,15 @@ import {SelectOption} from "../../../../components/io/output/Select.tsx";
 import {SearchSelect} from "../../../../components/io/input/SearchSelect.tsx";
 import {RoleService} from "../../../../services/user/RoleService.ts";
 import {UserInvitationService} from "../../../../services/user/UserInvitationService.ts";
-import {Button} from "../../../../components/ui/Button.tsx";
-import {Card} from "../../../../components/ui/Card.tsx";
-import {Icon} from "../../../../components/ui/Icon.tsx";
 import {FormField} from "../../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../../components/forms/FormIntro.tsx";
 import {apiErrorDetail} from "../../../../utils/apiError.ts";
 
 const roleService = RoleService.instance;
 const userInvitationService = UserInvitationService.instance;
 
-export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
+export const UserInvitationForm = ({onSubmit, onCancel}: { onSubmit?: () => void; onCancel: () => void }) => {
     const [submitting, setSubmitting] = useState(false);
     const [roleOptions, setRoleOptions] = useState<SelectOption[]>([]);
     const [errors, setErrors] = useState<Partial<Record<keyof UserInvitationFormValues, string>>>({});
@@ -83,28 +82,25 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
     return (
         <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
+            className="flex h-full min-h-0 flex-col"
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}
         >
-            <Card padding="sm" elevated>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">Datos principales</p>
-                <p className="mt-1 text-sm font-semibold text-fg-secondary">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-paper-plane">
                     Envía una invitación con el rol que tendrá disponible el usuario al aceptar.
-                </p>
-            </Card>
+                </FormIntro>
 
-            <FormField label="Correo" required error={errors.email}>
-                {({id, describedBy, invalid}) => (
-                    <div className="input input-sm w-full">
-                        <Icon name="fa-envelope" className="me-1"/>
+                <FormField label="Correo" required error={errors.email}>
+                    {({id, describedBy, invalid}) => (
                         <input
                             id={id}
                             type="email"
                             autoComplete="off"
+                            className="input input-sm w-full"
                             placeholder="correo@ejemplo.com"
                             value={values.email}
                             aria-describedby={describedBy}
@@ -112,34 +108,27 @@ export const UserInvitationForm = ({onSubmit}: { onSubmit?: () => void }) => {
                             aria-required
                             onChange={(event) => setField("email", event.target.value)}
                         />
-                    </div>
-                )}
-            </FormField>
+                    )}
+                </FormField>
 
-            <FormField label="Rol" required error={errors.roleId}>
-                {({id, describedBy, invalid}) => (
-                    <SearchSelect
-                        id={id}
-                        describedBy={describedBy}
-                        text="Buscar rol"
-                        hasError={invalid}
-                        value={values.roleId || undefined}
-                        options={roleOptions}
-                        onSearch={loadRoles}
-                        onSelect={(value) => setField("roleId", Number(value ?? 0))}
-                        className="select-sm w-full"
-                    />
-                )}
-            </FormField>
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <Button variant="secondary" size="sm" onClick={onSubmit} disabled={submitting}>
-                    Cancelar
-                </Button>
-                <Button type="submit" size="sm" loading={submitting} trailingIcon="fa-paper-plane">
-                    {submitting ? "Enviando..." : "Enviar invitación"}
-                </Button>
+                <FormField label="Rol" required error={errors.roleId}>
+                    {({id, describedBy, invalid}) => (
+                        <SearchSelect
+                            id={id}
+                            describedBy={describedBy}
+                            text="Buscar rol"
+                            hasError={invalid}
+                            value={values.roleId || undefined}
+                            options={roleOptions}
+                            onSearch={loadRoles}
+                            onSelect={(value) => setField("roleId", Number(value ?? 0))}
+                            className="select-sm w-full"
+                        />
+                    )}
+                </FormField>
             </div>
+
+            <FormFooter onCancel={onCancel} pending={submitting} submitLabel="Enviar invitación" icon="fa-paper-plane" pendingLabel="Enviando..."/>
         </form>
     );
 };

@@ -621,29 +621,42 @@ Todos los patrones usan los componentes de la sección 4 y respetan los estados 
 
 ### 5.1 Listado con filtros y paginación
 
-Estructura: `PageHeader` (título, acción primaria "Nuevo...") → `DataTableCard` con filtros en una fila (`filtersLayout="row"`) → `DataTable` → `Pager` en el pie.
+Estructura, igual en todas las listas:
 
+1. `PageHeader` con título "Listado de …" y una frase. Sin acciones ni antetítulo.
+2. `PageToolbar`: contadores por estado (`CountChip`) a la izquierda, cuando la API los entrega; acciones a la derecha (exportar y secundarias, y la principal "Nuevo …").
+3. `DataTableCard`: título con el nombre en plural y filtros a la derecha (`FilterBar`, `FilterDropdown`, `SearchInput`).
+4. `table-shell` con `TableState` para cargando, error y vacío.
+5. `Pager` en el pie, 10 filas por defecto.
+
+- Los filtros no llevan etiqueta visible: el texto de la opción sin valor dice qué filtra ("Todos los estados"). Filtran solos, sin botón. El buscador va al final.
+- El estado de un registro es un punto de color con texto (`StatusDot`).
+- La fila se abre con "Detalles" a la derecha (`TableDetailAction`). En teléfono esa columna queda fija y muestra solo la flecha.
+- Una lista de registros es una tabla; las tarjetas se reservan para resúmenes y tableros.
 - Filtros en la URL (`useQueryParams`, ya existe) para que el enlace sea compartible y el botón atrás funcione; búsqueda con debounce de 300 ms (`useDebouncedValue`, ya existe); el cambio de filtro reinicia a la página 0.
 - Consulta con `placeholderData: keepPreviousData` (ya usado en `ListSpecializationPage.tsx`, `OrganizationListPage.tsx`): la tabla no parpadea al paginar; se atenúa con `aria-busy` mientras refresca.
 - Prefetch de la página siguiente al enfocar/pasar el cursor por "Siguiente" (`queryClient.prefetchQuery` con el mismo `staleTime`).
 - Estados: carga inicial con filas esqueleto; vacío "Aún no hay X" con acción de crear; vacío filtrado con "Limpiar filtros"; error con reintento; sin permiso con `RequireAuthority`.
-- Acciones de fila: un enlace en la primera celda (navegación) y un menú de acciones (`DropdownMenu`) al final; nunca solo un icono sin `label`.
-- Exportaciones (Excel, PDF) en el menú de acciones de la cabecera, cargadas bajo demanda (`ExportExcelButton` ya es un chunk de 17,9 KB gz).
+- Acciones de fila: en la última columna, con texto; un menú (`OptionsMenu`) cuando son tres o más. En teléfono la acción puede quedar como icono si conserva su nombre accesible.
+- Exportaciones (Excel, PDF) en la `PageToolbar`, cargadas bajo demanda (`ExportExcelButton` ya es un chunk de 17,9 KB gz).
 
-Referencia de partida: `src/modules/student/ListStudentPage.tsx`, `src/modules/billing/invoice/ListInvoicePage.tsx`.
+Referencia: `src/modules/student/ListStudentPage.tsx`.
 
 ### 5.2 Detalle con pestañas
 
 `DetailHeader` (avatar/logo, nombre, `Badge` de estado, acciones) → `Tabs` → paneles con `DetailSection`/`Card`.
 
-- Las pestañas que son rutas usan `NavLink`; las que son contenido, `Tabs`. El estado de la pestaña va en la URL (`?tab=`).
+- Las pestañas que son rutas usan `NavLink`; las que son contenido, `Tabs`. El estado de la pestaña va en la URL (`?tab=`). Si no caben, saltan de línea; no se cortan.
+- El título del encabezado se lee completo (salta de línea); una foto que no carga se reemplaza por las iniciales o el avatar genérico.
 - Cada panel carga sus datos solo al abrirse (`enabled` según la pestaña activa) y se pre-carga al pasar el cursor.
 - Imágenes con `width`/`height` y `alt` real (nombre) o `alt=""` si son decorativas; hoy `UserAvatar.tsx` y `DetailHeader.tsx` pintan `<img>` sin dimensiones ni `loading`.
 - Referencia: `src/modules/organization/OrganizationDetailsPage.tsx`, `src/modules/course/template/CourseTemplateDetailsPage.tsx`.
 
-### 5.3 Formulario en drawer o modal
+### 5.3 Formulario de crear y editar
 
-`Drawer` (crear/editar) con `Drawer.Header`, cuerpo desplazable con `FormField` y pie fijo con `Cancelar` (secundario) y `Guardar` (primario con `loading`).
+Siempre en panel lateral, con el mismo título que el botón que lo abre. Estructura: `FormIntro`, campos con `FormField` o la clase `form-label` (asterisco pegado, opcionales con "(opcional)") y `FormFooter` fijo con `Cancelar` y `Guardar`. Las ventanas centradas quedan para confirmaciones (`ConfirmDialog`) y decisiones cortas. Inactivar, anular o quitar siempre pide confirmación; las acciones que generan o copian usan `ConfirmDialog` con `tone="primary"`.
+
+Referencia: `src/modules/student/StudentForm.tsx`.
 
 - Validación con `react-hook-form` + `yup` (hoy solo 7 de 19 formularios usan `yupResolver`; los nuevos deben usarlo).
 - Foco inicial en el primer campo; al enviar con errores, foco en el primer campo inválido y resumen accesible (`role="alert"`) si hay más de 3 errores.

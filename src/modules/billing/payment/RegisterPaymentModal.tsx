@@ -65,8 +65,8 @@ type Props = {
     invoiceId?: number;
 };
 
-const Label = ({children}: {children: string}) => (
-    <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>{children}</span>
+const Label = ({children, required}: {children: string; required?: boolean}) => (
+    <span className="form-label">{children}{required && <span aria-hidden="true">*</span>}</span>
 );
 
 /**
@@ -223,8 +223,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         })}),
         onSuccess: (saved) => {
             setResult(saved);
-            toast.success(saved.receipt ? `Pago registrado. Recibo ${saved.receipt.receipt.number}.`
-                : saved.invoice ? "Factura creada sin pago." : saved.owed > 0 ? "Inscripción registrada sin pago." : "Inscripción registrada sin costo.");
+            toast.success(saved.receipt ? `Recibo ${saved.receipt.receipt.number}: pago registrado con éxito.`
+                : saved.invoice ? "Factura sin pago creada con éxito." : saved.owed > 0 ? "Inscripción sin pago registrada con éxito." : "Inscripción sin costo registrada con éxito.");
             [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all]
                 .forEach((queryKey) => void queryClient.invalidateQueries({queryKey}));
         },
@@ -554,25 +554,25 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                         <div className="flex-1 overflow-y-auto px-5 py-5 lg:px-6">
                             <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
                                 <div className="min-w-0 space-y-4">
-                                    <ol className="flex flex-wrap gap-3 pb-1">
+                                    <ol className="flex gap-1.5 pb-1 sm:flex-wrap sm:gap-3">
                                         {STEPS.map((item, index) => {
                                             const active = item.id === step;
                                             const done = index < currentIndex;
                                             return (
-                                                <li key={item.id} className="shrink-0">
+                                                <li key={item.id} className={clsx("min-w-0 sm:flex-none", active ? "flex-1" : "flex-none")}>
                                                     <button type="button" disabled={!canContinue(item.id) && index > currentIndex}
-                                                            onClick={() => setStep(item.id)}
-                                                            className={clsx("flex items-center gap-3 rounded-2xl border px-4 py-3 text-left transition disabled:opacity-60",
+                                                            onClick={() => setStep(item.id)} aria-current={active ? "step" : undefined}
+                                                            className={clsx("flex w-full items-center gap-2 rounded-2xl border p-1.5 text-left transition disabled:opacity-60 sm:gap-3 sm:px-4 sm:py-3",
                                                                 active ? "border-slate-900 bg-slate-900 text-white" : "")}
                                                             style={active ? undefined : {borderColor: "var(--border-soft)", background: "var(--surface)"}}>
-                                                        <span className={clsx("flex h-9 w-9 items-center justify-center rounded-xl text-xs",
+                                                        <span className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs sm:h-9 sm:w-9",
                                                             done ? "bg-emerald-500 text-white" : active ? "bg-white/10 text-white" : "")}
                                                               style={done || active ? undefined : {background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
-                                                            <i className={`fa ${done ? "fa-check" : item.icon}`}/>
+                                                            <i className={`fa ${done ? "fa-check" : item.icon}`} aria-hidden="true"/>
                                                         </span>
-                                                        <span>
-                                                            <strong className="block text-sm" style={active ? undefined : {color: "var(--text-primary)"}}>{index + 1}. {item.label}</strong>
-                                                            <span className={clsx("text-xs", active ? "text-white/70" : "")} style={active ? undefined : {color: "var(--text-tertiary)"}}>
+                                                        <span className={clsx("min-w-0", !active && "max-sm:sr-only")}>
+                                                            <strong className="block truncate text-xs sm:text-sm" style={active ? undefined : {color: "var(--text-primary)"}}>{index + 1}. {item.label}</strong>
+                                                            <span className={clsx("text-xs max-sm:sr-only", active ? "text-white/70" : "")} style={active ? undefined : {color: "var(--text-tertiary)"}}>
                                                                 {done ? "Completado" : active ? "En curso" : "Pendiente"}
                                                             </span>
                                                         </span>
@@ -589,7 +589,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                     <h3 className="text-base font-bold" style={{color: "var(--text-primary)"}}>¿A quién se le cobra?</h3>
                                                     {!creatingStudent && (
                                                         <button type="button" className="btn btn-sm" onClick={() => setCreatingStudent(true)}>
-                                                            <i className="fa fa-user-plus"/>Registrar estudiante nuevo
+                                                            <i className="fa fa-user-plus"/>Nuevo estudiante
                                                         </button>
                                                     )}
                                                 </div>
@@ -657,7 +657,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                             ) : choosingCourse ? (
                                                                 <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
                                                                     <label className="block">
-                                                                        <span className="form-label mb-1 block text-sm font-semibold">Curso para la inscripción*</span>
+                                                                        <span className="form-label">Curso para la inscripción<span aria-hidden="true">*</span></span>
                                                                         <CourseSearchSelect value={enrollCourse} onChange={(course) => {
                                                                             setEnrollCourse(course);
                                                                             setChoosingCourse(false);
@@ -813,7 +813,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                     </div>
                                                     <div className={clsx("grid gap-3 sm:grid-cols-2", canDiscount ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
                                                         {canDiscount && (
-                                                            <label className="block"><Label>Descuento</Label>
+                                                            <label className="block"><Label>Descuento (opcional)</Label>
                                                                 <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
                                                                        value={discount} disabled={cart.length === 0}
                                                                        onChange={(event) => {
@@ -827,7 +827,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                    value={received ?? String(total)} onChange={(event) => setReceived(event.target.value)}/>
                                                         </label>
                                                         {NEEDS_REFERENCE.includes(method) ? (
-                                                            <label className="block"><Label>Referencia*</Label>
+                                                            <label className="block"><Label required>Referencia</Label>
                                                                 <input className="input input-bordered input-sm w-full" maxLength={128} value={reference}
                                                                        placeholder={method === PaymentMethod.CHECK ? "N.º de cheque" : "N.º de transferencia"}
                                                                        onChange={(event) => setReference(event.target.value)}/>
@@ -866,10 +866,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 </ul>
                                                 {enrollmentNotices}
                                                 <div>
-                                                    <Label>Nota del recibo</Label>
+                                                    <Label>Nota del recibo (opcional)</Label>
                                                     <div className="flex items-start gap-2">
                                                         <textarea aria-label="Nota del recibo" className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
-                                                                  value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
+                                                                  value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Detalle que quieras dejar en el recibo"}
                                                                   onChange={(event) => {
                                                                       noteEdits.current += 1;
                                                                       setNotes(event.target.value);
@@ -898,13 +898,13 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             </div>
                         </div>
 
-                        <footer className="flex items-center justify-end gap-3 border-t px-5 py-3 lg:px-6"
+                        <footer className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3 lg:px-6"
                                 style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                             {step !== "STUDENT" && cart.length > 0 && !settingsReady && (
-                                <span className="me-auto text-xs" style={{color: "var(--danger)"}}>No se cargaron los ajustes de facturación; sin ellos no se puede calcular el ITBIS.</span>
+                                <span className="me-auto w-full text-xs sm:w-auto" style={{color: "var(--danger)"}}>No se cargaron los ajustes de facturación; sin ellos no se puede calcular el ITBIS.</span>
                             )}
                             {step === "GUARDIAN" && !payer && (
-                                <span className="me-auto text-xs" style={{color: "var(--text-tertiary)"}}>Agrega o elige el representante que paga para continuar.</span>
+                                <span className="me-auto w-full text-xs sm:w-auto" style={{color: "var(--text-tertiary)"}}>Agrega o elige el representante que paga para continuar.</span>
                             )}
                             {currentIndex > 0 && (
                                 <button type="button" className="btn btn-sm" disabled={checkout.isPending} onClick={() => setStep(STEPS[currentIndex - 1].id)}>

@@ -111,11 +111,11 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     };
 
     const updateBooleanSetting = (configuration: OrganizationConfiguration, checked: boolean) =>
-        saveSetting(configuration, String(checked), "Configuración actualizada.", "No se pudo guardar la configuración.");
+        saveSetting(configuration, String(checked), "Configuración actualizada con éxito.", "No se pudo guardar la configuración.");
 
     const updateDateSetting = async (configuration: OrganizationConfiguration, value: string) => {
         if (!value || value === configuration.value) return;
-        await saveSetting(configuration, value, "Fecha del año escolar actualizada.", "No se pudo guardar la fecha.");
+        await saveSetting(configuration, value, "Fecha del año escolar actualizada con éxito.", "No se pudo guardar la fecha.");
     };
 
     const updateIntegerSetting = async (configuration: OrganizationConfiguration, value: string) => {
@@ -126,7 +126,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
             toast.error("Los días para pagar deben estar entre 0 y 120.");
             return;
         }
-        await saveSetting(configuration, String(days), "Plazo de pago actualizado.", "No se pudo guardar el plazo.");
+        await saveSetting(configuration, String(days), "Plazo de pago actualizado con éxito.", "No se pudo guardar el plazo.");
     };
 
     const updateTextSetting = async (configuration: OrganizationConfiguration, value: string) => {
@@ -134,7 +134,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
         const next = value.trim().toUpperCase();
         if (!next) toast.error("El prefijo necesita al menos una letra; se mantiene el anterior.");
         if (!next || next === configuration.value) return;
-        await saveSetting(configuration, next, "Prefijo de factura actualizado.", "No se pudo guardar el prefijo.");
+        await saveSetting(configuration, next, "Prefijo de factura actualizado con éxito.", "No se pudo guardar el prefijo.");
     };
 
     const activeCategory = CATEGORIES.find((category) => category.key === settingsCategory) ?? CATEGORIES[0];
@@ -154,7 +154,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const renderSettingRows = (configurations: OrganizationConfiguration[]) => configurations.map((configuration, index) => (
         <div
             key={configuration.name}
-            className="flex items-center justify-between gap-6 p-5"
+            className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5"
             style={{borderTop: index > 0 ? "1px solid var(--border-soft)" : undefined}}
         >
             <div className="flex min-w-0 items-start gap-4">
@@ -179,7 +179,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
             )}
             {configuration.dataType === "DATE" && (
                 <DatePicker
-                    className="w-[220px] shrink-0"
+                    className="w-full shrink-0 sm:w-[220px]"
                     value={configuration.value ?? ""}
                     min={configuration.name === "SCHOOL_YEAR_END_DATE" ? addThreeMonths(schoolYearStart) : nextAvailableSchoolYearStart}
                     disabled={settingsLoading || !canConfigure}

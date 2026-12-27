@@ -7,10 +7,13 @@ import {useAiAssistant} from "../../../assistant/useAiAssistant.ts";
 import {AiNoticeMessage} from "../../../assistant/AiNoticeMessage.tsx";
 import {RoleService} from "../../../../services/user/RoleService.ts";
 import {apiErrorDetail} from "../../../../utils/apiError.ts";
+import {FormField} from "../../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../../components/forms/FormIntro.tsx";
 
 const roleService = RoleService.instance;
 
-export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
+export const RoleForm = ({onSubmit, onCancel}: { onSubmit?: () => void; onCancel: () => void }) => {
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState<Partial<Record<keyof RoleFormValues, string>>>({});
     const [values, setValues] = useState<RoleFormValues>({
@@ -87,82 +90,64 @@ export const RoleForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
     return (
         <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
+            noValidate
+            className="flex h-full min-h-0 flex-col"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}
         >
-            <div className="rounded-[22px] border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface)", boxShadow: "var(--shadow-soft)"}}>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em]" style={{color: "var(--text-tertiary)"}}>
-                    Datos principales
-                </div>
-                <div className="mt-1 text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-user-shield">
                     Define el nombre y la descripción del rol que se asignará a los usuarios.
-                </div>
-            </div>
+                </FormIntro>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-user-shield me-1"/>
+                <FormField label="Nombre" required error={errors.name}>
                     <input
+                        className="input input-sm w-full"
                         placeholder="Nombre del rol"
                         maxLength={24}
                         value={values.name}
                         onChange={(event) => setField("name", event.target.value)}
                     />
-                </label>
-                {errors.name && <p className="mt-1 text-xs font-semibold text-red-500">{errors.name}</p>}
-            </div>
+                </FormField>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripción*
-                </label>
-                <div className="flex items-start gap-2">
-                    <textarea aria-label="Descripción del rol"
-                        className="input min-h-[120px] w-full min-w-0 flex-1 resize-none py-3"
-                        placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Describe el objetivo de este rol"}
-                        maxLength={200}
-                        value={values.description}
-                        onChange={(event) => { setField("description", event.target.value); setManual(true); }}
-                    />
-                    {aiEnabled && (
-                    <button type="button" className="btn btn-sm btn-square mt-1 shrink-0" disabled={!canSuggest || suggesting}
-                            title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir descripción con IA"
-                            onClick={() => void suggest()}>
-                        <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}}/>
-                    </button>
-                )}
+                <div className="space-y-1.5">
+                    <FormField label="Descripción" required error={errors.description}>
+                        {({id, describedBy, invalid}) => (
+                            <div className="flex items-start gap-2">
+                                <textarea
+                                    id={id}
+                                    aria-label="Descripción del rol"
+                                    aria-describedby={describedBy}
+                                    aria-invalid={invalid || undefined}
+                                    aria-required
+                                    className="input h-auto min-h-[120px] w-full min-w-0 flex-1 resize-none py-3 leading-relaxed"
+                                    placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Describe el objetivo de este rol"}
+                                    maxLength={200}
+                                    value={values.description}
+                                    onChange={(event) => { setField("description", event.target.value); setManual(true); }}
+                                />
+                                {aiEnabled && (
+                                    <button type="button" className="btn btn-sm btn-square mt-1 shrink-0" disabled={!canSuggest || suggesting}
+                                            title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir descripción con IA"
+                                            onClick={() => void suggest()}>
+                                        <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}} aria-hidden="true"/>
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </FormField>
+                    {(suggesting || (suggested && !manual)) && (
+                        <p className="text-xs" style={{color: "var(--text-tertiary)"}}>
+                            {suggesting ? "La IA está escribiendo la descripción…" : "Sugerida por IA; puedes editarla."}
+                        </p>
+                    )}
+                    <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
                 </div>
-                <p className="min-h-[1.25rem] text-xs" style={{color: "var(--text-tertiary)"}}>
-                    {suggesting ? "La IA está escribiendo la descripción…" : suggested && !manual ? "Sugerida por IA; puedes editarla." : ""}
-                </p>
-                <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
-                {errors.description && <p className="mt-1 text-xs font-semibold text-red-500">{errors.description}</p>}
             </div>
 
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={onSubmit}
-                    disabled={submitting}
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="submit"
-                    className="btn btn-sm btn-primary"
-                    disabled={submitting || !canSubmit}
-                >
-                    {submitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onCancel} pending={submitting} disabled={!canSubmit}/>
         </form>
     );
 };

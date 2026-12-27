@@ -74,13 +74,13 @@ export const navigationSections: NavigationSection[] = [
                 authority: AuthorityKey.COLLECTION_CREATE,
             },
             {
-                label: "Pagos recibidos",
+                label: "Pagos",
                 icon: "fa-hand-holding-dollar",
                 to: "/payments/list",
                 authority: AuthorityKey.PAYMENTS_VIEW,
             },
             {
-                label: "Facturas emitidas",
+                label: "Facturas",
                 icon: "fa-file-invoice-dollar",
                 to: "/invoices/list",
                 authority: AuthorityKey.INVOICES_VIEW,
@@ -185,6 +185,7 @@ export const secondaryQuickLinks: NavigationItem[] = [
     {
         label: "Reportes",
         icon: "fa-file-lines",
+        badge: "Pronto",
         authority: AuthorityKey.REPORTS_VIEW,
     },
     {

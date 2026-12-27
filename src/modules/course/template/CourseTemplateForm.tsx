@@ -15,6 +15,8 @@ import {
 import {apiErrorMessage, apiFieldErrors} from "../../../utils/apiError.ts";
 import {useEducationLevels, useGradeLevels, useShifts} from "../../academic/useAcademicCatalog.ts";
 import {SpecializationSelect} from "./SpecializationSelect.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 
 const courseTemplateService = CourseTemplateService.instance;
 
@@ -25,8 +27,6 @@ const TYPE_BY_LEVEL: Record<EducationLevelCode, GradeType> = {
     SECONDARY: GradeType.SECONDARY,
     TECHNICAL: GradeType.TECHNICAL,
 };
-
-const labelStyle = {color: "var(--text-secondary)"};
 
 const FieldError = ({id, message}: { id: string; message?: string }) => message
     ? <p id={id} role="alert" className="mt-1 text-xs text-red-600"><i className="fa fa-warning mr-1" aria-hidden="true"/>{message}</p>
@@ -113,10 +113,10 @@ export const CourseTemplateForm = ({
         try {
             if (isEdit) {
                 await courseTemplateService.update(initial?.id, payload);
-                toast.success("Curso base actualizado.");
+                toast.success("Curso base actualizado con éxito.");
             } else {
                 await courseTemplateService.create("", payload);
-                toast.success("Curso base creado.");
+                toast.success("Curso base creado con éxito.");
             }
             onSaved?.();
             onDone();
@@ -137,22 +137,11 @@ export const CourseTemplateForm = ({
     const blocked = catalogsLoading || catalogsFailed;
 
     return (
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)} noValidate>
-            <div className="flex-1 space-y-3 overflow-y-auto px-1 pb-4 pt-1">
-                <div className="rounded-[20px] border px-4 py-3" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                    <div className="flex items-start gap-3">
-                        <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
-                              style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                            <i className="fa fa-calendar" aria-hidden="true"/>
-                        </span>
-                        <div className="min-w-0">
-                            <p className="text-xs font-semibold uppercase tracking-[0.16em]" style={{color: "var(--text-tertiary)"}}>Nota</p>
-                            <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                                Estos cambios se reflejarán en el sistema para el próximo año escolar.
-                            </p>
-                        </div>
-                    </div>
-                </div>
+        <form className="flex h-full min-h-0 flex-col" onSubmit={(event) => void submit(event)} noValidate>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-layer-group">
+                    Estos cambios se reflejarán en el sistema para el próximo año escolar.
+                </FormIntro>
 
                 {formError && (
                     <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -167,18 +156,18 @@ export const CourseTemplateForm = ({
                 )}
 
                 <div>
-                    <label htmlFor="template-name" className="mb-1 block text-xs font-semibold" style={labelStyle}>Nombre*</label>
-                    <input id="template-name" className="input input-sm w-full" placeholder="Nombre del curso" maxLength={40}
+                    <label htmlFor="template-name" className="form-label">Nombre<span aria-hidden="true">*</span></label>
+                    <input id="template-name" className="input input-sm w-full" placeholder="Nombre del curso" maxLength={40} aria-required
                            aria-invalid={Boolean(errors.name)} aria-describedby="template-name-error" {...register("name")}/>
                     <FieldError id="template-name-error" message={errors.name?.message}/>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                     <div>
-                        <label htmlFor="template-level" className="mb-1 block text-xs font-semibold" style={labelStyle}>
-                            Nivel{isEdit ? "" : "*"}
+                        <label htmlFor="template-level" className="form-label">
+                            Nivel{!isEdit && <span aria-hidden="true">*</span>}
                         </label>
-                        <select id="template-level" className="select select-sm w-full" disabled={catalogsLoading}
+                        <select id="template-level" className="select select-sm w-full" aria-required={!isEdit || undefined} disabled={catalogsLoading}
                                 value={educationLevelId ?? ""} onChange={(event) => onLevelChange(event.target.value)}>
                             <option value="">{catalogsLoading ? "Cargando..." : "Seleccionar nivel"}</option>
                             {(levels.data ?? []).map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
@@ -186,10 +175,10 @@ export const CourseTemplateForm = ({
                         <FieldError id="template-level-error" message={hasLevels && errors.type ? "Selecciona el nivel." : undefined}/>
                     </div>
                     <div>
-                        <label htmlFor="template-grade" className="mb-1 block text-xs font-semibold" style={labelStyle}>
-                            Grado{isEdit ? "" : "*"}
+                        <label htmlFor="template-grade" className="form-label">
+                            Grado{!isEdit && <span aria-hidden="true">*</span>}
                         </label>
-                        <select id="template-grade" className="select select-sm w-full" disabled={!educationLevelId}
+                        <select id="template-grade" className="select select-sm w-full" aria-required={!isEdit || undefined} disabled={!educationLevelId}
                                 aria-invalid={Boolean(errors.gradeLevelId)} aria-describedby="template-grade-error"
                                 {...register("gradeLevelId", {setValueAs: (value) => value === "" || value == null ? null : Number(value)})}>
                             <option value="">{educationLevelId ? "Seleccionar grado" : "Elige primero el nivel"}</option>
@@ -201,10 +190,10 @@ export const CourseTemplateForm = ({
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className={hasLevels ? "sm:col-span-2" : undefined}>
-                        <label htmlFor="template-shift" className="mb-1 block text-xs font-semibold" style={labelStyle}>
-                            Jornada{isEdit ? "" : "*"}
+                        <label htmlFor="template-shift" className="form-label">
+                            Jornada{!isEdit && <span aria-hidden="true">*</span>}
                         </label>
-                        <select id="template-shift" className="select select-sm w-full" disabled={catalogsLoading}
+                        <select id="template-shift" className="select select-sm w-full" aria-required={!isEdit || undefined} disabled={catalogsLoading}
                                 aria-invalid={Boolean(errors.shiftId)} aria-describedby="template-shift-error"
                                 {...register("shiftId", {setValueAs: (value) => value === "" || value == null ? null : Number(value)})}>
                             <option value="">{catalogsLoading ? "Cargando..." : "Seleccionar jornada"}</option>
@@ -214,8 +203,8 @@ export const CourseTemplateForm = ({
                     </div>
                     {!hasLevels && (
                         <div>
-                            <label htmlFor="template-type" className="mb-1 block text-xs font-semibold" style={labelStyle}>Tipo*</label>
-                            <select id="template-type" className="select select-sm w-full"
+                            <label htmlFor="template-type" className="form-label">Tipo<span aria-hidden="true">*</span></label>
+                            <select id="template-type" className="select select-sm w-full" aria-required
                                     aria-invalid={Boolean(errors.type)} aria-describedby="template-type-error" {...register("type")}>
                                 <option value="">Seleccionar tipo</option>
                                 {Object.values(GradeType).map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
@@ -226,8 +215,8 @@ export const CourseTemplateForm = ({
                 </div>
 
                 <div>
-                    <label htmlFor="template-count" className="mb-1 block text-xs font-semibold" style={labelStyle}>Cantidad de secciones*</label>
-                    <input id="template-count" type="number" inputMode="numeric" min={1} max={MAX_TEMPLATE_SECTIONS}
+                    <label htmlFor="template-count" className="form-label">Cantidad de secciones<span aria-hidden="true">*</span></label>
+                    <input id="template-count" type="number" aria-required inputMode="numeric" min={1} max={MAX_TEMPLATE_SECTIONS}
                            className="input input-sm w-full" placeholder="Ej: 3"
                            aria-invalid={Boolean(errors.count)} aria-describedby="template-count-error"
                            {...register("count", {setValueAs: (value) => value === "" || value == null ? NaN : Number(value)})}/>
@@ -239,13 +228,7 @@ export const CourseTemplateForm = ({
                 )}/>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
-                <button type="button" className="btn btn-sm" onClick={onDone} disabled={isSubmitting}>Cancelar</button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={isSubmitting || blocked}>
-                    {isSubmitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2" aria-hidden="true"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onDone} pending={isSubmitting} disabled={blocked}/>
         </form>
     );
 };

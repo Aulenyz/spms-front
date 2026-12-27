@@ -44,7 +44,7 @@ export const useUserChannels = (userId?: number | string) => {
                 ? await userService.grantChannel(userId, channel.key)
                 : await userService.revokeChannel(userId, channel.key);
             setChannels((current) => current.map((item) => item.key === updated.key ? updated : item));
-            toast.success(enabled ? `${channel.name} habilitada. Le enviamos un correo al usuario.` : `${channel.name} deshabilitada.`);
+            toast.success(enabled ? `${channel.name} habilitada y correo enviado al usuario con éxito.` : `${channel.name} deshabilitada con éxito.`);
         } catch (error) {
             toast.error(errorMessage(error, "No se pudo actualizar el acceso."));
         } finally {

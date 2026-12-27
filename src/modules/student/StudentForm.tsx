@@ -8,6 +8,8 @@ import {StudentService} from "../../services/student/StudentService.ts";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {ErrorNotice} from "../academic/ConfigField.tsx";
+import {FormFooter} from "../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../components/forms/FormIntro.tsx";
 import {StudentFileFields} from "./file/StudentFileFields.tsx";
 import {applyStudentServerErrors, emptyStudentValues, toStudentRequest} from "./file/studentFileForm.ts";
 
@@ -38,7 +40,7 @@ export const StudentForm = ({
 
         try {
             await studentService.createStudent(toStudentRequest(values, {includeHealth: canEditHealth, clearEmpty: false}));
-            toast.success("Estudiante registrado correctamente.");
+            toast.success("Estudiante registrado con éxito.");
             reset();
             onSaved?.();
             onDone();
@@ -56,44 +58,15 @@ export const StudentForm = ({
             onSubmit={handleSubmit(submit)}
         >
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
-            <div
-                className="rounded-[20px] border px-4 py-3"
-                style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}
-            >
-                <div className="flex items-start gap-3">
-                    <span
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                        style={{background: "var(--accent-soft)", color: "var(--accent)"}}
-                    >
-                        <i className="fa fa-user-plus"/>
-                    </span>
-                    <div>
-                        <p
-                            className="text-xs font-semibold uppercase tracking-[0.16em]"
-                            style={{color: "var(--text-tertiary)"}}
-                        >
-                            Datos principales
-                        </p>
-                        <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                            La matrícula será generada automáticamente por el sistema. Acta, RNE y salud son opcionales.
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <FormIntro icon="fa-user-plus">
+                La matrícula será generada automáticamente por el sistema. Acta, RNE y salud son opcionales.
+            </FormIntro>
 
             {formError && <ErrorNotice>{formError}</ErrorNotice>}
             <StudentFileFields form={form} showHealth={canEditHealth} compact/>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
-                <button type="button" className="btn btn-sm" onClick={onDone} disabled={submitting}>
-                    Cancelar
-                </button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={submitting || !isValid}>
-                    {submitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onDone} pending={submitting} disabled={!isValid}/>
         </form>
     );
 };

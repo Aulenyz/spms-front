@@ -16,10 +16,12 @@ export const courseLabel = (course: Course) => {
 };
 
 /** Buscador de cursos del periodo actual con el mismo SearchSelect de los demás formularios. */
-export const CourseSearchSelect = ({value, onChange, hasError = false}: {
+export const CourseSearchSelect = ({value, onChange, hasError = false, allLabel}: {
     value: Course | null;
     onChange: (course: Course | null) => void;
     hasError?: boolean;
+    /** En un filtro, texto de la opción que vuelve a mostrar todos los cursos. */
+    allLabel?: string;
 }) => {
     const [term, setTerm] = useState("");
     const {data} = useQuery({
@@ -36,10 +38,13 @@ export const CourseSearchSelect = ({value, onChange, hasError = false}: {
 
     return (
         <SearchSelect
-            text="Busca el curso"
+            text={allLabel ?? "Busca el curso"}
             hasError={hasError}
-            value={value?.id}
-            options={courses.map((course) => ({value: course.id, description: courseLabel(course)}))}
+            value={value?.id ?? (allLabel ? "" : undefined)}
+            options={[
+                ...(allLabel ? [{value: "", description: allLabel}] : []),
+                ...courses.map((course) => ({value: course.id as number, description: courseLabel(course)})),
+            ]}
             onSearch={setTerm}
             onSelect={(id) => onChange(courses.find((course) => course.id === Number(id)) ?? null)}
             portal

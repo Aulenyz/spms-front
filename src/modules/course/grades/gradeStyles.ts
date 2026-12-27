@@ -1,8 +1,10 @@
-/** Clases de las tablas de notas (tokens de diseño); no usan `table-shell` porque este parte el thead y el tbody en móvil. */
-export const TABLE = "w-full border-separate border-spacing-0 text-sm text-fg-secondary";
-export const TH = "sticky top-0 z-sticky whitespace-nowrap border-b border-line bg-surface-muted px-3 py-2 text-left text-xs font-semibold text-fg-muted";
-export const TD = "whitespace-nowrap border-b border-line px-3 py-1";
+/** Tablas de notas: el estilo común (`table-shell`) con el encabezado y la primera columna fijos en la región desplazable. */
+export const TABLE = "table-shell";
+export const TH = "sticky top-0 z-sticky whitespace-nowrap";
+export const TD = "whitespace-nowrap !py-2";
 export const TD_STICKY = "sticky left-0 z-[1] bg-surface";
 export const TH_STICKY = "left-0 z-[2]";
-export const ROW_HEIGHT = 48;
+/** El nombre del estudiante encabeza su fila sin tomar el estilo de encabezado de columna. */
+export const TH_ROW = "!bg-surface !text-sm !font-medium !normal-case !tracking-normal !text-fg";
+export const ROW_HEIGHT = 56;
 export const VIEWPORT_HEIGHT = 560;

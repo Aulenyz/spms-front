@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {toast} from "react-toastify";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 /** Reenviar (renueva el vencimiento) o anular una invitación pendiente. */
 export const InvitationRowActions = ({email, onResend, onCancel, onDone}: Props) => {
     const [running, setRunning] = useState<"resend" | "cancel" | null>(null);
+    const [confirming, setConfirming] = useState(false);
 
     const run = async (action: "resend" | "cancel", request: () => Promise<unknown>, success: string, failure: string) => {
         setRunning(action);
@@ -24,24 +26,30 @@ export const InvitationRowActions = ({email, onResend, onCancel, onDone}: Props)
             toast.error(apiErrorDetail(error, failure));
         } finally {
             setRunning(null);
+            setConfirming(false);
         }
     };
 
     return (
-        <span className="inline-flex gap-1">
-            <button type="button" className="icon-button h-9 w-9" title="Reenviar invitación" aria-label={`Reenviar invitación a ${email}`}
-                    disabled={running !== null}
-                    onClick={() => void run("resend", onResend, "Invitación reenviada.", "No se pudo reenviar la invitación.")}>
-                <i className={`fa ${running === "resend" ? "fa-spinner fa-spin" : "fa-paper-plane"}`} aria-hidden="true"/>
-            </button>
-            <button type="button" className="icon-button h-9 w-9" title="Anular invitación" aria-label={`Anular invitación a ${email}`}
-                    disabled={running !== null}
-                    onClick={() => {
-                        if (window.confirm(`¿Anular la invitación de ${email}? Su enlace dejará de funcionar.`))
-                            void run("cancel", onCancel, "Invitación anulada.", "No se pudo anular la invitación.");
-                    }}>
-                <i className={`fa ${running === "cancel" ? "fa-spinner fa-spin" : "fa-ban"}`} aria-hidden="true"/>
-            </button>
-        </span>
+        <>
+            <div className="flex justify-end gap-1">
+                <button type="button" className="table-link whitespace-nowrap" title="Reenviar invitación" aria-label={`Reenviar invitación a ${email}`}
+                        disabled={running !== null}
+                        onClick={() => void run("resend", onResend, "Invitación reenviada con éxito.", "No se pudo reenviar la invitación.")}>
+                    <i className={`fa ${running === "resend" ? "fa-spinner fa-spin" : "fa-paper-plane sm:hidden"}`} aria-hidden="true"/>
+                    <span className="max-sm:sr-only">Reenviar</span>
+                </button>
+                <button type="button" className="table-link whitespace-nowrap" title="Anular invitación" aria-label={`Anular invitación a ${email}`}
+                        disabled={running !== null} onClick={() => setConfirming(true)}>
+                    <i className="fa fa-ban sm:hidden" aria-hidden="true"/>
+                    <span className="max-sm:sr-only">Anular</span>
+                </button>
+            </div>
+            <ConfirmDialog isOpen={confirming} title="Anular invitación"
+                           description={`¿Anular la invitación de ${email}? Su enlace dejará de funcionar.`}
+                           confirmLabel="Anular" loading={running === "cancel"}
+                           onConfirm={() => void run("cancel", onCancel, "Invitación anulada con éxito.", "No se pudo anular la invitación.")}
+                           onCancel={() => running === null && setConfirming(false)}/>
+        </>
     );
 };

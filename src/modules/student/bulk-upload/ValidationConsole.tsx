@@ -1,122 +1,68 @@
-import { BulkValidationResult, BulkValidationItem } from "../../../domain/student/BulkValidation";
+import {ReactNode} from "react";
+import {BulkValidationItem, BulkValidationResult} from "../../../domain/student/BulkValidation";
+import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
+import {CountChip} from "../../../components/ui/data/PageToolbar.tsx";
+import {StatusDot} from "../../../components/ui/data/StatusDot.tsx";
+import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 
 interface Props {
     result: BulkValidationResult;
     validatedAt: Date;
     title?: string;
+    footer?: ReactNode;
 }
 
-export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: Props) => {
-    const { totalRows, summary, errors, warnings } = result;
+export const ValidationConsole = ({result, title = "Revisión del archivo", footer}: Props) => {
+    const {totalRows, summary, errors, warnings} = result;
     const rows: BulkValidationItem[] = [...errors, ...warnings];
 
     // Detectamos si el archivo está 100% limpio (sin errores ni advertencias)
     const isClean = summary.errors === 0 && summary.warnings === 0;
 
-
-
     return (
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-
-            {/* HEADER */}
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
-                <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface shadow-sm">
-                        <i className="fa fa-terminal text-fg-secondary text-xs" />
-                    </div>
-                    <span className="text-base font-semibold text-fg tracking-tight">{title}</span>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                    {/* Errores */}
-                    <span className="inline-flex items-center gap-2 rounded-lg bg-red-50/60 px-3 py-1.5 text-xs font-medium text-red-600 border border-red-100">
-                        <i className="fa fa-times-circle text-base text-red-500" />
-                        Errores: <span className="font-semibold">{summary.errors}</span>
-                    </span>
-                    {/* Advertencias */}
-                    <span className="inline-flex items-center gap-2 rounded-lg bg-amber-50/60 px-3 py-1.5 text-xs font-medium text-amber-600 border border-amber-100">
-                        <i className="fa fa-exclamation-triangle text-base text-amber-500" />
-                        Advertencias: <span className="font-semibold">{summary.warnings}</span>
-                    </span>
-                    {/* Correctos */}
-                    <span className="inline-flex items-center gap-2 rounded-lg bg-green-50/60 px-3 py-1.5 text-xs font-medium text-green-600 border border-green-100">
-                        <i className="fa fa-check-circle text-base text-green-500" />
-                        Correctos: <span className="font-semibold">{summary.valid}</span>
-                    </span>
-                </div>
-            </div>
-
-            {/* CONTENIDO PRINCIPAL: CONDICIONAL SEGÚN ESTADO */}
+        <DataTableCard
+            title={title}
+            description={`Total de filas en el archivo: ${totalRows}.`}
+            actions={<>
+                <CountChip label="Errores" value={summary.errors} tone="danger"/>
+                <CountChip label="Advertencias" value={summary.warnings} tone="warning"/>
+                <CountChip label="Correctos" value={summary.valid} tone="success"/>
+            </>}
+            footer={footer}
+        >
             {isClean ? (
-                /* ESTADO VACÍO / ÉXITO (ARCHIVO LIMPIO) */
-                <div className="flex flex-col items-center justify-center text-center rounded-xl border border-line bg-surface-soft py-12 px-4 shadow-2xs">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-50 mb-3">
-                        <i className="fa fa-check-circle text-4xl text-green-500" />
-                    </div>
-                    <h3 className="text-base font-semibold text-fg mb-1">¡Todo listo!</h3>
-                    <p className="text-sm text-fg-secondary max-w-sm">
-                        El archivo no tiene errores.
-                    </p>
-                </div>
+                <EmptyState title="¡Todo listo!" description="El archivo no tiene errores." icon="fa-check-circle"/>
             ) : (
-                /* TABLA CON ALTO FIJO Y SCROLL VERTICAL */
-                <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
-                    <div className="overflow-y-auto max-h-[350px] overflow-x-auto custom-scrollbar">
-                        <table className="w-full text-left border-collapse table-fixed min-w-[700px]">
-                            {/* Header estático gracias al scroll del contenedor */}
-                            <thead className="sticky top-0 bg-surface z-10 shadow-[0_1px_0_0_rgba(226,232,240,0.8)]">
-                                <tr className="text-xs font-medium text-fg-secondary">
-                                    <th className="p-3 font-semibold text-fg-secondary w-14 text-center bg-surface">Tipo</th>
-                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[40%] bg-surface">Mensaje</th>
-                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[20%] bg-surface">Columna</th>
-                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-16 text-center bg-surface">Fila</th>
-                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[30%] bg-surface">Valor encontrado</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-line">
-                                {rows.map((item, index) => (
-                                    <tr key={index} className="hover:bg-surface-soft transition-colors duration-100">
-                                        {/* Tipo */}
-                                        <td className="p-3 text-center vertical-middle">
-                                            {item.type === 'ERROR' ? (
-                                                <i className="fa fa-times-circle text-red-500 text-lg" />
-                                            ) : (
-                                                <i className="fa fa-exclamation-triangle text-amber-500 text-base" />
-                                            )}
-                                        </td>
-                                        {/* Mensaje */}
-                                        <td className={`p-3 border-l border-line text-sm font-normal break-words ${
-                                            item.type === 'ERROR' ? 'text-red-600/90' : 'text-amber-600/90'
-                                        }`}>
-                                            {item.message}
-                                        </td>
-                                        {/* Columna */}
-                                        <td className="p-3 border-l border-line text-sm text-fg font-normal truncate">
-                                            {item.column}
-                                        </td>
-                                        {/* Fila */}
-                                        <td className="p-3 border-l border-line text-sm text-fg-secondary text-center font-normal">
-                                            {item.row}
-                                        </td>
-                                        {/* Valor Encontrado */}
-                                        <td className="p-3 border-l border-line text-sm text-fg font-normal break-all">
-                                            {item.foundValue || <span className="text-fg-muted italic">(vacío)</span>}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                <div className="relative custom-scrollbar max-h-[350px] overflow-auto">
+                    <table className="table-shell">
+                        <caption className="sr-only">Errores y advertencias del archivo</caption>
+                        <thead>
+                        <tr>
+                            {["Fila", "Tipo", "Columna", "Mensaje", "Valor encontrado"].map((header) => (
+                                <th key={header} scope="col" className="sticky top-0 z-sticky">{header}</th>
+                            ))}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {rows.map((item, index) => (
+                            <tr key={index}>
+                                <td><strong>{item.row}</strong></td>
+                                <td>
+                                    <StatusDot tone={item.type === "ERROR" ? "danger" : "warning"}>
+                                        {item.type === "ERROR" ? "Error" : "Advertencia"}
+                                    </StatusDot>
+                                </td>
+                                <td>{item.column}</td>
+                                <td className="min-w-[16rem] whitespace-normal break-words">{item.message}</td>
+                                <td className="max-w-xs whitespace-normal break-all">
+                                    {item.foundValue || <span className="italic text-fg-muted">(vacío)</span>}
+                                </td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
-
-            {/* FOOTER */}
-            <div className="flex items-center justify-between pt-4 text-xs text-fg-muted font-normal">
-                <span>
-                    Total de filas en el archivo: <span className="text-fg-secondary">{totalRows}</span>
-                </span>
-
-            </div>
-        </div>
+        </DataTableCard>
     );
 };

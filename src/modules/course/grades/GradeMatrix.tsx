@@ -2,7 +2,7 @@ import {useMemo} from "react";
 
 import {CompetencySheet, QualitativeLevelLabel, SheetCell} from "../../../domain/model/course/CompetencyGrades.ts";
 import {cellResult, effectiveScore, formatScore, studentFullName} from "./gradeUtils.ts";
-import {ROW_HEIGHT, TABLE, TD, TD_STICKY, TH, TH_STICKY, VIEWPORT_HEIGHT} from "./gradeStyles.ts";
+import {ROW_HEIGHT, TABLE, TD, TD_STICKY, TH, TH_ROW, TH_STICKY, VIEWPORT_HEIGHT} from "./gradeStyles.ts";
 import {useVirtualRows} from "./useVirtualRows.ts";
 
 const ResultMark = ({result}: { result: ReturnType<typeof cellResult> }) => {
@@ -57,7 +57,7 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
     const columns = competencies.length + (qualitative ? 1 : 2);
 
     return (
-        <div className="overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}}
+        <div className="relative overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}}
              role="region" aria-label={`Calificaciones de ${sheet.subject.name}, ${sheet.period.name}`} tabIndex={0}
              onScroll={windowing.onScroll}>
             <table className={TABLE} aria-rowcount={students.length + 1}>
@@ -79,7 +79,7 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                 </tr>
                 </thead>
                 <tbody>
-                {windowing.padTop > 0 && <tr aria-hidden="true" style={{height: windowing.padTop}}><td colSpan={columns}/></tr>}
+                {windowing.padTop > 0 && <tr aria-hidden="true" style={{height: windowing.padTop}}><td colSpan={columns} className="!p-0"/></tr>}
                 {visible.map((student, offset) => {
                     const cells = cellsByStudent.get(student.enrollmentId);
                     const failed = competencies.filter((competency) => {
@@ -88,8 +88,8 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                     }).length;
                     return (
                         <tr key={student.enrollmentId} aria-rowindex={windowing.start + offset + 2} style={{height: ROW_HEIGHT}}>
-                            <th scope="row" className={`${TD} ${TD_STICKY} text-left font-medium text-fg`}>
-                                <span className="block max-w-[16rem] truncate">{studentFullName(student)}</span>
+                            <th scope="row" className={`${TD} ${TD_STICKY} ${TH_ROW} text-left`}>
+                                <strong className="block max-w-[16rem] truncate">{studentFullName(student)}</strong>
                                 {student.document && <span className="block text-xs font-normal text-fg-muted">{student.document}</span>}
                             </th>
                             {competencies.map((competency) => (
@@ -107,7 +107,7 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                         </tr>
                     );
                 })}
-                {windowing.padBottom > 0 && <tr aria-hidden="true" style={{height: windowing.padBottom}}><td colSpan={columns}/></tr>}
+                {windowing.padBottom > 0 && <tr aria-hidden="true" style={{height: windowing.padBottom}}><td colSpan={columns} className="!p-0"/></tr>}
                 </tbody>
             </table>
         </div>

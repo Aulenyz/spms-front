@@ -4,6 +4,8 @@ import {StudentService} from "../../../services/student/StudentService.ts";
 import {Gender, Genders} from "../../../domain/model/user/user.ts";
 import {localToday, PersonRef} from "../../../domain/billing/Invoice.ts";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {FormField} from "../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
 import {latestBirthDate, MIN_AGE_YEARS, NAME_MESSAGE, NAME_PATTERN} from "../../../schemas/studentRules.ts";
 
 type Props = {
@@ -50,7 +52,7 @@ export const NewStudentForm = ({onCreated, onCancel}: Props) => {
                 gender: values.gender as Gender,
                 birthDate: values.birthDate,
             });
-            toast.success(`Estudiante ${student.firstname} ${student.lastname} registrado.`);
+            toast.success(`Estudiante ${student.firstname} ${student.lastname} registrado con éxito.`);
             onCreated({id: student.id, name: `${student.firstname} ${student.lastname}`, document: String(student.document ?? "")});
         } catch (error) {
             toast.error((error as {message?: string})?.message ?? "No se pudo registrar el estudiante.");
@@ -59,50 +61,38 @@ export const NewStudentForm = ({onCreated, onCancel}: Props) => {
         }
     };
 
-    const field = (key: keyof typeof errors) => touched && errors[key]
-        ? <span className="mt-1 block text-xs" style={{color: "var(--danger)"}}>{errors[key]}</span> : null;
+    const errorOf = (key: keyof typeof errors) => touched && errors[key] ? errors[key] : undefined;
 
     return (
         <form onSubmit={submit} noValidate className="space-y-4 rounded-2xl border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <h4 className="text-sm font-bold" style={{color: "var(--text-primary)"}}>Nuevo estudiante</h4>
                 <span className="text-xs" style={{color: "var(--text-tertiary)"}}>El documento se asigna automáticamente</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block">
-                    <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Nombre*</span>
-                    <input className="input input-bordered input-sm w-full" value={values.firstname} maxLength={64} autoFocus
+                <FormField label="Nombre" required error={errorOf("firstname")}>
+                    <input className="input input-sm w-full" value={values.firstname} maxLength={64} autoFocus
                            onChange={(event) => set("firstname", event.target.value)}/>
-                    {field("firstname")}
-                </label>
-                <label className="block">
-                    <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Apellido*</span>
-                    <input className="input input-bordered input-sm w-full" value={values.lastname} maxLength={64}
+                </FormField>
+                <FormField label="Apellido" required error={errorOf("lastname")}>
+                    <input className="input input-sm w-full" value={values.lastname} maxLength={64}
                            onChange={(event) => set("lastname", event.target.value)}/>
-                    {field("lastname")}
-                </label>
-                <label className="block">
-                    <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Género*</span>
-                    <select className="select select-bordered select-sm w-full" value={values.gender}
+                </FormField>
+                <FormField label="Género" required error={errorOf("gender")}>
+                    <select className="select select-sm w-full" value={values.gender}
                             onChange={(event) => set("gender", event.target.value)}>
                         <option value="">Elige…</option>
                         {Object.values(Gender).map((gender) => <option key={gender} value={gender}>{Genders[gender]}</option>)}
                     </select>
-                    {field("gender")}
-                </label>
-                <div>
-                    <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Fecha de nacimiento</span>
+                </FormField>
+                <div className="space-y-1.5">
+                    <span className="form-label">Fecha de nacimiento (opcional)</span>
                     <DatePicker value={values.birthDate} max={localToday()}
                                 onChange={(value) => set("birthDate", value)}/>
-                    {field("birthDate")}
+                    {errorOf("birthDate") && <p role="alert" className="text-xs font-medium text-status-danger">{errorOf("birthDate")}</p>}
                 </div>
             </div>
-            <div className="flex justify-end gap-2">
-                <button type="button" className="btn btn-sm" onClick={onCancel}>Cancelar</button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
-                    {saving ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-user-plus"/>}Registrar estudiante
-                </button>
-            </div>
+            <FormFooter onCancel={onCancel} pending={saving} className="!border-0 !p-0"/>
         </form>
     );
 };

@@ -1,32 +1,43 @@
+import {ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {dateRangeLabel, frequencyLabel, limitLabel, Product} from "../../../domain/model/product/Product.ts";
+import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
 import {ProductStatusPill} from "./ProductStatusPill.tsx";
 
 const currency = new Intl.NumberFormat("es-DO", {style: "currency", currency: "DOP", minimumFractionDigits: 2});
 
-export const ProductTable = ({products}: {products: Product[]}) => (
-    <div className="overflow-x-auto">
-        <table className="table-shell min-w-[880px]">
+export const PRODUCT_COLUMNS = 7;
+
+export const ProductTable = ({products, busy, state}: {
+    products: Product[];
+    busy?: boolean;
+    /** Fila de carga, error o sin resultados. */
+    state: ReactNode;
+}) => (
+    <div className="relative overflow-x-auto [container-type:inline-size]">
+        <table className="table-shell" aria-busy={busy || undefined}>
+            <caption className="sr-only">Listado de conceptos de pago</caption>
             <thead>
             <tr>
-                <th>Concepto</th>
-                <th>Categoría</th>
-                <th>Frecuencia</th>
-                <th>Cobro</th>
-                <th className="text-right">Precio</th>
-                <th>Estado</th>
-                <th className="w-12"/>
+                <th scope="col">Concepto</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Frecuencia</th>
+                <th scope="col">Cobro</th>
+                <th scope="col" className="text-right">Precio</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span className="sr-only">Acciones</span></th>
             </tr>
             </thead>
             <tbody>
+            {state}
             {products.map((product) => (
                 <tr key={product.id}>
                     <td>
-                        <Link to={`/catalog/products/${product.id}`} className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)]">
-                            {product.name}
+                        <Link to={`/catalog/products/${product.id}`} className="hover:underline">
+                            <strong>{product.name}</strong>
                         </Link>
                         <span className="block text-xs text-[var(--text-tertiary)]">
-                            {product.systemKey && <><i className="fa fa-lock me-1"/>Sistema · </>}
+                            {product.systemKey && <><i className="fa fa-lock me-1" aria-hidden="true"/>Sistema · </>}
                             {product.code || "Sin código"}
                         </span>
                     </td>
@@ -36,16 +47,14 @@ export const ProductTable = ({products}: {products: Product[]}) => (
                         {limitLabel(product.rule)}
                         <span className="block text-xs text-[var(--text-tertiary)]">{dateRangeLabel(product.rule)}</span>
                     </td>
-                    <td className="text-right">
+                    <td className="whitespace-nowrap text-right">
                         {Number(product.price) > 0
-                            ? <span className="font-semibold text-[var(--text-primary)]">{currency.format(product.price)}</span>
-                            : <span className="text-[var(--warning)]"><i className="fa fa-triangle-exclamation me-1"/>Sin precio</span>}
+                            ? <span className="font-semibold">{currency.format(product.price)}</span>
+                            : <span className="text-[var(--warning)]"><i className="fa fa-triangle-exclamation me-1" aria-hidden="true"/>Sin precio</span>}
                     </td>
                     <td><ProductStatusPill status={product.status}/></td>
                     <td className="text-right">
-                        <Link to={`/catalog/products/${product.id}`} className="row-action" title="Ver detalle" aria-label="Ver detalle">
-                            <i className="fa fa-chevron-right"/>
-                        </Link>
+                        <TableDetailAction to={`/catalog/products/${product.id}`} ariaLabel="Ver detalle"/>
                     </td>
                 </tr>
             ))}

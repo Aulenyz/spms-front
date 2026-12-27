@@ -32,11 +32,11 @@ const resolvePageMeta = (pathname: string) => {
     }
 
     if (pathname.startsWith("/payments")) {
-        return {title: "Pagos recibidos", subtitle: "Finanzas"};
+        return {title: "Pagos", subtitle: "Finanzas"};
     }
 
     if (pathname.startsWith("/invoices")) {
-        return {title: "Facturas emitidas", subtitle: "Finanzas"};
+        return {title: "Facturas", subtitle: "Finanzas"};
     }
 
     if (pathname.startsWith("/accounts")) {
@@ -153,8 +153,8 @@ const buildBreadcrumbs = (pathname: string): Array<{label: string; to?: string}>
         return [{label: "Conceptos de pago", to: pathname}];
     }
 
-    if (pathname.startsWith("/payments")) return [{label: "Pagos recibidos", to: "/payments/list"}];
-    if (pathname.startsWith("/invoices")) return [{label: "Facturas emitidas", to: "/invoices/list"}];
+    if (pathname.startsWith("/payments")) return [{label: "Pagos", to: "/payments/list"}];
+    if (pathname.startsWith("/invoices")) return [{label: "Facturas", to: "/invoices/list"}];
     if (pathname.startsWith("/accounts")) {
         if (pathname === "/accounts/list") return [{label: "Estados de cuenta", to: pathname}];
         return [{label: "Estados de cuenta", to: "/accounts/list"}, {label: "Estado de cuenta", to: pathname}];

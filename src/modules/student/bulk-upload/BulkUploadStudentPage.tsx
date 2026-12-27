@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDropzone, FileRejection } from 'react-dropzone';
 import { toast } from 'react-toastify';
 import { PageHeader } from '../../../components/ui/layout/PageHeader';
+import { Button } from '../../../components/ui/Button.tsx';
 import { StudentService } from '../../../services/student/StudentService';
 import { BulkLoadBreadcrumb } from '../../breadcrumb/BulkLoadBreadcrumb';
 import { ValidationConsole } from './ValidationConsole';
@@ -38,7 +39,7 @@ const plural = (count: number, singular: string, pluralForm: string) => `${count
 const describeLoad = (result: BulkImportResult): string => {
     const created = result.importedStudents ?? 0;
     const skipped = Math.max((result.totalRows ?? 0) - created, 0);
-    const parts = [`Se registraron ${plural(created, 'estudiante', 'estudiantes')}.`];
+    const parts = [`Se registraron ${plural(created, 'estudiante', 'estudiantes')} con éxito.`];
     if (skipped > 0) parts.push(`${plural(skipped, 'fila omitida', 'filas omitidas')} por no tener documento del estudiante.`);
     const newGuardians = result.createdGuardians ?? 0;
     const existingGuardians = result.existingGuardians ?? 0;
@@ -154,7 +155,7 @@ export const BulkUploadStudentPage = () => {
                 } else if (result.totalRows === 0) {
                     toast.warning('El archivo no tiene filas para cargar.');
                 } else {
-                    toast.success('El archivo fue validado correctamente.');
+                    toast.success('El archivo se validó con éxito.');
                 }
             } catch (error) {
                 const message = apiMessage(error) ?? 'No se pudo conectar con el servidor para validar el archivo.';
@@ -184,13 +185,8 @@ export const BulkUploadStudentPage = () => {
             <BulkOptionalColumnsGuide />
 
             {/* DROPZONE CARD */}
-            <div className="surface-card surface-card-content">
-                <div className="flex items-center gap-2 mb-4">
-                    <i className="fa fa-upload text-fg-secondary" />
-                    <span className="text-sm font-medium text-fg">
-                        Cargar archivo de Excel (.xlsx)
-                    </span>
-                </div>
+            <section className="surface-card surface-card-content">
+                <h2 className="surface-card-title mb-4">Cargar archivo de Excel (.xlsx)</h2>
 
                 {/* IDLE */}
                 {status === 'idle' && (
@@ -219,13 +215,13 @@ export const BulkUploadStudentPage = () => {
 
                 {/* SUCCESS */}
                 {status === 'success' && fileInfo && (
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 shadow transition-all duration-200">
-                        <div className="flex items-center gap-4">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-green-50">
-                                <i className="fa fa-file-excel text-2xl text-green-600" />
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4">
+                        <div className="flex min-w-0 items-center gap-4">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-status-success-soft">
+                                <i className="fa fa-file-excel text-2xl text-status-success" aria-hidden="true" />
                             </div>
-                            <div className="flex flex-col gap-0.5">
-                                <p className="text-sm font-semibold text-fg tracking-tight">{fileInfo.name}</p>
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <p className="break-all text-sm font-semibold text-fg tracking-tight">{fileInfo.name}</p>
                                 <p className="text-xs font-medium text-fg-muted">{fileInfo.sizeKb} KB</p>
                             </div>
                         </div>
@@ -241,9 +237,9 @@ export const BulkUploadStudentPage = () => {
                                     Registrando estudiantes...
                                 </span>
                             ) : (
-                                <span className="flex items-center gap-2 text-sm font-medium text-green-600">
-                                    <i className="fa fa-check-circle text-lg text-green-500" />
-                                    Archivo cargado correctamente
+                                <span className="flex items-center gap-2 text-sm font-medium text-status-success">
+                                    <i className="fa fa-check-circle text-lg" aria-hidden="true" />
+                                    Archivo cargado con éxito
                                 </span>
                             )}
                             <button
@@ -264,23 +260,22 @@ export const BulkUploadStudentPage = () => {
                 {status === 'error' && (
                     <div
                         {...getRootProps()}
-                        className="rounded-lg border-2 border-dashed border-red-400 bg-red-50 cursor-pointer
-                                   flex flex-col items-center justify-center gap-2 py-14 px-6 text-center
-                                   transition-colors duration-200 hover:bg-red-100"
+                        className="rounded-lg border-2 border-dashed border-status-danger bg-status-danger-soft cursor-pointer
+                                   flex flex-col items-center justify-center gap-2 py-14 px-6 text-center"
                     >
                         <input {...getInputProps()} aria-label="Archivo de estudiantes (.xlsx)" />
-                        <i className="fa fa-exclamation-circle text-2xl text-red-500" />
-                        <p className="text-sm font-medium text-red-600" role="alert">{errorMessage}</p>
+                        <i className="fa fa-exclamation-circle text-2xl text-status-danger" aria-hidden="true" />
+                        <p className="text-sm font-medium text-status-danger" role="alert">{errorMessage}</p>
                         <button
                             onClick={(e) => { e.stopPropagation(); handleReset(); }}
-                            className="mt-1 text-xs text-red-400 underline hover:text-red-600"
+                            className="mt-1 text-xs text-status-danger underline"
                             type="button"
                         >
                             Limpiar e intentar de nuevo
                         </button>
                     </div>
                 )}
-            </div>
+            </section>
 
             {/* PROGRESO DE LA CARGA */}
             {loading && (
@@ -297,8 +292,8 @@ export const BulkUploadStudentPage = () => {
 
             {/* ERROR DE LA CARGA */}
             {loadError && !loading && (
-                <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
-                    <i className="fa fa-exclamation-circle mt-0.5 text-red-500" aria-hidden="true" />
+                <div className="flex items-start gap-3 rounded-xl border border-status-danger bg-status-danger-soft p-4 text-sm text-status-danger" role="alert">
+                    <i className="fa fa-exclamation-circle mt-0.5" aria-hidden="true" />
                     <div>
                         <p className="font-semibold">No se registró ningún estudiante.</p>
                         <p>
@@ -311,27 +306,22 @@ export const BulkUploadStudentPage = () => {
 
             {/* CONSOLA DE VALIDACIÓN */}
             {validationResult && validatedAt && (
-                <ValidationConsole result={validationResult} validatedAt={validatedAt}
-                                   title={rejectedOnLoad ? 'Filas rechazadas' : undefined} />
-            )}
-
-            {/* FOOTER */}
-            {validationResult && (
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    {!hasBlockingErrors && !hasRows && (
-                        <span className="text-sm text-fg-secondary">El archivo no tiene filas para cargar.</span>
-                    )}
-                    <button
-                        disabled={!canLoad}
-                        aria-busy={loading}
-                        className="btn btn-sm btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
-                        type="button"
-                        onClick={() => void handleLoad()}
-                    >
-                        <i className={loading ? 'fa fa-spinner fa-spin me-1' : 'fa fa-arrow-right me-1'} aria-hidden="true" />
-                        {loading ? 'Registrando…' : 'Registrar estudiantes'}
-                    </button>
-                </div>
+                <ValidationConsole
+                    result={validationResult}
+                    validatedAt={validatedAt}
+                    title={rejectedOnLoad ? 'Filas rechazadas' : undefined}
+                    footer={
+                        <div className="flex flex-wrap items-center justify-end gap-3">
+                            {!hasBlockingErrors && !hasRows && (
+                                <span className="text-sm text-fg-secondary">El archivo no tiene filas para cargar.</span>
+                            )}
+                            <Button size="sm" leadingIcon="fa-arrow-right" loading={loading} disabled={!canLoad}
+                                    onClick={() => void handleLoad()}>
+                                {loading ? 'Registrando…' : 'Registrar estudiantes'}
+                            </Button>
+                        </div>
+                    }
+                />
             )}
         </div>
     );

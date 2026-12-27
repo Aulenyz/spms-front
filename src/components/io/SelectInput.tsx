@@ -13,7 +13,7 @@ export interface SelectInputParams
 
 const SelectInputRender = ({ error, label, children, ...props }: SelectInputParams, ref: ForwardedRef<HTMLSelectElement>) => {
     const ids = useFieldIds(props.id);
-    const labelClassName = clsx("form-label text-md mb-1", {
+    const labelClassName = clsx("form-label", {
         "text-status-danger": Boolean(error),
     });
 
@@ -24,9 +24,7 @@ const SelectInputRender = ({ error, label, children, ...props }: SelectInputPara
                     <label htmlFor={ids.id} className={labelClassName}>
                         {label}
                         {props.required && (
-                            <small className="text-4xs absolute -right-2">
-                                <i className="fa fa-asterisk" />
-                            </small>
+                            <span aria-hidden="true">*</span>
                         )}
                     </label>
                 </div>

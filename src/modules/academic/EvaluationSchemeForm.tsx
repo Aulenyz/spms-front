@@ -9,6 +9,8 @@ import {EvaluationSchemeService} from "../../services/academic/EvaluationSchemeS
 import {evaluationSchemeSchema, EvaluationSchemeFormValues} from "../../schemas/EvaluationSchemeSchema.ts";
 import {apiErrorMessage} from "../../utils/apiError.ts";
 import {Button} from "../../components/ui/Button.tsx";
+import {FormFooter} from "../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../components/forms/FormIntro.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {DiscardChangesDialog} from "../../components/overlay/DiscardChangesDialog.tsx";
 import {ErrorNotice} from "./ConfigField.tsx";
@@ -18,7 +20,6 @@ import {SchemeGradingTab} from "./SchemeGradingTab.tsx";
 import {SchemePromotionTab} from "./SchemePromotionTab.tsx";
 import {SchemeRecoveryTab} from "./SchemeRecoveryTab.tsx";
 import {SchemeOverview} from "./SchemeOverview.tsx";
-import {HelpText} from "./SchemeUi.tsx";
 import {sectionsFor, usesSecondChances} from "./schemeSections.ts";
 import {toFormValues, toRequest} from "./schemeFormModel.ts";
 import {SchemeTabKey} from "./schemeSummary.ts";
@@ -84,7 +85,7 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
             const saved = await service.save(scheme.id, toRequest({...toFormValues(scheme), validated}));
             queryClient.setQueryData<EvaluationScheme[]>(EVALUATION_SCHEMES_KEY,
                 (current) => current?.map((item) => item.id === saved.id ? saved : item));
-            toast.success(validated ? `Esquema de ${scheme.educationLevel.name} validado.` : `Esquema de ${scheme.educationLevel.name} marcado como sin validar.`);
+            toast.success(validated ? `Esquema de ${scheme.educationLevel.name} validado con éxito.` : `Esquema de ${scheme.educationLevel.name} marcado como sin validar con éxito.`);
         } catch (error) {
             toast.error(apiErrorMessage(error, "No se pudo cambiar la validación del esquema."));
         } finally {
@@ -100,7 +101,7 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
             queryClient.setQueryData<EvaluationScheme[]>(EVALUATION_SCHEMES_KEY,
                 (current) => current?.map((item) => item.id === saved.id ? saved : item));
             reset(toFormValues(saved));
-            toast.success(`Esquema de ${scheme.educationLevel.name} guardado.`);
+            toast.success(`Esquema de ${scheme.educationLevel.name} guardado con éxito.`);
             setEditing(null);
         } catch (error) {
             setFormError(apiErrorMessage(error, "No se pudo guardar el esquema de evaluación."));
@@ -122,12 +123,12 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
             <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {discard(); setEditing(key);}}
                             onValidate={(value) => void validate(value)} validating={validating}/>
 
-            <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"}: ${section.label}` : ""} isOpen={Boolean(section)} onClose={close}
-                       className="w-[560px]">
+            <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"} ${section.label.toLowerCase()}` : ""} isOpen={Boolean(section)} onClose={close}
+                       className="w-[min(620px,100vw)]">
                 {section && (
-                    <form onSubmit={(event) => void submit(event)} noValidate className="flex min-h-0 flex-1 flex-col">
-                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 pe-1">
-                            <HelpText>{section.description}</HelpText>
+                    <form onSubmit={(event) => void submit(event)} noValidate className="flex h-full min-h-0 flex-col">
+                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                            <FormIntro icon={section.icon}>{section.description}</FormIntro>
                             {formError && <ErrorNotice>{formError}</ErrorNotice>}
                             {/* Un fieldset deshabilitado bloquea todos sus campos a la vez (solo lectura o guardando). */}
                             <fieldset disabled={locked} className="min-w-0 border-0 p-0">
@@ -137,18 +138,13 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                                 {section.key === "promotion" && <SchemePromotionTab level={level}/>}
                             </fieldset>
                         </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
-                            {canEdit && isDirty ? (
-                                <>
-                                    <Button variant="secondary" size="sm" disabled={isSubmitting} onClick={discard}>Descartar cambios</Button>
-                                    <Button type="submit" size="sm" loading={isSubmitting} leadingIcon="fa-save">
-                                        {isSubmitting ? "Guardando..." : "Guardar"}
-                                    </Button>
-                                </>
-                            ) : (
+                        {canEdit ? (
+                            <FormFooter onCancel={close} pending={isSubmitting} disabled={!isDirty}/>
+                        ) : (
+                            <div className="flex shrink-0 justify-end border-t border-line px-5 py-3">
                                 <Button variant="secondary" size="sm" onClick={close}>Cerrar</Button>
-                            )}
-                        </div>
+                            </div>
+                        )}
                     </form>
                 )}
                 <DiscardChangesDialog isOpen={confirmingClose} onKeep={() => setConfirmingClose(false)} onDiscard={leave}/>

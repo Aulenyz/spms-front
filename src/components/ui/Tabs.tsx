@@ -8,7 +8,7 @@ const TabsRoot = TabsPrimitive.Root;
 
 const TabsList = ({className, ...props}: ComponentPropsWithoutRef<typeof TabsPrimitive.List>) => (
     <TabsPrimitive.List
-        className={cn("inline-flex max-w-full gap-1 overflow-x-auto rounded-ds-lg border border-line bg-surface-soft p-1", className)}
+        className={cn("inline-flex max-w-full flex-wrap gap-1 rounded-ds-lg border border-line bg-surface-soft p-1", className)}
         {...props}
     />
 );

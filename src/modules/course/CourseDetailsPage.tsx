@@ -15,6 +15,8 @@ import {Pager} from "../../components/io/input/Pager.tsx";
 import {EnrollmentStatusPill} from "../../components/io/output/pill/EnrollmentStatusPill.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {LoadingContent} from "../../components/io/output/LoadingContent.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
+import {FilterBar, SearchInput} from "../../components/ui/data/FilterBar.tsx";
 import {DetailHeader} from "../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../components/ui/detail/DetailSection.tsx";
 import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
@@ -142,13 +144,17 @@ export const CourseDetailsPage = () => {
             <SkeletonRows rows={4}/>
         </div>
     );
+    const backButton = <Button asChild variant="secondary" size="sm"><Link to="/courses/list">Volver</Link></Button>;
     if (courseQuery.isError && !course) return (
         <EmptyState variant="error" title="No se pudo cargar el curso"
                     description="Revisa tu conexión e inténtalo de nuevo."
-                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void courseQuery.refetch()}>Reintentar</Button>}/>
+                    action={<>
+                        {backButton}
+                        <Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void courseQuery.refetch()}>Reintentar</Button>
+                    </>}/>
     );
     if (!course) return <EmptyState title="No se encontró el curso"
-                                    description="Vuelve al listado e intenta nuevamente." icon="fa-book"/>;
+                                    description="Vuelve al listado e intenta nuevamente." icon="fa-book" action={backButton}/>;
 
     const title = `${course.name} ${course.division ? `· Sección ${course.division}` : ""}`.trim();
     const subtitle = [course.type ? GradeTypeLabel[course.type] : null, course.specialization?.name].filter(Boolean).join(" · ");
@@ -156,6 +162,8 @@ export const CourseDetailsPage = () => {
     return (
         <div className="space-y-4">
             <DetailHeader
+                backTo="/courses/list"
+                backLabel="Volver"
                 avatar={course.name}
                 title={title}
                 subtitle={subtitle || "Sin área especializada"}
@@ -185,7 +193,7 @@ export const CourseDetailsPage = () => {
                                ) : editableAssignments && (
                                    <Button size="sm" leadingIcon="fa-plus" onClick={() => openAssignmentModal()}>Agregar materia</Button>
                                )}>
-                    {assignments.length ? (
+                    <div className="relative overflow-x-auto p-3 sm:p-4 lg:p-5">
                         <table className="table-shell">
                             <caption className="sr-only">Materias y docentes del curso</caption>
                             <thead>
@@ -193,10 +201,19 @@ export const CourseDetailsPage = () => {
                                 <th scope="col">Materia</th>
                                 <th scope="col">Docente</th>
                                 <th scope="col">Horario</th>
-                                {editableAssignments && <th scope="col" className="w-12"><span className="sr-only">Acciones</span></th>}
+                                {editableAssignments && <th scope="col"><span className="sr-only">Acciones</span></th>}
                             </tr>
                             </thead>
                             <tbody>
+                            <TableState colSpan={editableAssignments ? 4 : 3}
+                                        empty={assignments.length === 0}
+                                        emptyTitle="Sin materias"
+                                        emptyDescription={managed
+                                            ? "Las materias y docentes se definen en el curso base y llegan con \"Generar o actualizar curso\"."
+                                            : editableAssignments
+                                                ? "Agrega materias y su docente a este curso."
+                                                : "Este curso todavía no tiene materias asignadas."}
+                                        icon="fa-book"/>
                             {assignments.map((assignment) => (
                                 <tr key={assignment.id}>
                                     <td>
@@ -219,9 +236,10 @@ export const CourseDetailsPage = () => {
                                     </td>
                                     {editableAssignments && (
                                         <td className="text-right">
-                                            <button type="button" className="row-action" title="Cambiar docente"
-                                                    aria-label="Cambiar docente" onClick={() => openAssignmentModal(assignment)}>
-                                                <i className="fa fa-pen"/>
+                                            <button type="button" className="table-link whitespace-nowrap max-sm:min-h-10 max-sm:min-w-10 max-sm:justify-center" title="Cambiar docente"
+                                                    onClick={() => openAssignmentModal(assignment)}>
+                                                <i className="fa fa-pen sm:hidden" aria-hidden="true"/>
+                                                <span className="max-sm:sr-only">Cambiar docente</span>
                                             </button>
                                         </td>
                                     )}
@@ -229,16 +247,7 @@ export const CourseDetailsPage = () => {
                             ))}
                             </tbody>
                         </table>
-                    ) : (
-                        <div className="p-5">
-                            <EmptyState title="Sin materias" icon="fa-book"
-                                        description={managed
-                                            ? "Las materias y docentes se definen en el curso base y llegan con \"Generar o actualizar curso\"."
-                                            : editableAssignments
-                                                ? "Agrega materias y su docente a este curso."
-                                                : "Este curso todavía no tiene materias asignadas."}/>
-                        </div>
-                    )}
+                    </div>
                 </DetailSection>
             )}
 
@@ -286,37 +295,47 @@ export const CourseDetailsPage = () => {
 
             {tab === "students" && (
                 <DetailSection title="Estudiantes inscritos" flush
-                               actions={<label className="input input-sm w-full sm:w-72">
-                                   <Icon name="fa-search" className="me-1 text-fg-muted"/>
-                                   <input aria-label="Buscar estudiantes" value={studentTerm} placeholder="Buscar por nombre o matrícula"
-                                          onChange={(event) => {
-                                              setStudentTerm(event.target.value);
-                                              setStudentPagination((prev) => ({...prev, page: 0}));
-                                          }}/>
-                               </label>}>
-                    {enrollmentsQuery.isLoading ? <SkeletonRows rows={5} className="p-4"/> : enrollments.content.length ? (
-                        <table className="table-shell">
+                               actions={<div className="w-full sm:w-auto sm:[&_label]:w-72"><FilterBar>
+                                   <SearchInput aria-label="Buscar estudiantes" placeholder="Buscar por nombre o matrícula" value={studentTerm}
+                                                onChange={(event) => {
+                                                    setStudentTerm(event.target.value);
+                                                    setStudentPagination((prev) => ({...prev, page: 0}));
+                                                }}/>
+                               </FilterBar></div>}>
+                    <div className="relative overflow-x-auto p-3 sm:p-4 lg:p-5">
+                        <table className="table-shell" aria-busy={enrollmentsQuery.isLoading || undefined}>
                             <caption className="sr-only">Estudiantes inscritos en el curso</caption>
                             <thead>
                             <tr>
                                 <th scope="col">Matrícula</th>
                                 <th scope="col">Estudiante</th>
                                 <th scope="col">Inscripción</th>
-                                {canViewReports && <th scope="col" className="w-12"><span className="sr-only">Documentos</span></th>}
+                                {canViewReports && <th scope="col"><span className="sr-only">Acciones</span></th>}
                             </tr>
                             </thead>
                             <tbody>
+                            <TableState colSpan={canViewReports ? 4 : 3}
+                                        loading={enrollmentsQuery.isLoading}
+                                        failed={enrollmentsQuery.isError && !enrollmentsQuery.data}
+                                        error={enrollmentsQuery.error}
+                                        onRetry={() => void enrollmentsQuery.refetch()}
+                                        errorTitle="No se pudieron cargar los estudiantes"
+                                        empty={!enrollmentsQuery.isLoading && !enrollmentsQuery.isError && enrollments.content.length === 0}
+                                        emptyTitle="Sin estudiantes"
+                                        emptyDescription={debouncedStudentTerm ? "Nadie coincide con la búsqueda." : "Todavía no hay estudiantes inscritos en este curso."}
+                                        icon="fa-user-graduate"/>
                             {enrollments.content.map((enrollment) => (
                                 <tr key={enrollment.id}>
-                                    <td>{enrollment.student?.document ?? "—"}</td>
+                                    <td><strong>{enrollment.student?.document ?? "—"}</strong></td>
                                     <td className="font-semibold text-[var(--text-primary)]">{studentName(enrollment)}</td>
                                     <td><EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/></td>
                                     {canViewReports && (
                                         <td className="text-right">
                                             {enrollment.student && (
-                                                <button type="button" className="row-action" title="Boletín y Registro de Grado"
+                                                <button type="button" className="table-link whitespace-nowrap max-sm:min-h-10 max-sm:min-w-10 max-sm:justify-center" title="Boletín y Registro de Grado"
                                                         aria-label={`Documentos de ${studentName(enrollment)}`} onClick={() => setDocumentsOf(enrollment)}>
-                                                    <i className="fa fa-file-excel" aria-hidden="true"/>
+                                                    <i className="fa fa-file-lines sm:hidden" aria-hidden="true"/>
+                                                    <span className="max-sm:sr-only">Documentos</span>
                                                 </button>
                                             )}
                                         </td>
@@ -325,14 +344,9 @@ export const CourseDetailsPage = () => {
                             ))}
                             </tbody>
                         </table>
-                    ) : (
-                        <div className="p-5">
-                            <EmptyState title="Sin estudiantes" icon="fa-user-graduate"
-                                        description={debouncedStudentTerm ? "Nadie coincide con la búsqueda." : "Todavía no hay estudiantes inscritos en este curso."}/>
-                        </div>
-                    )}
+                    </div>
                     {enrollments.content.length > 0 && (
-                        <div className="border-t px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
+                        <div className="px-3 pb-3 sm:px-4 lg:px-5">
                             <Pager page={enrollments}
                                    onChange={(page) => setStudentPagination((prev) => ({...prev, page}))}
                                    onPageSizeChange={(size) => setStudentPagination((prev) => ({...prev, page: 0, size}))}/>

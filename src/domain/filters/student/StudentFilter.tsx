@@ -1,9 +1,8 @@
 import {useForm, useWatch} from "react-hook-form";
 import {useEffect, useMemo, useRef} from "react";
 import {StudentStatus} from "../../student/Student.ts";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
 import {UseForm} from "../../types/steoreotype.ts";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 
 const placeholders: Record<string, string> = {
@@ -12,26 +11,26 @@ const placeholders: Record<string, string> = {
     document: 'Escribe la matrícula',
 }
 
-const useStatusFilter: Array<SelectOption> = [
+const useStatusFilter: { value: StudentStatus; description: string }[] = [
     {
         description: 'Activo',
-        value: 'ACTIVE'
+        value: StudentStatus.ACTIVE
     },
     {
         description: 'Inactivo',
-        value: 'INACTIVE'
+        value: StudentStatus.INACTIVE
     },
     {
         description: 'Graduado',
-        value: 'GRADUATED'
+        value: StudentStatus.GRADUATED
     },
     {
         description: 'Retirado',
-        value: 'WITHDRAWN'
+        value: StudentStatus.WITHDRAWN
     },
 ];
 
-const SearchByOptions: Array<SelectOption> = [
+const SearchByOptions: { value: string; description: string }[] = [
     {
         description: 'Nombre/s',
         value: 'firstname'
@@ -83,31 +82,12 @@ export const StudentFilter = (props: { onFilter: (value: Record<string, string>)
     useFilterEmitter(filters, props.onFilter);
 
     return (
-        <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Estado"
-                    hasError={false}
-                    options={useStatusFilter}
-                    value={status}
-                    onSelect={(value) => setValue("status", value as StudentStatus)}
-                    className="w-full"
-                />
-            </div>
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Buscar por"
-                    hasError={false}
-                    options={SearchByOptions}
-                    value={searchBy}
-                    onSelect={(value) => setValue("searchBy", String(value ?? "document"))}
-                    className="w-full"
-                />
-            </div>
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-user me-1"/>
-                <input placeholder={placeholders[searchBy]} type="text" {...register('criteria')}/>
-            </label>
-        </form>
+        <FilterBar>
+            <FilterDropdown text="Estado" value={status} options={useStatusFilter}
+                            onChange={(value) => setValue("status", value)}/>
+            <FilterDropdown text="Buscar por" value={searchBy} options={SearchByOptions}
+                            onChange={(value) => setValue("searchBy", value || "document")}/>
+            <SearchInput placeholder={placeholders[searchBy]} {...register('criteria')}/>
+        </FilterBar>
     );
 };

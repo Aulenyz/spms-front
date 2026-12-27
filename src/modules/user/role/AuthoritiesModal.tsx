@@ -1,4 +1,4 @@
-import {ChangeEvent, KeyboardEvent, UIEvent, useEffect, useState} from "react";
+import {ChangeEvent, KeyboardEvent, UIEvent, useEffect, useMemo, useState} from "react";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import clsx from "clsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
@@ -6,7 +6,9 @@ import {AuthorityService} from "../../../services/user/AuthorityService.ts";
 import {RoleService} from "../../../services/user/RoleService.ts";
 import {Page, Pagination} from "../../../domain/filters/Page.ts";
 import {UserAuthority} from "../../../domain/model/user/user.ts";
-import {InputLabel} from "../../../components/io/input/InputLabel.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
+import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 import {useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
@@ -35,21 +37,34 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
     const [search, setSearch] = useState<string>("");
     const [searchInput, setSearchInput] = useState<string>("");
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [saving, setSaving] = useState(false);
+    const [confirming, setConfirming] = useState(false);
     const [hasMore, setHasMore] = useState(true);
 
     useEffect(() => {
         if (!open) return;
+        // Se ignora la respuesta de una búsqueda que ya fue reemplazada por otra.
+        let stale = false;
         setIsLoading(true);
         const pagination = Pagination.of(page, 30);
         const fetchAuthorities = search.trim() ? authorityService.search(search, pagination) : authorityService.getAll({sort: "createdAt,desc", ...pagination});
         fetchAuthorities.then((response) => {
+            if (stale) return;
             setAuthorities((current) => ({
                 ...response,
                 content: page === 0 ? response.content : [...current.content, ...response.content],
             }));
             setHasMore(page + 1 < (response.page?.totalPages ?? 1));
-        }).finally(() => setIsLoading(false));
+        }).finally(() => {
+            if (!stale) setIsLoading(false);
+        });
+        return () => {
+            stale = true;
+        };
     }, [open, page, search]);
+
+    const query = useMemo(() => ({term: searchInput}), [searchInput]);
+    useFilterEmitter(query, ({term}) => setSearch(term));
 
     useEffect(() => {
         if (!open) return;
@@ -80,22 +95,28 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
     };
 
     const handleSave = async () => {
-        setIsLoading(true);
+        setSaving(true);
         const toAssign = selected.filter(id => !original.includes(id));
         const toUnassign = original.filter(id => !selected.includes(id));
         try {
             if (toAssign.length) await roleService.assign(roleId, toAssign);
             if (toUnassign.length) await roleService.unassign(roleId, toUnassign);
             void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
+            toast.success("Permisos guardados con éxito.");
             onSaved();
             onClose();
         } catch (error: unknown) {
             toast.error(apiErrorDetail(error, "No se pudieron guardar los permisos."));
             void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
         } finally {
-            setIsLoading(false);
+            setSaving(false);
         }
     };
+
+    const removedCount = original.filter(id => !selected.includes(id)).length;
+
+    /** Guardar quitando permisos se confirma antes. */
+    const requestSave = () => removedCount ? setConfirming(true) : void handleSave();
 
     const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "Enter") setSearch(searchInput);
@@ -108,87 +129,82 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
     };
 
     return (
-        <LeftModal isOpen={open} onClose={onClose} title="Permisos del rol" className="w-full flex flex-col sm:w-[480px]">
-            {isLoading && (
-                <div className="absolute inset-0 bg-white bg-opacity-70 flex justify-center items-center z-50">
-                    <LoadingContent loading className="text-blue-600 fa-4x text-9xl"/>
-                </div>
-            )}
+        <LeftModal isOpen={open} onClose={onClose} title="Permisos del rol" className="w-[min(420px,100vw)]">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 pt-4">
+                <p className="text-sm text-fg-secondary">
+                    Rol <strong className="text-fg">{roleName}</strong>
+                </p>
 
-            <div className="w-full mb-2">
-                <InputLabel labelText={'Rol'} value={roleName}></InputLabel>
-            </div>
-
-            <div className="flex items-center gap-3 py-3">
-                <div className="relative flex-1">
-                    <i className="fa fa-search absolute left-3 top-2.5 text-gray-400 text-sm"></i>
+                <label className="input input-sm w-full shrink-0">
+                    <i className="fa fa-search me-1" aria-hidden="true"/>
                     <input type="text" value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-                           onKeyDown={handleKeyDown} placeholder="Buscar permisos..." aria-label="Buscar permisos"
-                           className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm focus:ring-1 focus:ring-blue-200 outline-none transition-all"
-                    />
-                </div>
-                <button onClick={() => setSearch(searchInput)}
-                        className="px-4 py-2 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition">
-                    Buscar
-                </button>
-            </div>
+                           onKeyDown={handleKeyDown} placeholder="Buscar permisos" aria-label="Buscar permisos"/>
+                </label>
 
-            <div className="relative flex flex-col flex-grow overflow-hidden mt-2">
-                <div className="flex-grow scrollable-y-auto" onScroll={handleScroll}>
-                    {authorities.content.length > 0 ? (
-                        <ul className="divide-y divide-gray-100">
-                            {authorities.content.map(localizeAuthority).map((auth) => {
-                                const checked = selected.includes(auth.id);
-                                return (
-                                    <li key={auth.id}
-                                        className={clsx("flex items-center gap-3 py-2 ps-2 cursor-pointer group transition-all duration-150 ease-in-out",
-                                            {
-                                                "bg-blue-50/40": checked,
-                                                "hover:bg-gray-50": !checked,
-                                            }
-                                        )}
-                                        onClick={() =>
-                                            handleCheckboxChange(
-                                                {target: {checked: !checked}} as ChangeEvent<HTMLInputElement>,
-                                                auth.id
-                                            )
-                                        }
-                                    >
-                                        <input aria-label={auth.name}
-                                            type="checkbox"
-                                            checked={checked}
-                                            onChange={(e) => handleCheckboxChange(e, auth.id)}
-                                            className="w-4 h-4 cursor-pointer accent-blue-600 rounded-sm ml-1"
-                                        />
-                                        <div className="flex flex-col flex-1 leading-tight">
-                                            <span
-                                                className="text-[13px] font-medium text-gray-900 group-hover:text-blue-600">
-                                                {auth.name}
-                                            </span>
-                                            <span className="text-[12px] text-gray-500">
-                                                {auth.description || "Permiso del sistema."}
-                                            </span>
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    ) : (
-                        <div className="flex h-48 items-center justify-center text-sm text-gray-500">
-                            No hay permisos disponibles.
+                <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                    {(isLoading || saving) && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface/70">
+                            <LoadingContent loading className="py-10"/>
                         </div>
+                    )}
+                    <div className="flex-grow scrollable-y-auto" onScroll={handleScroll}>
+                        {authorities.content.length > 0 ? (
+                            <ul className="divide-y divide-[var(--border-soft)]">
+                                {authorities.content.map(localizeAuthority).map((auth) => {
+                                    const checked = selected.includes(auth.id);
+                                    return (
+                                        <li key={auth.id}
+                                            className={clsx("flex cursor-pointer items-center gap-3 py-2 ps-2 transition-colors",
+                                                checked ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-muted)]")}
+                                            onClick={() =>
+                                                handleCheckboxChange(
+                                                    {target: {checked: !checked}} as ChangeEvent<HTMLInputElement>,
+                                                    auth.id
+                                                )
+                                            }
+                                        >
+                                            <input aria-label={auth.name}
+                                                   type="checkbox"
+                                                   checked={checked}
+                                                   onClick={(e) => e.stopPropagation()}
+                                                   onChange={(e) => handleCheckboxChange(e, auth.id)}
+                                                   className="ml-1 h-4 w-4 cursor-pointer accent-[var(--accent)]"
+                                            />
+                                            <div className="flex flex-1 flex-col leading-tight">
+                                                <span className="text-[13px] font-medium text-fg">{auth.name}</span>
+                                                <span className="text-xs text-fg-muted">
+                                                    {auth.description || "Permiso del sistema."}
+                                                </span>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        ) : !isLoading && (
+                            <div className="flex h-48 items-center justify-center text-sm text-fg-muted">
+                                No hay permisos disponibles.
+                            </div>
+                        )}
+                    </div>
+
+                    {hasMore && !isLoading && authorities.content.length > 0 && (
+                        <div className="py-3 text-center text-xs font-semibold text-fg-muted">Desplázate para cargar más permisos</div>
                     )}
                 </div>
 
-                {hasMore && !isLoading && authorities.content.length > 0 && <div className="py-3 text-center text-xs font-semibold" style={{color: "var(--text-tertiary)"}}>Desplázate para cargar más permisos</div>}
+                <p className="text-xs text-fg-muted md:hidden">En el teléfono solo puedes consultar los permisos.</p>
             </div>
 
-            <p className="mt-2 text-xs md:hidden" style={{color: "var(--text-tertiary)"}}>En el teléfono solo puedes consultar los permisos.</p>
-            <div className="flex justify-end mt-2 max-md:hidden">
-                <button onClick={handleSave} className="btn btn-sm btn-primary flex items-center gap-2">
-                    Guardar <i className="fa fa-save"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onClose} onSubmit={requestSave} pending={saving} className="max-md:[&_.btn-primary]:hidden"/>
+
+            <ConfirmDialog isOpen={confirming} title="Quitar permisos"
+                           description={`Vas a quitar ${removedCount} ${removedCount === 1 ? "permiso" : "permisos"} del rol ${roleName ?? ""}. Los usuarios con este rol dejarán de tenerlos.`}
+                           confirmLabel="Quitar y guardar"
+                           onConfirm={() => {
+                               setConfirming(false);
+                               void handleSave();
+                           }}
+                           onCancel={() => setConfirming(false)}/>
         </LeftModal>
     );
 };

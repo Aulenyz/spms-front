@@ -20,7 +20,7 @@ export type ScheduleGrid = { days: DayOfWeek[]; rows: ScheduleRow[] };
 
 /**
  * Arma el horario semanal del curso como tabla: una fila por franja horaria y una columna por día (de lunes a
- * viernes, más sábado o domingo si hay clases). La usan la pantalla y la exportación para verse igual.
+ * viernes, más sábado o domingo si hay clases). La usan la pantalla y la exportación para mostrar lo mismo.
  * Devuelve null si el curso no tiene clases.
  */
 export const buildScheduleGrid = (assignments: CourseAcademicAssignment[]): ScheduleGrid | null => {

@@ -23,7 +23,12 @@ import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {ProductService} from "../../../services/product/ProductService.ts";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
-import {RightModal} from "../../../components/shared/RightModal.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
+import {Button} from "../../../components/ui/Button.tsx";
+import {FormField} from "../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
+import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
@@ -72,6 +77,7 @@ export const ProductDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [newPrice, setNewPrice] = useState("");
     const [changeReason, setChangeReason] = useState("");
+    const [priceError, setPriceError] = useState<string>();
     const [savingPrice, setSavingPrice] = useState(false);
     const [confirmingInactive, setConfirmingInactive] = useState(false);
     const [showPriceForm, setShowPriceForm] = useState(false);
@@ -93,7 +99,7 @@ export const ProductDetailsPage = () => {
         try {
             await productService.updateStatus(product.id, next);
             await reload(product.id);
-            toast.success(next === ProductStatus.ACTIVE ? "Concepto activado." : "Concepto inactivado.");
+            toast.success(next === ProductStatus.ACTIVE ? "Concepto activado con éxito." : "Concepto inactivado con éxito.");
         } catch (error) {
             toast.error(getApiErrorMessage(error) ?? "No se pudo cambiar el estado.");
         } finally {
@@ -124,6 +130,7 @@ export const ProductDetailsPage = () => {
     const openPriceForm = () => {
         setNewPrice(product?.price != null ? String(product.price) : "");
         setChangeReason("");
+        setPriceError(undefined);
         setShowPriceForm(true);
     };
 
@@ -135,11 +142,15 @@ export const ProductDetailsPage = () => {
         const reason = changeReason.trim();
 
         if (!Number.isFinite(price) || price <= 0) {
-            toast.error("Indica un precio válido mayor que cero.");
+            setPriceError("Indica un precio válido mayor que cero.");
             return;
         }
         if (price > MAX_PRICE) {
-            toast.error(MAX_PRICE_MESSAGE);
+            setPriceError(MAX_PRICE_MESSAGE);
+            return;
+        }
+        if (Math.round(price * 100) / 100 !== price) {
+            setPriceError("Usa como máximo dos decimales.");
             return;
         }
 
@@ -157,7 +168,7 @@ export const ProductDetailsPage = () => {
             setProduct((current) => current ? {...current, ...updated} : current);
             await reload(product.id);
             setShowPriceForm(false);
-            toast.success("Precio actualizado correctamente.");
+            toast.success("Precio actualizado con éxito.");
         } catch (error) {
             toast.error(apiErrorDetail(error, "No se pudo actualizar el precio."));
         } finally {
@@ -178,6 +189,8 @@ export const ProductDetailsPage = () => {
     return (
         <div className="space-y-4">
             <DetailHeader
+                backTo="/catalog/products"
+                backLabel="Volver"
                 avatar={product.name}
                 title={product.name}
                 subtitle={product.code ? `Código ${product.code}` : undefined}
@@ -190,18 +203,18 @@ export const ProductDetailsPage = () => {
                 </>}
                 actions={canEdit && <>
                     {!product.systemKey && (
-                        <button type="button" className="btn btn-sm" disabled={updatingStatus}
+                        <Button variant="secondary" size="sm" disabled={updatingStatus}
+                                leadingIcon={product.status === ProductStatus.ACTIVE ? "fa-circle-pause" : "fa-circle-check"}
                                 onClick={() => product.status === ProductStatus.ACTIVE ? setConfirmingInactive(true) : void toggleStatus()}>
-                            <i className={product.status === ProductStatus.ACTIVE ? "fa fa-circle-pause" : "fa fa-circle-check"}/>
                             {product.status === ProductStatus.ACTIVE ? "Inactivar" : "Activar"}
-                        </button>
+                        </Button>
                     )}
-                    <button type="button" className="btn btn-sm" onClick={() => setShowEditForm(true)}>
-                        <i className="fa fa-pen"/>Editar
-                    </button>
-                    <button type="button" className="btn btn-sm btn-primary" onClick={openPriceForm}>
-                        <i className="fa fa-tag"/>Cambiar precio
-                    </button>
+                    <Button variant="secondary" size="sm" leadingIcon="fa-pen" onClick={() => setShowEditForm(true)}>
+                        Editar concepto
+                    </Button>
+                    <Button size="sm" leadingIcon="fa-tag" onClick={openPriceForm}>
+                        Cambiar precio
+                    </Button>
                 </>}
             />
 
@@ -227,104 +240,87 @@ export const ProductDetailsPage = () => {
                 ]}/>
             </DetailSection>
 
-            <DetailSection title="Historial de precios" flush>
-                {prices.length === 0 ? (
-                    <div className="p-5">
-                        <EmptyState title="Sin cambios de precio" icon="fa-clock-rotate-left"
-                                    description="Aquí aparecerán los cambios de precio de este concepto."/>
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="table-shell min-w-[720px]">
-                            <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Precio anterior</th>
-                                <th>Precio nuevo</th>
-                                <th>Usuario</th>
-                                <th>Razón</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {prices.map((price) => (
-                                <tr key={price.id}>
-                                    <td>{price.createdAt ? dateTime.format(new Date(price.createdAt)) : "—"}</td>
-                                    <td>{currency.format(price.oldPrice ?? 0)}</td>
-                                    <td className="font-semibold text-[var(--text-primary)]">{currency.format(price.newPrice ?? 0)}</td>
-                                    <td>{price.user?.name || price.user?.username || price.user?.email || "Sistema"}</td>
-                                    <td>{price.changeReason?.trim() || "—"}</td>
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+            <DetailSection title="Historial de precios" flush className="[&>div]:relative [&>div]:overflow-x-auto">
+                <table className="table-shell">
+                    <caption className="sr-only">Historial de precios de {product.name}</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col" className="text-right">Precio anterior</th>
+                        <th scope="col" className="text-right">Precio nuevo</th>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Razón</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <TableState colSpan={5} empty={prices.length === 0} emptyTitle="Sin cambios de precio"
+                                emptyDescription="Aquí aparecerán los cambios de precio de este concepto." icon="fa-clock-rotate-left"/>
+                    {prices.map((price) => (
+                        <tr key={price.id}>
+                            <td className="whitespace-nowrap"><strong>{price.createdAt ? dateTime.format(new Date(price.createdAt)) : "—"}</strong></td>
+                            <td className="whitespace-nowrap text-right">{currency.format(price.oldPrice ?? 0)}</td>
+                            <td className="whitespace-nowrap text-right font-semibold">{currency.format(price.newPrice ?? 0)}</td>
+                            <td>{price.user?.name || price.user?.username || price.user?.email || "Sistema"}</td>
+                            <td><span className="block min-w-[12rem] whitespace-normal break-words">{price.changeReason?.trim() || "—"}</span></td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
             </DetailSection>
 
-            <RightModal title="Editar concepto" isOpen={showEditForm} onClose={() => setShowEditForm(false)}
-                        className="h-full w-[460px] z-[9999]">
+            <LeftModal title="Editar concepto" isOpen={showEditForm} onClose={() => setShowEditForm(false)}
+                       className="w-[min(420px,100vw)]">
                 <ProductForm product={product} onDone={() => setShowEditForm(false)}
                              onSaved={() => void reload(product.id)}/>
-            </RightModal>
+            </LeftModal>
 
             <ConfirmDialog isOpen={confirmingInactive} title={`Inactivar ${product.name}`}
                            description="Dejará de estar disponible para nuevos cobros. Puedes activarlo de nuevo."
                            confirmLabel="Inactivar" loading={updatingStatus}
                            onConfirm={() => void toggleStatus()} onCancel={() => setConfirmingInactive(false)}/>
 
-            <RightModal
-                title="Cambiar precio"
-                isOpen={showPriceForm}
-                onClose={() => setShowPriceForm(false)}
-                className="w-[420px] h-full z-[9999]"
-            >
-                <form className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4" onSubmit={handlePriceUpdate}>
-                    <p className="text-sm text-[var(--text-secondary)]">
-                        Precio actual: <strong className="text-[var(--text-primary)]">{currency.format(product.price ?? 0)}</strong>
-                    </p>
+            <LeftModal title="Cambiar precio" isOpen={showPriceForm} onClose={() => setShowPriceForm(false)}
+                       className="w-[min(420px,100vw)]">
+                <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={handlePriceUpdate}>
+                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                        <FormIntro icon="fa-tag">
+                            Precio actual: <strong className="text-[var(--text-primary)]">{currency.format(product.price ?? 0)}</strong>.
+                            El cambio queda en el historial de precios.
+                        </FormIntro>
 
-                    <label className="block">
-                        <span className="form-label">Nuevo precio *</span>
-                        <span className="input input-sm w-full">
-                            <i className="fa fa-dollar-sign me-1"/>
+                        <FormField label="Nuevo precio" required error={priceError}>
                             <input
                                 autoFocus
+                                className="input input-sm"
                                 min="0.01"
                                 max={MAX_PRICE}
                                 step="0.01"
                                 type="number"
                                 value={newPrice}
-                                onChange={(event) => setNewPrice(event.target.value)}
+                                onChange={(event) => {
+                                    setNewPrice(event.target.value);
+                                    setPriceError(undefined);
+                                }}
                                 placeholder="0.00"
                                 disabled={savingPrice}
                             />
-                        </span>
-                    </label>
+                        </FormField>
 
-                    <label className="block">
-                        <span className="form-label">Razón del cambio</span>
-                        <textarea
-                            className="input min-h-[140px] w-full resize-none py-3"
-                            maxLength={160}
-                            value={changeReason}
-                            onChange={(event) => setChangeReason(event.target.value)}
-                            placeholder="Ej.: ajuste por nueva tarifa del período"
-                            disabled={savingPrice}
-                        />
-                        <span className="mt-1 block text-[11px] text-[var(--text-tertiary)]">Máximo 160 caracteres</span>
-                    </label>
-
-                    <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                        <button type="button" className="btn btn-sm" onClick={() => setShowPriceForm(false)} disabled={savingPrice}>
-                            Cancelar
-                        </button>
-                        <button type="submit" className="btn btn-sm btn-primary" disabled={savingPrice}>
-                            <i className={savingPrice ? "fa fa-spinner fa-spin" : "fa fa-check"}/>
-                            {savingPrice ? "Guardando..." : "Actualizar precio"}
-                        </button>
+                        <FormField label="Razón del cambio (opcional)" hint="Máximo 160 caracteres">
+                            <textarea
+                                className="textarea min-h-[140px] resize-none"
+                                maxLength={160}
+                                value={changeReason}
+                                onChange={(event) => setChangeReason(event.target.value)}
+                                placeholder="Ej.: ajuste por nueva tarifa del período"
+                                disabled={savingPrice}
+                            />
+                        </FormField>
                     </div>
+
+                    <FormFooter onCancel={() => setShowPriceForm(false)} pending={savingPrice}/>
                 </form>
-            </RightModal>
+            </LeftModal>
         </div>
     );
 };

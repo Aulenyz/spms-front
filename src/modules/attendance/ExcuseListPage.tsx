@@ -9,25 +9,32 @@ import {Course} from "../../domain/model/course/Course.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
-import {LoadingContent} from "../../components/io/output/LoadingContent.tsx";
+import {PageToolbar} from "../../components/ui/data/PageToolbar.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
+import {FilterBar, FilterDropdown} from "../../components/ui/data/FilterBar.tsx";
+import {StatusDot, StatusTone} from "../../components/ui/data/StatusDot.tsx";
+import {Button} from "../../components/ui/Button.tsx";
 import {Pager} from "../../components/io/input/Pager.tsx";
 import {DatePicker} from "../../components/io/DatePicker.tsx";
-import {CourseSearchSelect} from "../../components/io/input/business/CourseSearchSelect.tsx";
 import {PermittedLink} from "../../components/auth/PermittedLink.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
-import {apiErrorMessage} from "../../utils/apiError.ts";
 import {ExcuseFormModal} from "./ExcuseFormModal.tsx";
 import {ExcuseDecision, ExcuseResolutionModal} from "./ExcuseResolutionModal.tsx";
+import {CourseSearchSelect} from "../../components/io/input/business/CourseSearchSelect.tsx";
 
 const service = AbsenceExcuseService.instance;
 const EMPTY_PAGE: Page<AbsenceExcuse> = Pagination.empty<AbsenceExcuse>();
-const STATUS_PILL: Record<ExcuseStatus, string> = {
-    PENDING: "billing-pill billing-pill-warning",
-    APPROVED: "billing-pill billing-pill-success",
-    REJECTED: "billing-pill billing-pill-danger",
+const STATUS_TONE: Record<ExcuseStatus, StatusTone> = {
+    PENDING: "warning",
+    APPROVED: "success",
+    REJECTED: "danger",
 };
+
+const statusOptions: { value: ExcuseStatus | ""; description: string }[] = [
+    {value: "", description: "Todos los estados"},
+    ...(Object.keys(ExcuseStatusLabel) as ExcuseStatus[]).map((key) => ({value: key, description: ExcuseStatusLabel[key]})),
+];
 
 export const ExcuseListPage = () => {
     const {hasAuthority} = useAuthContext();
@@ -55,115 +62,118 @@ export const ExcuseListPage = () => {
     });
     const excuses = query.data ?? EMPTY_PAGE;
     const reset = () => setPage(0);
+    const columns = canManage ? 6 : 5;
+    const loading = !invalidRange && query.isPending;
+    const failed = !invalidRange && query.isError && !query.data;
+    const rows = invalidRange ? [] : excuses.content;
 
     const filterBar = (
-        <div className="flex flex-wrap items-end gap-3">
-            <label className="block w-full text-xs font-semibold sm:w-40" style={{color: "var(--text-secondary)"}}>
-                <span className="mb-1 block">Estado</span>
-                <select className="select" value={status} onChange={(event) => {setStatus(event.target.value as ExcuseStatus | ""); reset();}}>
-                    <option value="">Todos</option>
-                    {(Object.keys(ExcuseStatusLabel) as ExcuseStatus[]).map((key) => <option key={key} value={key}>{ExcuseStatusLabel[key]}</option>)}
-                </select>
-            </label>
-            <div className="w-full sm:w-64">
-                <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Curso</span>
-                <CourseSearchSelect value={course} onChange={(next) => {setCourse(next); reset();}}/>
+        <FilterBar>
+            <FilterDropdown text="Estado" value={status} options={statusOptions}
+                            onChange={(value) => {setStatus(value); reset();}}/>
+            <div className="w-full sm:w-[220px]">
+                <CourseSearchSelect allLabel="Todos los cursos" value={course} onChange={(next) => {setCourse(next); reset();}}/>
             </div>
-            <DatePicker className="w-full sm:w-48" label="Desde" value={from} max={to || undefined} placeholder="Cualquier fecha" clearable
-                        onChange={(value) => {setFrom(value); reset();}}/>
-            <DatePicker className="w-full sm:w-48" label="Hasta" value={to} min={from || undefined} placeholder="Cualquier fecha" clearable
-                        onChange={(value) => {setTo(value); reset();}}/>
-            {(status !== "PENDING" || course || from || to) && (
-                <button type="button" className="btn btn-sm mb-0.5" onClick={() => {setStatus("PENDING"); setCourse(null); setFrom(""); setTo(""); reset();}}>
-                    Restablecer
-                </button>
-            )}
-        </div>
+            <div role="group" aria-label="Desde" className="w-full sm:w-[200px]">
+                <DatePicker value={from} max={to || undefined} placeholder="Desde" clearable
+                            onChange={(value) => {setFrom(value); reset();}}/>
+            </div>
+            <div role="group" aria-label="Hasta" className="w-full sm:w-[200px]">
+                <DatePicker value={to} min={from || undefined} placeholder="Hasta" clearable
+                            onChange={(value) => {setTo(value); reset();}}/>
+            </div>
+        </FilterBar>
     );
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Excusas de inasistencia"
-                        description="Registra y resuelve las excusas de los estudiantes. Una excusa aprobada hace que esas ausencias y tardanzas no cuenten."
-                        actions={canManage && <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-                            <i className="fa fa-plus"/>Nueva excusa
-                        </button>}/>
+            <PageHeader title="Listado de excusas"
+                        description="Registra y resuelve las excusas de inasistencia. Una excusa aprobada hace que esas ausencias y tardanzas no cuenten."/>
 
-            <DataTableCard title="Listado de excusas" description="Filtra por estado, curso y fechas." filters={filterBar} filtersLayout="row"
-                           footer={excuses.content.length > 0 && <Pager page={excuses} onChange={setPage}
-                                                                        onPageSizeChange={(value) => {setSize(value); reset();}}/>}>
-                {invalidRange ? (
-                    <EmptyState title="El rango de fechas es inválido" icon="fa-calendar-xmark" description="La fecha inicial no puede ser posterior a la final."/>
-                ) : query.isPending ? <LoadingContent loading className="py-16"/> : query.isError && !query.data ? (
-                    <div className="space-y-3 p-5 text-center">
-                        <EmptyState title="No se pudieron cargar las excusas" icon="fa-triangle-exclamation"
-                                    description={apiErrorMessage(query.error, "Revisa tu conexión e inténtalo de nuevo.")}/>
-                        <button type="button" className="btn btn-sm" disabled={query.isFetching} onClick={() => void query.refetch()}>
-                            <i className={query.isFetching ? "fa fa-spinner fa-spin" : "fa fa-rotate-right"}/>Reintentar
-                        </button>
-                    </div>
-                ) : excuses.content.length === 0 ? (
-                    <EmptyState title="No hay excusas para mostrar" icon="fa-file-circle-check"
-                                description={status === "PENDING" && !course && !from && !to
-                                    ? "No hay excusas pendientes. Cambia el estado para ver las ya resueltas."
-                                    : "Ninguna excusa coincide con los filtros."}/>
-                ) : (
-                    <div className={query.isFetching ? "overflow-x-auto opacity-70 transition-opacity" : "overflow-x-auto"}>
-                        <table className="table-shell">
-                            <thead>
-                            <tr>
-                                <th>Estudiante</th><th>Curso</th><th>Fechas</th><th>Motivo</th><th>Estado</th>
-                                {canManage && <th className="w-32"><span className="sr-only">Acciones</span></th>}
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {excuses.content.map((excuse) => (
-                                <tr key={excuse.id}>
-                                    <td>
+            {canManage && (
+                <PageToolbar>
+                    <Button size="sm" leadingIcon="fa-plus" onClick={() => setCreating(true)}>Nueva excusa</Button>
+                </PageToolbar>
+            )}
+
+            <DataTableCard title="Excusas" description="Revisa las excusas registradas y resuelve las pendientes." filters={filterBar}
+                           footer={<Pager page={excuses} onChange={setPage}
+                                          onPageSizeChange={(value) => {setSize(value); reset();}}/>}>
+                <div className={query.isFetching && !query.isPending ? "relative overflow-x-auto opacity-70 transition-opacity" : "relative overflow-x-auto"}>
+                    <table className="table-shell" aria-busy={query.isFetching || undefined}>
+                        <caption className="sr-only">Listado de excusas</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Estudiante</th>
+                            <th scope="col">Curso</th>
+                            <th scope="col">Fechas</th>
+                            <th scope="col">Motivo</th>
+                            <th scope="col">Estado</th>
+                            {canManage && <th scope="col"><span className="sr-only">Acciones</span></th>}
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <TableState colSpan={columns}
+                                    loading={loading}
+                                    failed={failed}
+                                    error={query.error}
+                                    onRetry={() => void query.refetch()}
+                                    errorTitle="No se pudieron cargar las excusas"
+                                    empty={!loading && !failed && rows.length === 0}
+                                    emptyTitle={invalidRange ? "El rango de fechas es inválido" : "No hay excusas para mostrar"}
+                                    emptyDescription={invalidRange ? "La fecha inicial no puede ser posterior a la final."
+                                        : status === "PENDING" && !course && !from && !to
+                                            ? "No hay excusas pendientes. Cambia el estado para ver las ya resueltas."
+                                            : "Ninguna excusa coincide con los filtros."}
+                                    icon={invalidRange ? "fa-calendar-xmark" : "fa-file-circle-check"}/>
+                        {rows.map((excuse) => (
+                            <tr key={excuse.id}>
+                                <td>
+                                    <strong>
                                         <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${excuse.studentId}`}
-                                                       className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline">{excuse.studentName}</PermittedLink>
-                                        <span className="block text-xs text-[var(--text-tertiary)]">Registrada {formatLocalDate(excuse.createdAt)}</span>
-                                    </td>
-                                    <td><Link to={`/courses/${excuse.courseId}`} className="hover:text-[var(--accent)] hover:underline">{excuse.courseName} {excuse.courseDivision}</Link></td>
-                                    <td className="whitespace-nowrap text-sm">
-                                        {excuse.startDate === excuse.endDate ? formatLocalDate(excuse.startDate)
-                                            : <>{formatLocalDate(excuse.startDate)}<span className="block text-xs text-[var(--text-tertiary)]">al {formatLocalDate(excuse.endDate)}</span></>}
-                                    </td>
-                                    <td className="max-w-xs text-sm">
-                                        <span className="line-clamp-2" title={excuse.reason}>{excuse.reason}</span>
-                                        {excuse.supportUrl && (
-                                            <a href={excuse.supportUrl} target="_blank" rel="noopener noreferrer" className="table-link text-xs">
-                                                <i className="fa fa-paperclip me-1"/>Ver soporte
-                                            </a>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <span className={STATUS_PILL[excuse.status]}>{ExcuseStatusLabel[excuse.status]}</span>
-                                        {excuse.status !== "PENDING" && (
-                                            <span className="mt-1 block text-xs text-[var(--text-tertiary)]">
-                                                {excuse.resolvedByName ?? "-"}{excuse.resolvedAt ? ` · ${formatLocalDate(excuse.resolvedAt)}` : ""}
-                                                {excuse.resolutionNote && <span className="block" title={excuse.resolutionNote}>{excuse.resolutionNote}</span>}
+                                                       className="text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline">{excuse.studentName}</PermittedLink>
+                                    </strong>
+                                    <span className="block text-xs text-[var(--text-tertiary)]">Registrada {formatLocalDate(excuse.createdAt)}</span>
+                                </td>
+                                <td><Link to={`/courses/${excuse.courseId}`} className="hover:text-[var(--accent)] hover:underline">{excuse.courseName} {excuse.courseDivision}</Link></td>
+                                <td className="whitespace-nowrap text-sm">
+                                    {excuse.startDate === excuse.endDate ? formatLocalDate(excuse.startDate)
+                                        : <>{formatLocalDate(excuse.startDate)}<span className="block text-xs text-[var(--text-tertiary)]">al {formatLocalDate(excuse.endDate)}</span></>}
+                                </td>
+                                <td className="min-w-[14rem] max-w-xs whitespace-normal text-sm">
+                                    <span className="line-clamp-2" title={excuse.reason}>{excuse.reason}</span>
+                                    {excuse.supportUrl && (
+                                        <a href={excuse.supportUrl} target="_blank" rel="noopener noreferrer" className="table-link text-xs">
+                                            <i className="fa fa-paperclip me-1" aria-hidden="true"/>Ver soporte
+                                        </a>
+                                    )}
+                                </td>
+                                <td>
+                                    <StatusDot tone={STATUS_TONE[excuse.status]}>{ExcuseStatusLabel[excuse.status]}</StatusDot>
+                                    {excuse.status !== "PENDING" && (
+                                        <span className="mt-1 block text-xs text-[var(--text-tertiary)]">
+                                            {excuse.resolvedByName ?? "-"}{excuse.resolvedAt ? ` · ${formatLocalDate(excuse.resolvedAt)}` : ""}
+                                            {excuse.resolutionNote && <span className="block" title={excuse.resolutionNote}>{excuse.resolutionNote}</span>}
+                                        </span>
+                                    )}
+                                </td>
+                                {canManage && (
+                                    <td className="text-right">
+                                        {excuse.status === "PENDING" && (
+                                            <span className="inline-flex flex-wrap justify-end gap-1">
+                                                <button type="button" className="table-link" onClick={() => setResolving({excuse, decision: "approve"})}
+                                                        aria-label={`Aprobar excusa de ${excuse.studentName}`}>Aprobar</button>
+                                                <button type="button" className="table-link text-[var(--danger)]" onClick={() => setResolving({excuse, decision: "reject"})}
+                                                        aria-label={`Rechazar excusa de ${excuse.studentName}`}>Rechazar</button>
                                             </span>
                                         )}
                                     </td>
-                                    {canManage && (
-                                        <td className="text-right">
-                                            {excuse.status === "PENDING" && (
-                                                <span className="inline-flex gap-1">
-                                                    <button type="button" className="btn btn-sm btn-success" onClick={() => setResolving({excuse, decision: "approve"})}
-                                                            aria-label={`Aprobar excusa de ${excuse.studentName}`}>Aprobar</button>
-                                                    <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setResolving({excuse, decision: "reject"})}
-                                                            aria-label={`Rechazar excusa de ${excuse.studentName}`}>Rechazar</button>
-                                                </span>
-                                            )}
-                                        </td>
-                                    )}
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                                )}
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
             </DataTableCard>
 
             {canManage && <ExcuseFormModal open={creating} onClose={() => setCreating(false)}/>}

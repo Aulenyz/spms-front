@@ -1,5 +1,4 @@
 import {useEffect, useMemo, useState} from "react";
-import clsx from "clsx";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {useParams} from "react-router-dom";
 import {toast} from "react-toastify";
@@ -8,9 +7,11 @@ import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {GradeTypeLabel} from "../../../domain/model/course/Course.ts";
 import {CourseTemplateService, TemplateSubject} from "../../../services/course/CourseTemplateService.ts";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
-import {RightModal} from "../../../components/shared/RightModal.tsx";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
-import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
+import {Tabs} from "../../../components/ui/Tabs.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
+import {StatusDot} from "../../../components/ui/data/StatusDot.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
@@ -98,7 +99,7 @@ export const CourseTemplateDetailsPage = () => {
             await service.deleteTemplateSubject(subjectToRemove.id);
             await queryClient.invalidateQueries({queryKey: subjectsKey});
             setSubjectToRemove(null);
-            toast.success("Materia quitada del curso base.");
+            toast.success("Materia quitada del curso base con éxito.");
         } catch (error) {
             toast.error(message(error, "No se pudo quitar la materia."));
         } finally {
@@ -113,7 +114,7 @@ export const CourseTemplateDetailsPage = () => {
             const locked = (await service.generateCourses(id))?.lockedPeriods ?? [];
             void queryClient.invalidateQueries({queryKey: queryKeys.courses.all});
             setConfirmGenerate(false);
-            toast.success("Curso al día con las materias, docentes y períodos de evaluación del curso base.");
+            toast.success("Curso generado o actualizado con éxito.");
             if (locked.length) toast.info(`${locked.join(", ")} ya ${locked.length === 1 ? "está cursado y no se cambió" : "están cursados y no se cambiaron"}. Solo se actualizan los períodos nuevos.`,
                 {autoClose: 9000});
         } catch (error) {
@@ -131,7 +132,7 @@ export const CourseTemplateDetailsPage = () => {
             queryClient.setQueryData(templateKey, saved);
             void queryClient.invalidateQueries({queryKey: queryKeys.courseTemplates.all});
             setConfirmInactivate(false);
-            toast.success(saved.active ? "Curso base activado." : "Curso base inactivado: ya no genera cursos.");
+            toast.success(saved.active ? "Curso base activado con éxito." : "Curso base inactivado con éxito.");
         } catch (error) {
             toast.error(message(error, "No se pudo cambiar el estado del curso base."));
         } finally {
@@ -155,192 +156,177 @@ export const CourseTemplateDetailsPage = () => {
             title={title}
             subtitle={[template.type ? GradeTypeLabel[template.type] : null, template.specialization?.name].filter(Boolean).join(" · ") || "Sin área especializada"}
             badges={<StatusBadge active={active}/>}
+            backTo="/courses/templates"
+            backLabel="Volver"
             actions={<OptionsMenu label={`Opciones de ${title}`} items={[
                 {label: "Editar curso base", icon: "fa-pen", visible: canEdit, onSelect: () => setShowEdit(true)},
                 {label: "Generar o actualizar curso", icon: "fa-layer-group", visible: canGenerate && active, onSelect: () => setConfirmGenerate(true)},
                 {
-                    label: active ? "Inactivar" : "Activar", icon: "fa-toggle-on", visible: canChangeStatus,
+                    label: active ? "Inactivar" : "Activar", icon: "fa-toggle-on", visible: canChangeStatus, danger: active,
                     onSelect: () => active ? setConfirmInactivate(true) : toggleStatus(),
                 },
             ]}/>}
         />
 
-        <nav className="section-tabs w-fit">
-            {TABS.map((item) => (
-                <button key={item.key} type="button" onClick={() => setTab(item.key)}
-                        className={clsx("section-tab", tab === item.key && "section-tab-active")}>
-                    <i className={`fa ${item.icon}`}/><span>{item.label}</span>
-                </button>
-            ))}
-        </nav>
+        <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
+            <Tabs.List aria-label="Secciones del curso base">
+                {TABS.map((item) => (
+                    <Tabs.Trigger key={item.key} value={item.key} icon={item.icon}>{item.label}</Tabs.Trigger>
+                ))}
+            </Tabs.List>
 
-        {tab === "subjects" && <DetailSection title="Materias"
-                       description="Cada materia con el docente, los días y el horario de cada sección."
-                       actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({subject: null})}>
-                           <i className="fa fa-plus"/>Agregar materia
-                       </button>}>
-            {subjectsQuery.isLoading ? <LoadingContent loading className="py-12"/> : subjectsQuery.isError && !subjectsQuery.data ? (
-                <LoadError title="No se pudieron cargar las materias" error={subjectsQuery.error} onRetry={() => void subjectsQuery.refetch()} compact/>
-            ) : subjects.length === 0 ? (
-                <EmptyState title="Sin materias" icon="fa-book-open"
-                            description="Agrega las materias y, para cada sección, su docente, días y horario."/>
-            ) : (
-                <ul className="space-y-3">
-                    {subjects.map((subject) => (
-                        <SubjectRow key={subject.id} subject={subject} divisions={divisions} canEdit={canEdit}
-                                    onEdit={(division) => setEditing({subject, division})} onRemove={() => setSubjectToRemove(subject)}/>
-                    ))}
-                </ul>
+            <Tabs.Content value="subjects">
+                <DetailSection title="Materias"
+                               description="Cada materia con el docente, los días y el horario de cada sección."
+                               actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({subject: null})}>
+                                   <i className="fa fa-plus" aria-hidden="true"/>Agregar materia
+                               </button>}
+                               flush>
+                    <div>
+                        <table className="table-shell" aria-busy={subjectsQuery.isLoading || undefined}>
+                            <caption className="sr-only">Materias del curso base</caption>
+                            <thead>
+                            <tr>
+                                <th scope="col">Materia</th>
+                                <th scope="col">Sección</th>
+                                <th scope="col">Docente</th>
+                                <th scope="col">Horario</th>
+                                {canEdit && <th scope="col"><span className="sr-only">Acciones</span></th>}
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <TableState colSpan={canEdit ? 5 : 4}
+                                        loading={subjectsQuery.isLoading}
+                                        failed={subjectsQuery.isError && !subjectsQuery.data}
+                                        error={subjectsQuery.error}
+                                        onRetry={() => void subjectsQuery.refetch()}
+                                        errorTitle="No se pudieron cargar las materias"
+                                        empty={!subjectsQuery.isLoading && !subjectsQuery.isError && subjects.length === 0}
+                                        emptyTitle="Sin materias"
+                                        emptyDescription="Agrega las materias y, para cada sección, su docente, días y horario."
+                                        icon="fa-book-open"/>
+
+                            {subjects.map((subject, index) => (
+                                <SubjectRows key={subject.id} subject={subject} divisions={divisions} canEdit={canEdit}
+                                             last={index === subjects.length - 1}
+                                             onEdit={(division) => setEditing({subject, division})}
+                                             onRemove={() => setSubjectToRemove(subject)}/>
+                            ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </DetailSection>
+            </Tabs.Content>
+
+            {canView && (
+                <Tabs.Content value="evaluations">
+                    <TemplateEvaluationPeriods templateId={id} canEdit={canEdit}/>
+                </Tabs.Content>
             )}
-        </DetailSection>}
+        </Tabs>
 
-        {tab === "evaluations" && canView && <TemplateEvaluationPeriods templateId={id} canEdit={canEdit}/>}
-
-        <RightModal title="Editar curso base" isOpen={canEdit && showEdit} onClose={() => setShowEdit(false)}
-                    className="h-full w-[min(420px,100vw)] z-[9999]">
+        <LeftModal title="Editar curso base" isOpen={canEdit && showEdit} onClose={() => setShowEdit(false)}
+                   className="h-full w-[min(420px,100vw)] z-[9999]">
             <CourseTemplateForm initial={template} onDone={() => setShowEdit(false)}
                                 onSaved={() => void queryClient.invalidateQueries({queryKey: templateKey})}/>
-        </RightModal>
+        </LeftModal>
 
-        <LeftModal title={editing?.subject ? editing.subject.name : "Agregar materia"} isOpen={canEdit && editing !== null}
-                   onClose={() => setEditing(null)} className="h-full w-[min(480px,100vw)]">
+        <LeftModal title={editing?.subject ? "Editar materia" : "Agregar materia"} isOpen={canEdit && editing !== null}
+                   onClose={() => setEditing(null)} className="h-full w-[min(420px,100vw)]">
             {editing !== null && (
                 <TemplateSubjectForm key={`${editing.subject?.id ?? "new"}-${editing.division ?? ""}`} templateId={id} divisions={divisions}
                                      initial={editing.subject} initialDivision={editing.division}
+                                     onCancel={() => setEditing(null)}
                                      onSaved={(saved, division) => {
                                          void queryClient.invalidateQueries({queryKey: subjectsKey});
-                                         toast.success(`${saved.name}: sección ${division} guardada.`);
+                                         toast.success(`${saved.name}: sección ${division} guardada con éxito.`);
                                          setEditing(null);
                                      }}/>
             )}
         </LeftModal>
 
-        <CenterModal title="Generar o actualizar curso" isOpen={confirmGenerate}
-                     onClose={() => !generating && setConfirmGenerate(false)} className="max-w-md">
-            <div className="space-y-4">
-                <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                    Se crean las secciones de <strong style={{color: "var(--text-primary)"}}>{title}</strong> que falten en el año
-                    escolar y las que ya existen se ponen al día con este curso base: materias, docentes y períodos de evaluación.
-                </p>
-                <p className="flex gap-2 rounded-xl p-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
-                    <i className="fa fa-lock mt-0.5" style={{color: "var(--text-tertiary)"}}/>
-                    <span>Lo ya cursado no se toca: los períodos con calificaciones o que ya terminaron quedan como están, igual
-                        que las materias con notas. Solo se actualizan los períodos nuevos.</span>
-                </p>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={generating} onClick={() => setConfirmGenerate(false)}>
-                        Cancelar
-                    </button>
-                    <button type="button" className="btn btn-sm btn-primary" disabled={generating} onClick={() => void generateCourses()}>
-                        <i className={generating ? "fa fa-spinner fa-spin" : "fa fa-layer-group"}/>{generating ? "Actualizando..." : "Generar o actualizar"}
-                    </button>
-                </div>
-            </div>
-        </CenterModal>
+        <ConfirmDialog title="Generar o actualizar curso" isOpen={confirmGenerate}
+                       description={`Se crean las secciones de ${title} que falten en el año escolar y las que ya existen se ponen al día con este curso base: materias, docentes y períodos de evaluación. Lo ya cursado no se toca: los períodos con calificaciones o que ya terminaron quedan como están, igual que las materias con notas.`}
+                       confirmLabel="Generar o actualizar" tone="primary" loading={generating}
+                       onConfirm={() => void generateCourses()} onCancel={() => !generating && setConfirmGenerate(false)}/>
 
-        <CenterModal title="Inactivar curso base" isOpen={confirmInactivate}
-                     onClose={() => !togglingStatus && setConfirmInactivate(false)} className="max-w-md">
-            <div className="space-y-5">
-                <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                    <strong style={{color: "var(--text-primary)"}}>{title}</strong> dejará de generar cursos, ni a mano ni al
-                    abrir un nuevo período. Los cursos ya generados no cambian y puedes activarlo de nuevo cuando quieras.
-                </p>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={togglingStatus} onClick={() => setConfirmInactivate(false)}>
-                        Cancelar
-                    </button>
-                    <button type="button" className="btn btn-sm bg-[var(--danger)] text-white" disabled={togglingStatus}
-                            onClick={() => void toggleStatus()}>
-                        <i className={togglingStatus ? "fa fa-spinner fa-spin" : "fa fa-circle-pause"}/>{togglingStatus ? "Inactivando..." : "Sí, inactivar"}
-                    </button>
-                </div>
-            </div>
-        </CenterModal>
+        <ConfirmDialog title="Inactivar curso base" isOpen={confirmInactivate}
+                       description={`${title} dejará de generar cursos, ni a mano ni al abrir un nuevo período. Los cursos ya generados no cambian y puedes activarlo de nuevo cuando quieras.`}
+                       confirmLabel="Inactivar" loading={togglingStatus}
+                       onConfirm={() => void toggleStatus()} onCancel={() => !togglingStatus && setConfirmInactivate(false)}/>
 
-        <CenterModal title="Quitar materia" isOpen={Boolean(subjectToRemove)}
-                     onClose={() => !removing && setSubjectToRemove(null)} className="max-w-md">
-            <div className="space-y-5">
-                <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                    ¿Quitar <strong style={{color: "var(--text-primary)"}}>{subjectToRemove?.name}</strong> de este
-                    curso base, con sus docentes y horarios? Los cursos dejarán de tenerla cuando se vuelvan a generar.
-                </p>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={removing} onClick={() => setSubjectToRemove(null)}>
-                        Cancelar
-                    </button>
-                    <button type="button" className="btn btn-sm bg-[var(--danger)] text-white" disabled={removing}
-                            onClick={() => void removeSubject()}>
-                        <i className={removing ? "fa fa-spinner fa-spin" : "fa fa-trash"}/>{removing ? "Quitando..." : "Sí, quitar"}
-                    </button>
-                </div>
-            </div>
-        </CenterModal>
+        <ConfirmDialog title="Quitar materia" isOpen={Boolean(subjectToRemove)}
+                       description={`¿Quitar ${subjectToRemove?.name ?? "la materia"} de este curso base, con sus docentes y horarios? Los cursos dejarán de tenerla cuando se vuelvan a generar.`}
+                       confirmLabel="Quitar" loading={removing}
+                       onConfirm={() => void removeSubject()} onCancel={() => !removing && setSubjectToRemove(null)}/>
     </div>;
 };
 
-/** Materia con su plan por sección: docente y días y horas de clase. */
-const SubjectRow = ({subject, divisions, canEdit, onEdit, onRemove}: {
-    subject: TemplateSubject; divisions: string[]; canEdit: boolean; onEdit: (division?: string) => void; onRemove: () => void;
+/** Materia con su plan: una fila por sección con su docente y los días y horas de clase. */
+const SubjectRows = ({subject, divisions, canEdit, last, onEdit, onRemove}: {
+    subject: TemplateSubject; divisions: string[]; canEdit: boolean; last: boolean;
+    onEdit: (division?: string) => void; onRemove: () => void;
 }) => {
     const planned = isPlanned(subject, divisions);
+    const rows: Array<string | undefined> = divisions.length ? divisions : [undefined];
     return (
-        <li className="rounded-2xl border p-4" style={{borderColor: "var(--border-soft)"}}>
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 font-bold" style={{color: "var(--text-primary)"}}>
-                        {subject.name}
-                        {subject.code && <span className="text-xs font-semibold" style={{color: "var(--text-tertiary)"}}>{subject.code}</span>}
-                        {!planned && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                                           style={{background: "var(--warning-soft, #fef3c7)", color: "var(--warning, #b45309)"}}>Por planificar</span>}
-                    </p>
-                    {subject.description && <p className="mt-0.5 line-clamp-1 text-sm" style={{color: "var(--text-secondary)"}}>{subject.description}</p>}
-                </div>
-                {canEdit && (
-                    <div className="flex shrink-0 gap-1">
-                        <button type="button" className="row-action row-action-danger" title="Quitar materia" aria-label={`Quitar ${subject.name}`} onClick={onRemove}>
-                            <i className="fa fa-trash"/>
-                        </button>
-                    </div>
-                )}
-            </div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {divisions.map((division) => {
-                    const section = subject.sections.find((item) => item.division === division);
-                    return (
-                        <div key={division} className="rounded-xl p-3" style={{background: "var(--surface-muted)"}}>
-                            <div className="mb-2.5 flex items-center justify-between gap-2">
-                                <span className="rounded-full px-2.5 py-1 text-xs font-bold"
-                                      style={{background: "var(--accent-soft)", color: "var(--accent)"}}>Sección {division}</span>
-                                {canEdit && (
-                                    <button type="button" className="row-action shrink-0" title={`Editar sección ${division}`}
-                                            aria-label={`Editar ${subject.name}, sección ${division}`} onClick={() => onEdit(division)}>
-                                        <i className="fa fa-pen"/>
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex items-start gap-3">
-                                {section?.teacher
-                                    ? <UserAvatar name={section.teacher.name} image={section.teacher.image}/>
-                                    : <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs"
-                                            aria-hidden="true" style={{background: "var(--surface)", color: "var(--text-tertiary)"}}>
-                                        <i className="fa fa-user"/>
-                                    </span>}
-                                <div className="min-w-0 text-sm">
-                                    <p className="truncate font-semibold" style={{color: section?.teacher ? "var(--text-primary)" : "var(--danger)"}}>
-                                        {section?.teacher
-                                            ? <PermittedLink authority={AuthorityKey.USER_DETAILS_VIEW} to={`/users/${section.teacher.id}`}
-                                                             className="hover:text-[var(--accent)] hover:underline">{section.teacher.name}</PermittedLink>
-                                            : "Sin docente"}
+        <>
+            {rows.map((division, index) => {
+                const section = subject.sections.find((item) => item.division === division);
+                return (
+                    <tr key={division ?? "none"}>
+                        {index === 0 && (
+                            <td rowSpan={rows.length} className={last ? "!border-b-0 !align-top" : "!align-top"}>
+                                <div className="min-w-[9rem] max-w-xs space-y-0.5 whitespace-normal sm:min-w-[11rem]">
+                                    <p className="flex flex-wrap items-baseline gap-x-2">
+                                        <strong>{subject.name}</strong>
+                                        {subject.code && <span className="text-xs font-semibold text-fg-muted">{subject.code}</span>}
                                     </p>
-                                    {section?.slots.length
-                                        ? describeSlots(section.slots).map((line) => <p key={line} className="text-xs" style={{color: "var(--text-secondary)"}}>{line}</p>)
-                                        : <p className="text-xs" style={{color: "var(--danger)"}}>Sin horario</p>}
+                                    {subject.description && <p className="line-clamp-2 text-xs">{subject.description}</p>}
+                                    {!planned && <p className="text-xs"><StatusDot tone="warning">Por planificar</StatusDot></p>}
                                 </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </li>
+                            </td>
+                        )}
+                        <td className="whitespace-nowrap">{division ? `Sección ${division}` : "—"}</td>
+                        <td className="whitespace-nowrap">
+                            {section?.teacher ? (
+                                <span className="flex items-center gap-2">
+                                    <UserAvatar name={section.teacher.name} image={section.teacher.image}/>
+                                    <PermittedLink authority={AuthorityKey.USER_DETAILS_VIEW} to={`/users/${section.teacher.id}`}
+                                                   className="font-semibold hover:text-[var(--accent)] hover:underline">
+                                        {section.teacher.name}
+                                    </PermittedLink>
+                                </span>
+                            ) : division ? <span className="font-semibold text-[var(--danger)]">Sin docente</span> : "—"}
+                        </td>
+                        <td className="whitespace-nowrap">
+                            {section?.slots.length
+                                ? describeSlots(section.slots).map((line) => <p key={line}>{line}</p>)
+                                : division ? <span className="text-[var(--danger)]">Sin horario</span> : "—"}
+                        </td>
+                        {canEdit && (
+                            <td className="text-right">
+                                <div className="flex justify-end gap-1">
+                                    {index === 0 && (
+                                        <button type="button" className="table-link whitespace-nowrap" title="Quitar materia"
+                                                aria-label={`Quitar ${subject.name}`} onClick={onRemove}>
+                                            <i className="fa fa-trash sm:hidden" aria-hidden="true"/>
+                                            <span className="max-sm:sr-only">Quitar materia</span>
+                                        </button>
+                                    )}
+                                    {division && (
+                                        <button type="button" className="table-link whitespace-nowrap" title={`Editar sección ${division}`}
+                                                aria-label={`Editar ${subject.name}, sección ${division}`} onClick={() => onEdit(division)}>
+                                            <i className="fa fa-pen sm:hidden" aria-hidden="true"/>
+                                            <span className="max-sm:sr-only">Editar</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </td>
+                        )}
+                    </tr>
+                );
+            })}
+        </>
     );
 };

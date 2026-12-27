@@ -5,8 +5,11 @@ import {toast} from "react-toastify";
 import {ProductCategory, ProductCategoryFormValues} from "../../../domain/model/product/ProductCategory.ts";
 import {ProductCategorySchema} from "../../../schemas/ProductCategorySchema.ts";
 import {ProductCategoryService} from "../../../services/product/ProductCategoryService.ts";
-import {SimpleCheckbox} from "../../../components/io/Checkbox.tsx";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
+import {FormField} from "../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
 
 const productCategoryService = ProductCategoryService.instance;
 
@@ -20,6 +23,8 @@ export const ProductCategoryForm = ({
     onSaved?: () => void;
 }) => {
     const [submitting, setSubmitting] = useState(false);
+    // Valores a la espera de confirmar que la categoría se inactiva
+    const [deactivating, setDeactivating] = useState<ProductCategoryFormValues | null>(null);
     const {
         register,
         handleSubmit,
@@ -78,11 +83,11 @@ export const ProductCategoryForm = ({
 
             if (isEdit && initial?.id) {
                 await productCategoryService.updateCategory(initial.id, payload);
-                toast.success("Categoría actualizada correctamente.");
+                toast.success("Categoría actualizada con éxito.");
             } else {
                 const {code, name, description} = payload;
                 await productCategoryService.createCategory({code, name, description});
-                toast.success("Categoría creada correctamente.");
+                toast.success("Categoría creada con éxito.");
             }
 
             onSaved?.();
@@ -91,113 +96,71 @@ export const ProductCategoryForm = ({
             toast.error(apiErrorDetail(error, `No se pudo ${isEdit ? "actualizar" : "crear"} la categoría.`));
         } finally {
             setSubmitting(false);
+            setDeactivating(null);
         }
     };
 
+    const confirmOrSubmit = (values: ProductCategoryFormValues) => {
+        if (initial?.active && !values.active) setDeactivating(values);
+        else void submit(values);
+    };
+
     return (
-        <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
-            onSubmit={handleSubmit(submit)}
-        >
-            <div
-                className="rounded-[20px] border px-4 py-3"
-                style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}
-            >
-                <div className="flex items-start gap-3">
-                    <span
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                        style={{background: "var(--accent-soft)", color: "var(--accent)"}}
-                    >
-                        <i className={`fa ${isEdit ? "fa-pen-to-square" : "fa-folder-plus"}`}/>
-                    </span>
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em]"
-                           style={{color: "var(--text-tertiary)"}}>
-                            Datos principales
-                        </p>
-                        <p className="mt-1 text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                            El código será completado con ceros a la izquierda por el sistema.
-                        </p>
-                    </div>
+        <>
+            <form className="flex h-full min-h-0 flex-col" onSubmit={handleSubmit(confirmOrSubmit)}>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon={isEdit ? "fa-pen-to-square" : "fa-folder-plus"}>
+                        El código será completado con ceros a la izquierda por el sistema.
+                    </FormIntro>
+
+                    <FormField label="Código" required error={errors.code?.message}>
+                        <input
+                            className="input input-sm w-full"
+                            inputMode="numeric"
+                            maxLength={6}
+                            placeholder="Ej: 25"
+                            {...register("code", {
+                                onChange: (event) => {
+                                    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+                                },
+                            })}
+                        />
+                    </FormField>
+
+                    <FormField label="Nombre" required error={errors.name?.message}>
+                        <input className="input input-sm w-full" maxLength={64} placeholder="Nombre de la categoría" {...register("name")}/>
+                    </FormField>
+
+                    <FormField label="Descripción (opcional)" hint="Máximo 255 caracteres" error={errors.description?.message}>
+                        <textarea
+                            className="textarea min-h-[140px] resize-none"
+                            maxLength={255}
+                            placeholder="Describe el propósito de esta categoría"
+                            {...register("description")}
+                        />
+                    </FormField>
+
+                    {isEdit && (
+                        <label className="flex items-start gap-3 rounded-xl border p-3" style={{borderColor: "var(--border-soft)"}}>
+                            <input type="checkbox" className="checkbox checkbox-sm checkbox-primary mt-0.5" checked={active}
+                                   onChange={(event) => setValue("active", event.target.checked, {shouldValidate: true, shouldDirty: true})}/>
+                            <span>
+                                <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Categoría activa</strong>
+                                <span className="text-xs" style={{color: "var(--text-secondary)"}}>
+                                    Define si estará disponible para organizar conceptos de pago.
+                                </span>
+                            </span>
+                        </label>
+                    )}
                 </div>
-            </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Código*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-hashtag me-1"/>
-                    <input
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="Ej: 25"
-                        {...register("code", {
-                            onChange: (event) => {
-                                event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
-                            },
-                        })}
-                    />
-                </label>
-                {errors.code?.message && <p className="text-xs font-semibold text-red-500">{errors.code.message}</p>}
-            </div>
+                <FormFooter onCancel={onDone} pending={submitting} disabled={!isValid}/>
+            </form>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-folder-open me-1"/>
-                    <input maxLength={64} placeholder="Nombre de la categoría" {...register("name")}/>
-                </label>
-                {errors.name?.message && <p className="text-xs font-semibold text-red-500">{errors.name.message}</p>}
-            </div>
-
-            <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                        Descripción
-                    </label>
-                    <span className="text-[11px]" style={{color: "var(--text-tertiary)"}}>Máximo 255 caracteres</span>
-                </div>
-                <textarea
-                    className="input min-h-[140px] w-full resize-none py-3"
-                    maxLength={255}
-                    placeholder="Describe el propósito de esta categoría"
-                    {...register("description")}
-                />
-                {errors.description?.message &&
-                    <p className="text-xs font-semibold text-red-500">{errors.description.message}</p>}
-            </div>
-
-            {isEdit && (
-                <div
-                    className="flex items-center justify-between gap-4 rounded-[18px] border px-4 py-3"
-                    style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}
-                >
-                    <div>
-                        <p className="text-sm font-semibold" style={{color: "var(--text-primary)"}}>Categoría activa</p>
-                        <p className="mt-1 text-xs" style={{color: "var(--text-secondary)"}}>
-                            Define si estará disponible para organizar conceptos de pago.
-                        </p>
-                    </div>
-                    <SimpleCheckbox
-                        label=""
-                        checked={active}
-                        onChange={(checked) => setValue("active", checked, {shouldValidate: true, shouldDirty: true})}
-                    />
-                </div>
-            )}
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <button type="button" className="btn btn-sm" onClick={onDone} disabled={submitting}>
-                    Cancelar
-                </button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={submitting || !isValid}>
-                    {submitting ? "Guardando..." : isEdit ? "Actualizar" : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
-                </button>
-            </div>
-        </form>
+            <ConfirmDialog isOpen={Boolean(deactivating)} title={`Inactivar ${initial?.name ?? "categoría"}`}
+                           description="Dejará de estar disponible para organizar conceptos de pago. Puedes activarla de nuevo."
+                           confirmLabel="Inactivar" loading={submitting}
+                           onConfirm={() => deactivating && void submit(deactivating)} onCancel={() => setDeactivating(null)}/>
+        </>
     );
 };

@@ -1,7 +1,9 @@
 import {FormEvent, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
-import {CenterModal} from "../../components/shared/CenterModal.tsx";
+import {LeftModal} from "../../components/shared/LeftModal.tsx";
+import {ConfirmDialog} from "../../components/overlay/ConfirmDialog.tsx";
+import {FilterDropdown} from "../../components/ui/data/FilterBar.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
@@ -31,12 +33,13 @@ const EditForm = ({competency, onClose}: {competency: Competency; onClose: () =>
         weightGroup: competency.weightGroup, active: competency.active,
     });
     const [error, setError] = useState("");
+    const [confirming, setConfirming] = useState(false);
     const set = <K extends keyof CompetencyUpdate>(key: K, value: CompetencyUpdate[K]) => setValues((current) => ({...current, [key]: value}));
     const save = useMutation({
         mutationFn: () => service.save(competency.id, {...values, code: values.code.trim(), description: values.description.trim()}),
         onSuccess: async () => {
             await queryClient.invalidateQueries({queryKey: KEY});
-            toast.success("Competencia actualizada.");
+            toast.success("Competencia actualizada con éxito.");
             onClose();
         },
         onError: (failure) => setError(apiErrorDetail(failure, "No se pudo guardar la competencia.")),
@@ -45,42 +48,54 @@ const EditForm = ({competency, onClose}: {competency: Competency; onClose: () =>
         event.preventDefault();
         const invalid = validate(values);
         setError(invalid);
-        if (!invalid) save.mutate();
+        if (invalid) return;
+        if (competency.active && !values.active) setConfirming(true);
+        else save.mutate();
     };
 
     return (
-        <form noValidate onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
-            {error && <ErrorNotice>{error}</ErrorNotice>}
-            <div className="grid gap-3 sm:grid-cols-3">
-                <ConfigField label="Código" required>
-                    <input className="input input-sm w-full" maxLength={20} autoFocus value={values.code}
-                           onChange={(event) => set("code", event.target.value)}/>
+        <>
+            <form noValidate onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-surface-muted p-3">
+                {error && <ErrorNotice>{error}</ErrorNotice>}
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <ConfigField label="Código" required>
+                        <input className="input input-sm w-full" maxLength={20} autoFocus value={values.code}
+                               onChange={(event) => set("code", event.target.value)}/>
+                    </ConfigField>
+                    <ConfigField label="Orden" required>
+                        <input type="number" min={1} max={99} className="input input-sm w-full" value={values.position || ""}
+                               onChange={(event) => set("position", Number(event.target.value))}/>
+                    </ConfigField>
+                    <ConfigField label="Grupo" required>
+                        <input type="number" min={1} max={9} className="input input-sm w-full" value={values.weightGroup || ""}
+                               onChange={(event) => set("weightGroup", Number(event.target.value))}/>
+                    </ConfigField>
+                </div>
+                <ConfigField label="Descripción" required>
+                    <textarea className="textarea w-full" rows={3} maxLength={500} value={values.description}
+                              onChange={(event) => set("description", event.target.value)}/>
                 </ConfigField>
-                <ConfigField label="Orden" required>
-                    <input type="number" min={1} max={99} className="input input-sm w-full" value={values.position || ""}
-                           onChange={(event) => set("position", Number(event.target.value))}/>
-                </ConfigField>
-                <ConfigField label="Grupo" required>
-                    <input type="number" min={1} max={9} className="input input-sm w-full" value={values.weightGroup || ""}
-                           onChange={(event) => set("weightGroup", Number(event.target.value))}/>
-                </ConfigField>
-            </div>
-            <ConfigField label="Descripción" required>
-                <textarea className="textarea w-full" rows={3} maxLength={500} value={values.description}
-                          onChange={(event) => set("description", event.target.value)}/>
-            </ConfigField>
-            <label className="flex items-center gap-2 text-sm text-fg">
-                <input type="checkbox" className="checkbox checkbox-sm" checked={values.active}
-                       onChange={(event) => set("active", event.target.checked)}/>
-                Activa (se usa en las planillas)
-            </label>
-            <div className="flex justify-end gap-2">
-                <button type="button" className="btn btn-sm" disabled={save.isPending} onClick={onClose}>Cancelar</button>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending} aria-busy={save.isPending}>
-                    {save.isPending ? "Guardando..." : "Guardar"}
-                </button>
-            </div>
-        </form>
+                <label className="flex items-center gap-2 text-sm text-fg">
+                    <input type="checkbox" className="checkbox checkbox-sm" checked={values.active}
+                           onChange={(event) => set("active", event.target.checked)}/>
+                    Activa (se usa en las planillas)
+                </label>
+                <div className="flex justify-end gap-2">
+                    <button type="button" className="btn btn-sm" disabled={save.isPending} onClick={onClose}>Cancelar</button>
+                    <button type="submit" className="btn btn-sm btn-primary" disabled={save.isPending} aria-busy={save.isPending}>
+                        {save.isPending ? "Guardando..." : "Guardar"}
+                    </button>
+                </div>
+            </form>
+            <ConfirmDialog isOpen={confirming} title="Inactivar competencia"
+                           description={`${competency.code} dejará de usarse en las planillas de notas. Puedes activarla de nuevo.`}
+                           confirmLabel="Inactivar"
+                           onConfirm={() => {
+                               setConfirming(false);
+                               save.mutate();
+                           }}
+                           onCancel={() => setConfirming(false)}/>
+        </>
     );
 };
 
@@ -97,21 +112,20 @@ export const SubjectCompetenciesModal = ({subject, onClose}: {subject: Subject; 
         meta: {silent: true},
     });
 
+    const gradeOptions = [
+        {value: "", description: "Todos los grados"},
+        ...(grades.data ?? []).map((grade) => ({value: String(grade.id), description: grade.name})),
+    ];
+
     return (
-        <CenterModal title={`Competencias de ${subject.name}`} description="Competencias específicas que usan las planillas de notas."
-                     isOpen className="max-w-3xl" onClose={onClose}>
-            <div className="space-y-4">
-                <label className="block text-xs font-semibold text-fg-secondary">
-                    <span className="mb-1 block">Grado</span>
-                    <select className="select select-sm w-full sm:w-72" value={gradeLevelId ?? ""}
-                            onChange={(event) => {
-                                setGradeLevelId(Number(event.target.value) || undefined);
-                                setEditing(null);
-                            }}>
-                        <option value="">Todos los grados</option>
-                        {grades.data?.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
-                    </select>
-                </label>
+        <LeftModal title={`Competencias de ${subject.name}`} isOpen className="w-[min(620px,100vw)]" onClose={onClose}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <p className="text-sm text-fg-secondary">Competencias específicas que usan las planillas de notas.</p>
+                <FilterDropdown text="Grado" value={gradeLevelId ? String(gradeLevelId) : ""} options={gradeOptions} wide
+                                onChange={(value) => {
+                                    setGradeLevelId(Number(value) || undefined);
+                                    setEditing(null);
+                                }}/>
                 {query.isPending ? <FormSkeleton rows={3}/>
                     : query.isError ? <ErrorNotice onRetry={() => void query.refetch()}>{apiErrorMessage(query.error, "No se pudieron cargar las competencias.")}</ErrorNotice>
                     : !query.data.length ? <EmptyState icon="fa-list-check" title="Sin competencias configuradas" description="Las planillas usan la competencia General."/>
@@ -143,6 +157,6 @@ export const SubjectCompetenciesModal = ({subject, onClose}: {subject: Subject; 
                         </ul>
                     )}
             </div>
-        </CenterModal>
+        </LeftModal>
     );
 };

@@ -12,7 +12,9 @@ import {useCurrentPeriod} from "../../../hooks/queries/useCurrentPeriod.ts";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DateRangePicker} from "../../../components/io/DateRangePicker.tsx";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
-import {CenterModal} from "../../../components/shared/CenterModal.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 
 const service = CourseTemplateService.instance;
 
@@ -127,7 +129,7 @@ export const TemplateEvaluationPeriods = ({templateId, canEdit}: { templateId: s
             await service.saveEvaluationPeriods(templateId, draft);
             await queryClient.invalidateQueries({queryKey});
             setEditing(false);
-            toast.success("Períodos del curso base guardados. Los cursos que se generen nacerán con ellos.");
+            toast.success("Períodos del curso base guardados con éxito.");
         } catch (error) {
             toast.error(message(error, "No se pudieron guardar los períodos."));
         } finally {
@@ -142,7 +144,7 @@ export const TemplateEvaluationPeriods = ({templateId, canEdit}: { templateId: s
             const locked = Array.isArray(result) ? [] : result?.lockedPeriods ?? [];
             void queryClient.invalidateQueries({queryKey: queryKeys.courses.all});
             setConfirmApply(false);
-            toast.success("Los cursos de este año ya tienen estos períodos de evaluación.");
+            toast.success("Períodos aplicados a los cursos de este año con éxito.");
             if (locked.length) toast.info(`${locked.join(", ")} ya ${locked.length === 1 ? "está cursado y no se cambió" : "están cursados y no se cambiaron"}. Solo se actualizan los períodos nuevos.`,
                 {autoClose: 9000});
         } catch (error) {
@@ -208,13 +210,13 @@ export const TemplateEvaluationPeriods = ({templateId, canEdit}: { templateId: s
         </DetailSection>
 
         <LeftModal title={saved.length ? "Editar períodos de evaluación" : "Definir períodos de evaluación"}
-                   isOpen={canEdit && editing} onClose={() => !busy && setEditing(false)} className="h-full w-[min(520px,100vw)]">
-            <div className="-mx-4 flex min-h-0 flex-1 flex-col">
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
-                    <p className="text-sm" style={{color: "var(--text-secondary)"}}>
+                   isOpen={canEdit && editing} onClose={() => !busy && setEditing(false)} className="h-full w-[min(420px,100vw)]">
+            <div className="flex h-full min-h-0 flex-col">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon="fa-clipboard-check">
                         Un período de evaluación es cada tramo del año en que se califica y se entregan notas (P1, P2...). Aquí
                         defines cuándo empieza y termina cada uno.
-                    </p>
+                    </FormIntro>
                     <AccordionPanel step={1} title="Elige en cuántas partes se divide el año" open={section === "presets"}
                                     summary={chosen ?? "Opcional: empieza con las fechas ya calculadas"}
                                     onToggle={() => setSection(section === "presets" ? "periods" : "presets")}>
@@ -320,38 +322,16 @@ export const TemplateEvaluationPeriods = ({templateId, canEdit}: { templateId: s
                     </p>
                 </div>
 
-                <footer className="flex justify-end gap-2 border-t px-4 pt-4"
-                        style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
-                    <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setEditing(false)}>Cancelar</button>
-                    <button type="button" className="btn btn-sm btn-primary" disabled={busy || invalid} onClick={() => void save()}>
-                        <i className={busy ? "fa fa-spinner fa-spin" : "fa fa-check"}/>{busy ? "Guardando..." : "Guardar períodos"}
-                    </button>
-                </footer>
+                <FormFooter onCancel={() => setEditing(false)} onSubmit={() => void save()} pending={busy} disabled={invalid}/>
             </div>
         </LeftModal>
 
-        <CenterModal title="Aplicar cambios" isOpen={canEdit && confirmApply}
-                     onClose={() => !busy && setConfirmApply(false)} className="max-w-md">
-            <div className="space-y-4">
-                <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                    Los cursos de este año escolar que salieron de este curso base quedan con los mismos períodos de evaluación
-                    que ves aquí: se crean los que falten, se actualizan los nombres y las fechas, y se quitan los que ya no están.
-                </p>
-                <p className="flex gap-2 rounded-xl p-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
-                    <i className="fa fa-lock mt-0.5" style={{color: "var(--text-tertiary)"}}/>
-                    <span>Lo ya cursado no se toca: los períodos con calificaciones o que ya terminaron quedan como están.
-                        En los demás se pierden los ajustes de fechas hechos a mano dentro de un curso.</span>
-                </p>
-                <div className="flex justify-end gap-2">
-                    <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirmApply(false)}>Cancelar</button>
-                    <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void apply()}>
-                        <i className={busy ? "fa fa-spinner fa-spin" : "fa fa-share-from-square"}/>{busy ? "Aplicando..." : "Sí, aplicar"}
-                    </button>
-                </div>
-            </div>
-        </CenterModal>
+        <ConfirmDialog title="Aplicar cambios" isOpen={canEdit && confirmApply}
+                       description="Los cursos de este año escolar que salieron de este curso base quedan con los mismos períodos de evaluación que ves aquí: se crean los que falten, se actualizan los nombres y las fechas, y se quitan los que ya no están. Lo ya cursado no se toca: los períodos con calificaciones o que ya terminaron quedan como están. En los demás se pierden los ajustes de fechas hechos a mano dentro de un curso."
+                       confirmLabel="Aplicar" tone="primary" loading={busy}
+                       onConfirm={() => void apply()} onCancel={() => !busy && setConfirmApply(false)}/>
 
-        <LeftModal title="Clonar períodos" isOpen={canEdit && cloning} onClose={() => setCloning(false)} className="h-full w-[min(480px,100vw)]">
+        <LeftModal title="Clonar períodos" isOpen={canEdit && cloning} onClose={() => setCloning(false)} className="h-full w-[min(420px,100vw)]">
             {cloning && <ClonePeriods templateId={templateId} periods={saved} onDone={() => setCloning(false)}/>}
         </LeftModal>
     </>;
@@ -417,7 +397,7 @@ const ClonePeriods = ({templateId, periods, onDone}: { templateId: string; perio
         try {
             const names = await service.cloneEvaluationPeriods(templateId, selected);
             void queryClient.invalidateQueries({queryKey: [...queryKeys.courseTemplates.all, "evaluation-periods"]});
-            toast.success(`Períodos clonados a ${names.join(", ")}.`);
+            toast.success(`Períodos clonados a ${names.join(", ")} con éxito.`);
             onDone();
         } catch (error) {
             toast.error(message(error, "No se pudieron clonar los períodos."));
@@ -428,11 +408,11 @@ const ClonePeriods = ({templateId, periods, onDone}: { templateId: string; perio
     };
 
     return (
-        <div className="-mx-4 flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-                <p className="text-sm" style={{color: "var(--text-secondary)"}}>
+        <div className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-clone">
                     Busca los cursos base a los que quieres copiar estos períodos. Los cursos que se generen con ellos nacerán con los mismos períodos.
-                </p>
+                </FormIntro>
                 <div className="flex flex-wrap gap-1.5">
                     {periods.map((period) => (
                         <span key={period.id} className="rounded-full px-2.5 py-1 text-xs font-bold"
@@ -512,38 +492,17 @@ const ClonePeriods = ({templateId, periods, onDone}: { templateId: string; perio
                     </p>
                 )}
             </div>
-            <footer className="flex justify-end gap-2 border-t px-4 pt-4" style={{borderColor: "var(--border-soft)"}}>
-                <button type="button" className="btn btn-sm" disabled={busy} onClick={onDone}>Cancelar</button>
-                <button type="button" className="btn btn-sm btn-primary" disabled={busy || selected.length === 0} onClick={() => setConfirming(true)}>
-                    <i className="fa fa-clone"/>
-                    {selected.length ? `Clonar a ${selected.length}` : "Clonar"}
-                </button>
-            </footer>
+            <FormFooter onCancel={onDone} onSubmit={() => setConfirming(true)} disabled={selected.length === 0} pending={busy}
+                        submitLabel={selected.length ? `Clonar a ${selected.length}` : "Clonar"} pendingLabel="Clonando..." icon="fa-copy"/>
 
-            <CenterModal title="Clonar períodos" isOpen={confirming} onClose={() => !busy && setConfirming(false)} className="max-w-md">
-                <div className="space-y-4">
-                    <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                        {periods.length === 1 ? "Este período se copia" : `Estos ${periods.length} períodos se copian`} a{" "}
-                        <strong style={{color: "var(--text-primary)"}}>{chosen.map((target) => target.name).join(", ")}</strong>.
-                        {replacing > 0 && ` ${replacing === 1 ? "El que ya tenía períodos los pierde y queda" : `Los ${replacing} que ya tenían períodos los pierden y quedan`} con estos.`}
-                    </p>
-                    <p className="flex gap-2 rounded-xl p-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
-                        <i className="fa fa-circle-info mt-0.5" style={{color: "var(--text-tertiary)"}}/>
-                        <span>Solo cambian los cursos base. Sus cursos de este año siguen igual hasta que uses "Aplicar cambios" en cada uno.</span>
-                    </p>
-                    <div className="flex justify-end gap-2">
-                        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</button>
-                        <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void clone()}>
-                            <i className={busy ? "fa fa-spinner fa-spin" : "fa fa-clone"}/>{busy ? "Clonando..." : "Sí, clonar"}
-                        </button>
-                    </div>
-                </div>
-            </CenterModal>
+            <ConfirmDialog title="Clonar períodos" isOpen={confirming}
+                           description={`${periods.length === 1 ? "Este período se copia" : `Estos ${periods.length} períodos se copian`} a ${chosen.map((target) => target.name).join(", ")}.${replacing > 0 ? ` ${replacing === 1 ? "El que ya tenía períodos los pierde y queda" : `Los ${replacing} que ya tenían períodos los pierden y quedan`} con estos.` : ""} Solo cambian los cursos base: sus cursos de este año siguen igual hasta que uses "Aplicar cambios" en cada uno.`}
+                           confirmLabel="Clonar" tone="primary" loading={busy}
+                           onConfirm={() => void clone()} onCancel={() => !busy && setConfirming(false)}/>
         </div>
     );
 };
 
-/** Día del año en un año bisiesto de referencia (1 ene = 0). */
 const dayOfYear = (month: number, day: number) => DAYS_IN_MONTH.slice(0, month - 1).reduce((sum, days) => sum + days, 0) + day - 1;
 /** Días desde el inicio del primer período, dando la vuelta al año. */
 const offset = (from: number, month: number, day: number) => (dayOfYear(month, day) - from + 366) % 366;

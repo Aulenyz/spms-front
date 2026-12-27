@@ -15,6 +15,10 @@ import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {DatePicker} from "../../components/io/DatePicker.tsx";
 import {PeriodList} from "../../components/ui/detail/PeriodList.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
+import {ConfirmDialog} from "../../components/overlay/ConfirmDialog.tsx";
+import {FormField} from "../../components/forms/FormField.tsx";
+import {FormFooter} from "../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../components/forms/FormIntro.tsx";
 
 const courseService = CourseService.instance;
 
@@ -61,7 +65,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
     const [editing, setEditing] = useState<EvaluationPeriod | null>(null);
     const [creating, setCreating] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState<EvaluationPeriod | null>(null);
 
     const reload = () => void queryClient.invalidateQueries({queryKey});
 
@@ -79,10 +83,10 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
     };
 
     const generate = (count: number) => run(() => courseService.generateEvaluationPeriods(courseId, count),
-        `Se crearon ${count} períodos de evaluación.`, "No se pudieron generar los períodos.");
+        `Se crearon ${count} períodos de evaluación con éxito.`, "No se pudieron generar los períodos.");
 
     const remove = (period: EvaluationPeriod) => run(() => courseService.deleteEvaluationPeriod(courseId, period.id),
-        `${period.code} eliminado.`, "No se pudo eliminar el período.").then(() => setConfirmDelete(null));
+        `${period.code} eliminado con éxito.`, "No se pudo eliminar el período.").then(() => setConfirmDelete(null));
 
     const last = periods[periods.length - 1];
 
@@ -98,7 +102,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
                 </Link>
             ) : canEdit && periods.length > 0 && (
                 <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setCreating(true)}>
-                    <i className="fa fa-plus"/>Agregar período
+                    <i className="fa fa-plus" aria-hidden="true"/>Nuevo período
                 </button>
             )}
         >
@@ -135,7 +139,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
                                 </button>
                             ))}
                             <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => setCreating(true)}>
-                                <i className="fa fa-plus"/>Crear manualmente
+                                <i className="fa fa-plus" aria-hidden="true"/>Nuevo período
                             </button>
                         </div>
                     )}
@@ -185,21 +189,12 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
                                         <i className="fa fa-pen"/>
                                     </button>
                                 )}
-                                {deletable && (confirmDelete === period.id ? (
-                                    <>
-                                        <button type="button" className="btn btn-xs" disabled={busy} onClick={() => setConfirmDelete(null)}>
-                                            Cancelar
-                                        </button>
-                                        <button type="button" className="btn btn-xs btn-danger" disabled={busy} onClick={() => void remove(period)}>
-                                            <i className="fa fa-trash"/>Eliminar {period.code}
-                                        </button>
-                                    </>
-                                ) : (
+                                {deletable && (
                                     <button type="button" className="row-action" title="Eliminar" aria-label={`Eliminar ${period.code}`}
-                                            disabled={busy} onClick={() => setConfirmDelete(period.id)}>
+                                            disabled={busy} onClick={() => setConfirmDelete(period)}>
                                         <i className="fa fa-trash"/>
                                     </button>
-                                ))}
+                                )}
                             </>,
                         };
                     })}/>
@@ -211,6 +206,16 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
                     </p>
                 </div>
             )}
+
+            <ConfirmDialog
+                isOpen={confirmDelete !== null}
+                title={`Eliminar ${confirmDelete?.code ?? "período"}`}
+                description="Se elimina el período de evaluación de este curso. Esta acción no se puede deshacer."
+                confirmLabel={`Eliminar ${confirmDelete?.code ?? ""}`.trim()}
+                loading={busy}
+                onConfirm={() => confirmDelete && void remove(confirmDelete)}
+                onCancel={() => !busy && setConfirmDelete(null)}
+            />
 
             <PeriodFormModal
                 open={canEdit && (creating || editing !== null)}
@@ -266,7 +271,8 @@ const PeriodFormModal = ({open, period, nextSequence, suggestedStart, onClose, o
         setSaving(true);
         try {
             await onSave({name: name.trim() || undefined, startsAt, endsAt});
-            toast.success(extending ? `${code} extendido hasta el ${formatDate(endsAt)}.` : period ? `${code} actualizado.` : `${code} creado.`);
+            toast.success(extending ? `${code} extendido hasta el ${formatDate(endsAt)} con éxito.`
+                : period ? `${code} actualizado con éxito.` : `${code} creado con éxito.`);
             onClose();
         } catch (error) {
             toast.error(message(error, "No se pudo guardar el período."));
@@ -276,39 +282,27 @@ const PeriodFormModal = ({open, period, nextSequence, suggestedStart, onClose, o
     };
 
     return (
-        <LeftModal title={extending ? `Extender ${code}` : period ? `Editar ${code}` : `Nuevo período ${code}`} isOpen={open} onClose={onClose}
-                   className="h-full w-[min(520px,100vw)]">
-            <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={(event) => {
+        <LeftModal title={extending ? `Extender ${code}` : period ? `Editar ${code}` : "Nuevo período"} isOpen={open} onClose={onClose}
+                   className="h-full w-[min(420px,100vw)]">
+            <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}>
-                <div className="rounded-[18px] border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
-                    <div className="text-xs font-semibold uppercase tracking-[0.18em]" style={{color: "var(--text-tertiary)"}}>{code}</div>
-                    <p className="mt-1 text-sm" style={{color: "var(--text-secondary)"}}>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon="fa-clipboard-check" title={`Período ${code}`}>
                         {extending
                             ? "Este período ya terminó, así que solo puedes extender su fecha de fin, por si se alargan los días. Puede cruzarse con el período siguiente."
                             : "Debe empezar después de que termine el período anterior y quedar dentro del año escolar."}
-                    </p>
-                </div>
-                <div className="space-y-1">
-                    <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Nombre</label>
-                    <label className="input input-sm w-full">
-                        <i className="fa fa-tag me-1"/>
-                        <input maxLength={64} placeholder={`Período ${period?.sequence ?? nextSequence}`} value={name} disabled={extending}
-                               onChange={(event) => setName(event.target.value)}/>
-                    </label>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                    </FormIntro>
+                    <FormField label="Nombre (opcional)">
+                        <input className="input input-sm w-full" maxLength={64} placeholder={`Período ${period?.sequence ?? nextSequence}`}
+                               value={name} disabled={extending} onChange={(event) => setName(event.target.value)}/>
+                    </FormField>
                     <DatePicker label="Inicio*" value={startsAt} onChange={setStartsAt} required disabled={extending}/>
                     <DatePicker label="Fin*" value={endsAt} min={(extending ? nextDay(period.endsAt) : startsAt) || undefined}
                                 onChange={setEndsAt} required/>
                 </div>
-                <div className="mt-auto flex justify-end gap-2 border-t pt-4" style={{borderColor: "var(--border-soft)"}}>
-                    <button type="button" className="btn btn-sm" onClick={onClose} disabled={saving}>Cancelar</button>
-                    <button type="submit" className="btn btn-sm btn-primary" disabled={saving || !valid}>
-                        <i className={saving ? "fa fa-spinner fa-spin" : "fa fa-check"}/>{saving ? "Guardando..." : extending ? "Extender" : "Guardar"}
-                    </button>
-                </div>
+                <FormFooter onCancel={onClose} pending={saving} disabled={!valid} submitLabel={extending ? "Extender" : "Guardar"}/>
             </form>
         </LeftModal>
     );

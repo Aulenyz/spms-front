@@ -1,51 +1,35 @@
 import {useForm, useWatch} from "react-hook-form";
 import {useEffect, useMemo, useRef} from "react";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
-import {UseForm} from "../../types/steoreotype.ts";
 import {UserStatus} from "../../model/user/user.ts";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 
 const placeholders: Record<string, string> = {
     name: 'Escribe el nombre',
     document: 'Escribe el documento',
 }
 
-const useStatusFilter: Array<SelectOption> = [
-    {
-        description: 'Activo',
-        value: 'ACTIVE'
-    },
-    {
-        description: 'Inactivo',
-        value: 'INACTIVE'
-    },
-    {
-        description: 'Cancelado',
-        value: 'CANCELLED'
-    }
+const statusOptions: { value: UserStatus | ""; description: string }[] = [
+    {description: 'Todos los estados', value: ''},
+    {description: 'Activo', value: UserStatus.ACTIVE},
+    {description: 'Inactivo', value: UserStatus.INACTIVE},
+    {description: 'Cancelado', value: UserStatus.CANCELLED},
 ];
 
-const SearchByOptions: Array<SelectOption> = [
-    {
-        description: 'Nombre',
-        value: 'name'
-    },
-    {
-        description: 'Documento',
-        value: 'document'
-    }
+const searchByOptions: { value: string; description: string }[] = [
+    {description: 'Nombre', value: 'name'},
+    {description: 'Documento', value: 'document'},
 ];
 
 export type UserFilterFormValue = {
-    status: UserStatus;
+    status: UserStatus | "";
     searchBy: string;
     criteria: string;
 }
 
 export const UserFilter = (props: { onFilter: (value: Record<string, string>) => void }) => {
 
-    const {register, control, setValue}: UseForm<UserFilterFormValue> = useForm<UserFilterFormValue>({
+    const {register, control, setValue} = useForm<UserFilterFormValue>({
         defaultValues: {
             status: UserStatus.ACTIVE,
             searchBy: 'name'
@@ -75,33 +59,13 @@ export const UserFilter = (props: { onFilter: (value: Record<string, string>) =>
 
     useFilterEmitter(filters, props.onFilter);
 
-
     return (
-        <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Estado"
-                    hasError={false}
-                    options={useStatusFilter}
-                    value={status}
-                    onSelect={(value) => setValue("status", value as UserStatus)}
-                    className="w-full"
-                />
-            </div>
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Buscar por"
-                    hasError={false}
-                    options={SearchByOptions}
-                    value={searchBy}
-                    onSelect={(value) => setValue("searchBy", String(value ?? "name"))}
-                    className="w-full"
-                />
-            </div>
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-user me-1"/>
-                <input placeholder={placeholders[searchBy]} type="text" {...register('criteria')}/>
-            </label>
-        </form>
+        <FilterBar>
+            <FilterDropdown text="Estado" value={status} options={statusOptions}
+                            onChange={(value) => setValue("status", value)}/>
+            <FilterDropdown text="Buscar por" value={searchBy} options={searchByOptions}
+                            onChange={(value) => setValue("searchBy", value || "name")}/>
+            <SearchInput placeholder={placeholders[searchBy]} {...register('criteria')}/>
+        </FilterBar>
     );
 };

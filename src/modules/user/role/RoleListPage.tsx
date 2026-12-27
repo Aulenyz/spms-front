@@ -10,10 +10,9 @@ import {RoleFilter} from "../../../domain/filters/user/RoleFilter.tsx";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {RoleForm} from "./create/RoleForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
 import {RoleBreadcrumb} from "../../breadcrumb/RoleBreadcrumb.tsx";
 import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
-import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 
 const roleService: RoleService = RoleService.instance;
 const EMPTY_PAGE: Page<UserRole> = Pagination.empty<UserRole>();
@@ -26,13 +25,11 @@ export const RoleListPage = () => {
     });
 
     const queryClient = useQueryClient();
-    const rolesQuery = useQuery({
+    const {data: roles = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.roles.list({filters, pagination}),
         queryFn: ({signal}) => roleService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
-    const roles = rolesQuery.data ?? EMPTY_PAGE;
-    const fallback = queryFallback(rolesQuery, "No se pudieron cargar los roles");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -57,33 +54,32 @@ export const RoleListPage = () => {
                 filters={<RoleFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={roles}/>}
             >
-                <table className="table-shell">
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Listado de roles</caption>
                     <thead>
                     <tr>
                         <th scope="col">Nombre</th>
                         <th scope="col">Descripción</th>
                         <th scope="col">Permisos</th>
-                        <th scope="col"></th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
                     <tbody>
-                    {fallback && <tr><td colSpan={4}>{fallback}</td></tr>}
-                    {!fallback && roles.content.length === 0 && (
-                        <tr>
-                            <td colSpan={4}>
-                                <EmptyState
-                                    title="No hay roles registrados"
-                                    description="Agrega un rol nuevo o cambia los filtros para continuar."
-                                    icon="fa-user-shield"
-                                />
-                            </td>
-                        </tr>
-                    )}
+                    <TableState colSpan={4}
+                                loading={isPending}
+                                failed={isError && roles.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar los roles"
+                                empty={!isPending && !isError && roles.content.length === 0}
+                                emptyTitle="No hay roles registrados"
+                                emptyDescription="Agrega un rol nuevo o cambia los filtros para continuar."
+                                icon="fa-user-shield"/>
 
                     {roles.content.map((role: UserRole) => (
                         <tr key={role.id}>
                             <td><strong>{role.name}</strong></td>
-                            <td>{role.description}</td>
+                            <td><p className="line-clamp-2 min-w-[14rem] max-w-xl whitespace-normal">{role.description}</p></td>
                             <td>{role.countAuthorities}</td>
                             <td className="text-right">
                                 <TableDetailAction to={`/users/roles/${role.id}`} state={{role}}/>
@@ -98,9 +94,9 @@ export const RoleListPage = () => {
                 title="Nuevo rol"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
-                className="w-[400px] h-full z-[9999]"
+                className="w-[min(420px,100vw)] h-full z-[9999]"
             >
-                <RoleForm onSubmit={() => {
+                <RoleForm onCancel={() => setShowModal(false)} onSubmit={() => {
                     setShowModal(false);
                     void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
                 }}/>

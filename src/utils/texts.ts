@@ -25,7 +25,9 @@ const UPPER_CASE_WORDS: Array<string> = [
 ];
 
 
+/** Pone mayúsculas iniciales a un texto escrito todo en mayúsculas o minúsculas; si mezcla ambas, se respeta. */
 export const titleCase = (text?: string) => {
+    if (text && text !== text.toUpperCase() && text !== text.toLowerCase()) return text;
     return text?.toLowerCase()?.split(SPACE)?.map((word: string, index: number) => {
         if (UPPER_CASE_WORDS.includes(word)) {
             return word.toUpperCase();

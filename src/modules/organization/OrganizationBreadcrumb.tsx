@@ -1,20 +1,16 @@
-import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {PageToolbar} from "../../components/ui/data/PageToolbar.tsx";
 
 export const OrganizationBreadcrumb = ({onCreate}: { onCreate: () => void }) => {
     const {hasAuthority} = useAuthContext();
 
+    if (!hasAuthority(AuthorityKey.ORGANIZATION_CREATE)) return null;
+
     return (
-        <PageHeader
-            title="Gestión de organizaciones"
-            description="Gestiona las organizaciones globales disponibles en el sistema desde una pantalla ordenada."
-            actions={hasAuthority(AuthorityKey.ORGANIZATION_CREATE) ? (
-                <button className="btn btn-sm btn-primary" onClick={onCreate} type="button">
-                    <i className="fa fa-plus me-1"/>
-                    Nueva organización
-                </button>
-            ) : undefined}
-        />
+        <PageToolbar>
+            <Button size="sm" leadingIcon="fa-plus" onClick={onCreate}>Nueva organización</Button>
+        </PageToolbar>
     );
 };

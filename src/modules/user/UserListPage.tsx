@@ -13,9 +13,8 @@ import {UserFilter} from "../../domain/filters/user/UserFilter.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
 import {UserInvitationForm} from "./invitation/create/UserInvitationForm.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
 import {UserBreadcrumb} from "../breadcrumb/UserBreadcrumb.tsx";
-import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
 const userService: UserService = UserService.instance;
 const EMPTY_PAGE: Page<User> = Pagination.empty<User>();
@@ -28,13 +27,11 @@ export const UserListPage = () => {
     });
 
     const queryClient = useQueryClient();
-    const usersQuery = useQuery({
+    const {data: users = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.users.list({filters, pagination}),
         queryFn: ({signal}) => userService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
-    const users = usersQuery.data ?? EMPTY_PAGE;
-    const fallback = queryFallback(usersQuery, "No se pudieron cargar los usuarios");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -56,11 +53,12 @@ export const UserListPage = () => {
             <DataTableCard
                 title="Usuarios"
                 description="Consulta cuentas activas, rol asignado y estado de acceso."
-                status={<UserStatusPill status={filters.status as UserStatus}/>}
+                status={<UserStatusPill status={filters.status as UserStatus | undefined}/>}
                 filters={<UserFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={users}/>}
             >
-                <table className="table-shell">
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Listado de usuarios</caption>
                     <thead>
                     <tr>
                         <th scope="col">Nombre</th>
@@ -68,22 +66,20 @@ export const UserListPage = () => {
                         <th scope="col">Rol</th>
                         <th scope="col">Género</th>
                         <th scope="col">Estado</th>
-                        <th scope="col"></th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
                     <tbody>
-                    {fallback && <tr><td colSpan={6}>{fallback}</td></tr>}
-                    {!fallback && users.content.length === 0 && (
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    title="No hay usuarios para mostrar"
-                                    description="Prueba otros filtros o crea una nueva invitación."
-                                    icon="fa-users"
-                                />
-                            </td>
-                        </tr>
-                    )}
+                    <TableState colSpan={6}
+                                loading={isPending}
+                                failed={isError && users.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar los usuarios"
+                                empty={!isPending && !isError && users.content.length === 0}
+                                emptyTitle="No hay usuarios para mostrar"
+                                emptyDescription="Prueba otros filtros o invita un usuario."
+                                icon="fa-users"/>
 
                     {users.content.map((user: User) => (
                         <tr key={user.id}>
@@ -105,9 +101,9 @@ export const UserListPage = () => {
                 title="Invitar usuario"
                 isOpen={showInvitationModal}
                 onClose={() => setShowInvitationModal(false)}
-                className="w-[400px] h-full z-[9999]"
+                className="w-[min(420px,100vw)] h-full z-[9999]"
             >
-                <UserInvitationForm onSubmit={() => {
+                <UserInvitationForm onCancel={() => setShowInvitationModal(false)} onSubmit={() => {
                     setShowInvitationModal(false);
                     void queryClient.invalidateQueries({queryKey: queryKeys.invitations.all});
                 }}/>

@@ -1,6 +1,6 @@
 import {useMemo, useState} from "react";
 import clsx from "clsx";
-import {DropdownSelect} from "../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../components/ui/data/FilterBar.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
@@ -11,6 +11,9 @@ import {
     HelpType,
     helpTypeOptions,
 } from "../../domain/model/help/helpCenter.ts";
+
+const typeOptions = helpTypeOptions as { value: "" | HelpType; description: string }[];
+const areaOptions = helpAreaOptions as { value: "" | HelpArea; description: string }[];
 
 export const HelpCenterPage = () => {
     const [term, setTerm] = useState("");
@@ -40,52 +43,20 @@ export const HelpCenterPage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                eyebrow="Centro de ayuda"
-                title="Ayuda y preguntas frecuentes"
+                title="Centro de ayuda"
                 description="Consulta soluciones rápidas para accesos, pagos, estudiantes, cursos, roles y errores comunes del sistema."
             />
 
             <DataTableCard
-                title="Base local de ayuda"
+                title="Preguntas frecuentes"
                 description="Filtra por tipo, área o palabra clave para encontrar la respuesta más rápido."
                 filters={
-                    <div className="flex flex-wrap items-end gap-2.5">
-                        <div className="w-full sm:w-[190px]">
-                            <DropdownSelect
-                                text="Tipo"
-                                hasError={false}
-                                value={type}
-                                onSelect={(value) => setType((value ?? "") as "" | HelpType)}
-                                className="w-full"
-                                options={helpTypeOptions}
-                                portal
-                            />
-                        </div>
-
-                        <div className="w-full sm:w-[220px]">
-                            <DropdownSelect
-                                text="Área"
-                                hasError={false}
-                                value={area}
-                                onSelect={(value) => setArea((value ?? "") as "" | HelpArea)}
-                                className="w-full"
-                                options={helpAreaOptions}
-                                portal
-                            />
-                        </div>
-
-                        <div className="w-full sm:w-[320px]">
-                            <label className="input input-sm flex w-full items-center gap-2">
-                                <i className="fa fa-magnifying-glass text-xs"/>
-                                <input
-                                    type="text"
-                                    value={term}
-                                    onChange={(event) => setTerm(event.target.value)}
-                                    placeholder="Buscar por problema, módulo o solución..."
-                                />
-                            </label>
-                        </div>
-                    </div>
+                    <FilterBar>
+                        <FilterDropdown text="Tipo" value={type} options={typeOptions} onChange={setType}/>
+                        <FilterDropdown text="Área" value={area} options={areaOptions} onChange={setArea}/>
+                        <SearchInput placeholder="Buscar en la ayuda" value={term}
+                                     onChange={(event) => setTerm(event.target.value)}/>
+                    </FilterBar>
                 }
             >
                 {filteredArticles.length === 0 ? (
@@ -206,7 +177,7 @@ export const HelpCenterPage = () => {
                                         Qué incluye esta ayuda
                                     </h3>
                                     <p className="text-sm leading-6" style={{color: "var(--text-secondary)"}}>
-                                        Esta base local cubre las operaciones más comunes del sistema y los errores que el usuario puede encontrar durante el uso diario.
+                                        Aquí están las operaciones más comunes del sistema y los errores que puedes encontrar en el uso diario.
                                     </p>
                                 </div>
                                 <div className="mt-4 flex flex-wrap gap-2">
@@ -239,7 +210,7 @@ export const HelpCenterPage = () => {
                             >
                                 <div className="flex items-start gap-3">
                                     <span
-                                        className="flex h-11 w-11 items-center justify-center rounded-2xl"
+                                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                                         style={{background: "var(--accent-soft)", color: "var(--accent)"}}
                                     >
                                         <i className="fa fa-life-ring"/>

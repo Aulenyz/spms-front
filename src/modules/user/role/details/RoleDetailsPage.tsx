@@ -13,6 +13,7 @@ import {useAuthContext} from "../../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../../domain/model/user/authorities.ts";
 import {DetailHeader} from "../../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../../components/ui/detail/DetailSection.tsx";
+import {ConfirmDialog} from "../../../../components/overlay/ConfirmDialog.tsx";
 import {Badge} from "../../../../components/ui/detail/StatusBadge.tsx";
 import {EmptyState} from "../../../../components/ui/feedback/EmptyState.tsx";
 import {LoadingContent} from "../../../../components/io/output/LoadingContent.tsx";
@@ -57,6 +58,7 @@ export const RoleDetailsPage = () => {
     const [hasMoreAuthorities, setHasMoreAuthorities] = useState(true);
 
     const [updating, setUpdating] = useState(false);
+    const [removing, setRemoving] = useState<UserAuthority | null>(null);
     const queryClient = useQueryClient();
     const dragIdRef = useRef<number | null>(null);
     const [dragOver, setDragOver] = useState<"assigned" | "unassigned" | null>(null);
@@ -181,6 +183,16 @@ export const RoleDetailsPage = () => {
         }
     };
 
+    /** Quitar un permiso se confirma; asignarlo no. */
+    const requestMove = (authId: number | null, target: "assigned" | "unassigned") => {
+        if (target === "assigned") {
+            void moveAuthority(authId, target);
+            return;
+        }
+        const authority = authorities.content.find((a) => a.id === authId);
+        if (authority && assignedIds.has(authority.id) && !updating) setRemoving(authority);
+    };
+
     const canAssign = hasAuthority(AuthorityKey.ROLE_ASSIGN_AUTHORITIES);
     const permissionCount = role?.countAuthorities ?? role?.authorities?.length ?? 0;
     const assignedReadOnly = ((role?.authorities ?? []).map((ra) => ra.authority).filter(Boolean) as UserAuthority[]).map(localizeAuthority);
@@ -195,7 +207,7 @@ export const RoleDetailsPage = () => {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
                     setDragOver(null);
-                    void moveAuthority(dragIdRef.current, bucket);
+                    requestMove(dragIdRef.current, bucket);
                 }}
             >
                 <div className="flex items-center justify-between gap-2 border-b px-4 py-3" style={{borderColor: "var(--border-soft)"}}>
@@ -237,7 +249,7 @@ export const RoleDetailsPage = () => {
                                     disabled={updating}
                                     title={isAssigned ? "Quitar permiso" : "Asignar permiso"}
                                     aria-label={isAssigned ? "Quitar permiso" : "Asignar permiso"}
-                                    onClick={() => void moveAuthority(auth.id, isAssigned ? "unassigned" : "assigned")}
+                                    onClick={() => requestMove(auth.id, isAssigned ? "unassigned" : "assigned")}
                                 >
                                     <i className={isAssigned ? "fa fa-minus" : "fa fa-plus"}/>
                                 </button>
@@ -279,6 +291,8 @@ export const RoleDetailsPage = () => {
                 title={name}
                 subtitle={role.description || "Sin descripción"}
                 badges={<Badge>{permissionCount} {permissionCount === 1 ? "permiso" : "permisos"}</Badge>}
+                backTo="/users/roles"
+                backLabel="Volver"
             />
 
             {canAssign && authoritiesError && authorities.content.length === 0 ? (
@@ -299,6 +313,7 @@ export const RoleDetailsPage = () => {
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Buscar por código o nombre"
+                                aria-label="Buscar por código o nombre"
                                 className="min-w-0 flex-1 bg-transparent outline-none"
                             />
                         </label>
@@ -312,24 +327,27 @@ export const RoleDetailsPage = () => {
             ) : (
                 <DetailSection title="Permisos asignados" flush>
                     {assignedReadOnly.length ? (
-                        <table className="table-shell">
-                            <thead>
-                            <tr>
-                                <th>Permiso</th>
-                                <th>Código</th>
-                                <th>Descripción</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {assignedReadOnly.map((auth) => (
-                                <tr key={auth.id}>
-                                    <td className="font-semibold text-[var(--text-primary)]">{auth.name}</td>
-                                    <td className="text-xs">{auth.key}</td>
-                                    <td>{auth.description || "—"}</td>
+                        <div>
+                            <table className="table-shell">
+                                <caption className="sr-only">Permisos asignados</caption>
+                                <thead>
+                                <tr>
+                                    <th scope="col">Permiso</th>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Descripción</th>
                                 </tr>
-                            ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                {assignedReadOnly.map((auth) => (
+                                    <tr key={auth.id}>
+                                        <td><strong>{auth.name}</strong></td>
+                                        <td className="text-xs">{auth.key}</td>
+                                        <td><p className="min-w-[14rem] whitespace-normal">{auth.description || "—"}</p></td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                        </div>
                     ) : (
                         <div className="p-5">
                             <EmptyState title="Sin permisos" description="Este rol todavía no tiene permisos asignados." icon="fa-key"/>
@@ -337,6 +355,16 @@ export const RoleDetailsPage = () => {
                     )}
                 </DetailSection>
             )}
+
+            <ConfirmDialog isOpen={removing !== null} title="Quitar permiso"
+                           description={`¿Quitar el permiso ${removing?.name ?? ""} del rol ${name}? Los usuarios con este rol dejarán de tenerlo.`}
+                           confirmLabel="Quitar"
+                           onConfirm={() => {
+                               const authId = removing?.id ?? null;
+                               setRemoving(null);
+                               void moveAuthority(authId, "unassigned");
+                           }}
+                           onCancel={() => setRemoving(null)}/>
         </div>
     );
 };

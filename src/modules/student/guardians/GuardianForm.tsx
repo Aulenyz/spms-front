@@ -3,6 +3,8 @@ import {useQueryClient} from "@tanstack/react-query";
 import {toast} from "react-toastify";
 import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {Button} from "../../../components/ui/Button.tsx";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 import {Guardian, GuardianFormValues, Relationship, RelationshipLabel, StudentGuardian} from "../../../domain/student/Guardian.ts";
 import {GuardianService} from "../../../services/student/guardian/GuardianService.ts";
 import {StudentService} from "../../../services/student/StudentService.ts";
@@ -17,8 +19,11 @@ type Lookup = {document: string; guardian: Guardian | null};
 type GuardianFormProps = {
     /** Con estudiante, el representante queda vinculado a él; sin estudiante solo se registra. */
     studentId?: number;
+    studentName?: string;
     onSaved: (guardians: StudentGuardian[], document: string) => void;
     onCancel?: () => void;
+    /** Ocupa el panel lateral, con pie de formulario; sin esto va como bloque dentro de otra pantalla. */
+    panel?: boolean;
 };
 
 const fullName = (firstname: string, lastname: string) => `${firstname} ${lastname}`.trim();
@@ -27,7 +32,7 @@ const fullName = (firstname: string, lastname: string) => `${firstname} ${lastna
  * Alta de un representante. La cédula se comprueba antes de guardar: si ya está registrada se muestra a
  * nombre de quién, y vincular a esa persona requiere confirmarlo.
  */
-export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) => {
+export const GuardianForm = ({studentId, studentName, onSaved, onCancel, panel}: GuardianFormProps) => {
     const queryClient = useQueryClient();
     const [values, setValues] = useState(EMPTY);
     const [found, setFound] = useState<Lookup | null>(null);
@@ -87,7 +92,7 @@ export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) 
         }
         void queryClient.invalidateQueries({queryKey: [...queryKeys.students.all, "guardians"]});
         void queryClient.invalidateQueries({queryKey: queryKeys.guardians.all});
-        toast.success(guardian ? "Representante vinculado." : "Representante agregado.");
+        toast.success(guardian ? "Representante vinculado con éxito." : "Representante agregado con éxito.");
         onSaved(linked, documentId);
     };
 
@@ -125,14 +130,23 @@ export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) 
 
     const error = (key: keyof typeof errors) => touched && errors[key]
         ? <span className="mt-1 block text-xs text-status-danger">{errors[key]}</span> : null;
-    const label = (text: string) => <span className="mb-1 block text-xs font-semibold text-fg-secondary">{text}</span>;
+    const label = (text: string, mark?: "required" | "optional") => (
+        <span className="form-label">
+            {text}
+            {mark === "required" && <span aria-hidden="true">*</span>}
+            {mark === "optional" && " (opcional)"}
+        </span>
+    );
+    const grid = panel ? "grid gap-3" : "grid gap-3 sm:grid-cols-2";
+    const linkLabel = existing && linking ? `Vincular a ${fullName(existing.firstname, existing.lastname)}` : null;
+    const cannotSave = Boolean(existing) && !linking;
 
-    return (
-        <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+    const fields = (
+        <>
+            <div className={grid}>
                 <label className="block">
-                    {label("Cédula*")}
-                    <input className="input input-bordered input-sm w-full" value={values.document} maxLength={20} autoFocus
+                    {label("Cédula", "required")}
+                    <input className="input input-bordered input-sm w-full" value={values.document} maxLength={20} autoFocus aria-required
                            placeholder="001-0000000-0"
                            onChange={(event) => set("document", event.target.value)}
                            onBlur={() => {
@@ -143,8 +157,8 @@ export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) 
                 </label>
                 {linking && (
                     <label className="block">
-                        {label("Parentesco*")}
-                        <select className="select select-bordered select-sm w-full" value={values.relationship}
+                        {label("Parentesco", "required")}
+                        <select className="select select-bordered select-sm w-full" value={values.relationship} aria-required
                                 onChange={(event) => set("relationship", event.target.value)}>
                             <option value="">Elige…</option>
                             {Object.values(Relationship).map((value) => <option key={value} value={value}>{RelationshipLabel[value]}</option>)}
@@ -164,40 +178,61 @@ export const GuardianForm = ({studentId, onSaved, onCancel}: GuardianFormProps) 
                         && ` El nombre que escribiste (${typedName}) no se guardará: si es otra persona, revisa la cédula.`}
                 </p>
             ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className={grid}>
                     <label className="block">
-                        {label("Nombre*")}
-                        <input className="input input-bordered input-sm w-full" value={values.firstname} maxLength={64}
+                        {label("Nombre", "required")}
+                        <input className="input input-bordered input-sm w-full" value={values.firstname} maxLength={64} aria-required
                                onChange={(event) => set("firstname", event.target.value)}/>
                         {error("firstname")}
                     </label>
                     <label className="block">
-                        {label("Apellido*")}
-                        <input className="input input-bordered input-sm w-full" value={values.lastname} maxLength={64}
+                        {label("Apellido", "required")}
+                        <input className="input input-bordered input-sm w-full" value={values.lastname} maxLength={64} aria-required
                                onChange={(event) => set("lastname", event.target.value)}/>
                         {error("lastname")}
                     </label>
                     <label className="block">
-                        {label("Teléfono*")}
-                        <input className="input input-bordered input-sm w-full" value={values.phone} maxLength={32} inputMode="tel"
+                        {label("Teléfono", "required")}
+                        <input className="input input-bordered input-sm w-full" value={values.phone} maxLength={32} inputMode="tel" aria-required
                                placeholder="809-000-0000" onChange={(event) => set("phone", event.target.value)}/>
                         {error("phone")}
                     </label>
                     <label className="block">
-                        {label("Correo")}
+                        {label("Correo", "optional")}
                         <input type="email" className="input input-bordered input-sm w-full" value={values.email} maxLength={96}
-                               placeholder="Opcional" onChange={(event) => set("email", event.target.value)}/>
+                               onChange={(event) => set("email", event.target.value)}/>
                         {error("email")}
                     </label>
                 </div>
             )}
 
             {formError && <p role="alert" className="text-sm text-status-danger">{formError}</p>}
+        </>
+    );
 
+    if (panel) {
+        return (
+            <form onSubmit={(event) => void submit(event)} noValidate className="flex h-full min-h-0 flex-col">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                    <FormIntro icon="fa-user-plus">
+                        {studentName
+                            ? `Representante de ${studentName}. Si la cédula ya está registrada, verás a nombre de quién está.`
+                            : "La cédula se comprueba antes de guardar, para no registrar dos veces a la misma persona."}
+                    </FormIntro>
+                    {fields}
+                </div>
+                <FormFooter onCancel={() => onCancel?.()} pending={saving} disabled={cannotSave} submitLabel={linkLabel ?? "Guardar"}/>
+            </form>
+        );
+    }
+
+    return (
+        <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
+            {fields}
             <div className="flex flex-wrap justify-end gap-2">
                 {onCancel && <Button variant="secondary" size="sm" disabled={saving} onClick={onCancel}>Cancelar</Button>}
-                <Button type="submit" size="sm" loading={saving} leadingIcon="fa-user-plus" disabled={Boolean(existing) && !linking}>
-                    {existing && linking ? `Vincular a ${fullName(existing.firstname, existing.lastname)}` : "Agregar representante"}
+                <Button type="submit" size="sm" loading={saving} leadingIcon="fa-user-plus" disabled={cannotSave}>
+                    {linkLabel ?? "Agregar representante"}
                 </Button>
             </div>
         </form>

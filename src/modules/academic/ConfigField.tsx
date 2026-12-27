@@ -23,7 +23,7 @@ export const ConfigField = ({label, required, hint, error, className, children}:
     const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
     return (
         <div className={cn("grid row-span-3 grid-rows-subgrid gap-y-0 content-start", className)}>
-            <label htmlFor={id} className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
+            <label htmlFor={id} className="form-label">
                 {label}{required && <span aria-hidden="true">*</span>}
             </label>
             {isValidElement(children) && cloneElement(children as ReactElement<Record<string, unknown>>, {

@@ -1,6 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
 import {keepPreviousData, useQuery} from "@tanstack/react-query";
-import {Link} from "react-router-dom";
 
 import {KeyValueOf, State} from "../../domain/types/steoreotype.ts";
 import {Course, GradeType} from "../../domain/model/course/Course.ts";
@@ -11,11 +10,11 @@ import {queryKeys} from "../../app/query/queryKeys.ts";
 import {Pager} from "../../components/io/input/Pager.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../components/ui/data/TableState.tsx";
+import {TableDetailAction} from "../../components/ui/data/TableDetailAction.tsx";
 import {CourseFilter, CourseFilterValues} from "../../domain/filters/course/CourseFilter.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
-import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
-import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
+import {CourseActivePill} from "../../components/io/output/pill/CourseActivePill.tsx";
 
 const courseService = CourseService.instance;
 const EMPTY_PAGE: Page<Course> = Pagination.empty<Course>();
@@ -43,7 +42,6 @@ export const ListCoursePage = () => {
         placeholderData: keepPreviousData,
     });
     const courses = coursesQuery.data ?? EMPTY_PAGE;
-    const fallback = queryFallback(coursesQuery, "No se pudieron cargar los cursos");
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
@@ -63,62 +61,57 @@ export const ListCoursePage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                title="Cursos"
+                title="Listado de cursos"
                 description="Consulta cursos creados por año escolar, estado y área especializada desde una sola vista."
             />
 
             <DataTableCard
-                title="Listado de cursos"
+                title="Cursos"
+                description="Busca un curso y abre su detalle."
                 filters={<CourseFilter onFilter={handleUpdateFilter} selectedPeriodId={selectedPeriodId}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courses}/>}
             >
-                {fallback ?? (courses.content.length === 0 ? (
-                    <EmptyState
-                        title="No hay cursos para mostrar"
-                        description="Cambia el año escolar o los filtros para ver otros registros."
-                        icon="fa-book"
-                    />
-                ) : (
-                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                <div className="relative overflow-x-auto">
+                    <table className="table-shell" aria-busy={coursesQuery.isPending || undefined}>
+                        <caption className="sr-only">Listado de cursos</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Curso</th>
+                            <th scope="col">Sección</th>
+                            <th scope="col">Nivel</th>
+                            <th scope="col">Área especializada</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col"><span className="sr-only">Acciones</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <TableState colSpan={6}
+                                    loading={coursesQuery.isPending}
+                                    failed={coursesQuery.isError && !coursesQuery.data}
+                                    error={coursesQuery.error}
+                                    onRetry={() => void coursesQuery.refetch()}
+                                    errorTitle="No se pudieron cargar los cursos"
+                                    empty={!coursesQuery.isPending && !coursesQuery.isError && courses.content.length === 0}
+                                    emptyTitle="No hay cursos para mostrar"
+                                    emptyDescription="Cambia el año escolar o los filtros para ver otros registros."
+                                    icon="fa-book"/>
+
                         {courses.content.map((course) => (
-                            <Link
-                                key={course.id}
-                                to={`/courses/${course.id}`}
-                                state={{course}}
-                                className="group relative flex min-h-[158px] flex-col overflow-hidden rounded-2xl border p-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]"
-                                style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}
-                            >
-                                <span className="absolute inset-x-0 top-0 h-1" style={{background: "var(--accent)"}}/>
-                                <div className="flex items-center justify-between gap-2 pt-1">
-                                    <span className="inline-flex rounded-full px-2.5 py-1 text-[11px] font-extrabold"
-                                          style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                                        Sección {course.division ?? "-"}
-                                    </span>
-                                    <StatusBadge active={course.active}/>
-                                </div>
-
-                                <div className="mt-4 min-h-0 flex-1">
-                                    <h3 className="line-clamp-2 text-sm font-extrabold leading-snug">{course.name ?? "Curso"}</h3>
-                                    <p className="mt-2 line-clamp-2 text-xs leading-5"
-                                       style={{color: "var(--text-secondary)"}}>
-                                        {course.specialization?.name ?? "Sin área especializada"}
-                                    </p>
-                                </div>
-
-                                <div className="mt-4 border-t pt-3" style={{borderColor: "var(--border-soft)"}}>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <GradeTypePill type={course.type as GradeType}/>
-                                        {/* Mismo "Detalles" que en Estudiantes; toda la tarjeta abre el detalle. */}
-                                        <span className="table-link whitespace-nowrap text-sm">
-                                            Detalles
-                                            <i className="fa fa-chevron-right text-2xs transition-transform group-hover:translate-x-0.5"/>
-                                        </span>
-                                    </div>
-                                </div>
-                            </Link>
+                            <tr key={course.id}>
+                                <td><strong>{course.name ?? "Curso"}</strong></td>
+                                <td>{course.division ?? "-"}</td>
+                                <td><GradeTypePill type={course.type as GradeType}/></td>
+                                <td>{course.specialization?.name ?? "Sin área especializada"}</td>
+                                <td><CourseActivePill active={course.active}/></td>
+                                <td className="text-right">
+                                    <TableDetailAction to={`/courses/${course.id}`} state={{course}}
+                                                       ariaLabel={`Detalles de ${course.name ?? "Curso"} ${course.division ?? ""}`.trim()}/>
+                                </td>
+                            </tr>
                         ))}
-                    </div>
-                ))}
+                        </tbody>
+                    </table>
+                </div>
             </DataTableCard>
         </div>
     );

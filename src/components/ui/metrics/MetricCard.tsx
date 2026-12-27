@@ -15,7 +15,7 @@ export const MetricCard = ({
 }: MetricCardProps) => {
     return (
         <article className={`metric-card metric-card-${tone}`}>
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
                 <span className="metric-card-label">{title}</span>
                 <div className="space-y-1">
                     <strong className="metric-card-value">{value}</strong>
