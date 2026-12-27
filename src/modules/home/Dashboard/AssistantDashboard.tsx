@@ -143,10 +143,6 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                     <div className="flex max-w-[95%] flex-col items-start gap-2 text-sm leading-6" style={{color: "var(--text-primary)"}}>
                         <div className="space-y-1.5 rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2">
                             <p className="font-semibold">{firstName ? `${firstName}, ¿qué` : "¿Qué"} quieres comparar hoy?</p>
-                            <p>
-                                Pregunta por cobros, inscripciones, asistencia o notas y la gráfica aparece aquí mismo.
-                                También explico cifras y redacto mensajes.
-                            </p>
                             <p>Por ejemplo, puedes preguntarme:</p>
                         </div>
                         <ul className="flex flex-col items-start gap-2" aria-label="Preguntas sugeridas">
@@ -167,8 +163,9 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                     <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
                 </div>
 
-                <div className="sticky bottom-3 z-10 mt-auto rounded-[22px] border border-line bg-surface p-2 shadow-soft">
-                    <form onSubmit={onSubmit} className="flex items-end gap-2">
+                {/* El fondo de la página evita que la conversación se lea detrás del aviso al desplazarse */}
+                <div className="sticky bottom-0 z-10 mt-auto space-y-2 pb-3" style={{background: "var(--app-bg)"}}>
+                    <form onSubmit={onSubmit} className="flex items-end gap-2 rounded-[22px] border border-line bg-surface p-2 shadow-soft">
                         <textarea rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
                                   onChange={(event) => setInput(event.target.value)} placeholder="Pregunta o pide una comparación…"
                                   className="textarea max-h-40 min-h-[44px] flex-1 resize-none border-0 bg-transparent text-sm" aria-label="Mensaje"/>
