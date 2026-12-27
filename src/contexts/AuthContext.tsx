@@ -7,7 +7,7 @@ import {State, VOID} from '../domain/types/steoreotype.ts';
 import {LocalStorage} from '../utils/LocalStorage.ts';
 import {StorageItem} from '../domain/types/StorageItem.ts';
 import {AuthService} from "../services/auth/AuthService.ts";
-import {BaseService, readCompanyId} from "../services/BaseService.ts";
+import {adoptTabSession, assertTabSession, BaseService, readCompanyId, sessionChange} from "../services/BaseService.ts";
 import {TokenInfo} from "../domain/model/auth/Token.ts";
 import {useCompany} from "./CompanyContext.tsx";
 import {resolveErrorPath} from "../modules/errors/resolveErrorPath.ts";
@@ -103,6 +103,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
         if (validatedToken.current === storedToken) return;
         validatedToken.current = storedToken;
         setValidating(true);
+        adoptTabSession();
 
         authService.currentUser().then(async (user): Promise<void> => {
             setCurrent(user);
@@ -114,6 +115,8 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
                     validatedToken.current = refreshed.token;
                     setTokenInfo(refreshed);
                 } catch (error) {
+                    // Si cambió en otra pestaña no se redirige: ir al login cerraría la sesión nueva.
+                    if (sessionChange()) return;
                     const errorPath = resolveErrorPath(error as { status?: number });
                     if (errorPath) {
                         navigate(errorPath, {replace: true});
@@ -127,6 +130,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
             setTokenInfo(authService.getTokenInfo());
         }, (error): void => {
             validatedToken.current = undefined;
+            if (sessionChange()) return;
             const errorPath = resolveErrorPath(error as { status?: number });
             if (errorPath) {
                 navigate(errorPath, {replace: true});
@@ -167,6 +171,8 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
 
     const switchOrganization = useCallback(async (organizationId: string): Promise<TokenInfo> => {
         await queryClient.cancelQueries();
+        // Elegir colegio escribe en el almacenamiento común: con la sesión cambiada en otra pestaña, no se toca
+        assertTabSession();
         const previousId = readCompanyId();
         setRnc(organizationId);
         let refreshed: TokenInfo;
@@ -174,9 +180,12 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
             refreshed = await authService.refreshToken();
         } catch (error) {
             // El token sigue siendo del colegio anterior: se vuelve a él para no mezclar las dos sesiones.
-            if (previousId) setRnc(previousId);
-            else clearRnc();
-            void queryClient.invalidateQueries();
+            // Salvo que lo haya cambiado otra pestaña: entonces manda lo que ella dejó.
+            if (!sessionChange()) {
+                if (previousId) setRnc(previousId);
+                else clearRnc();
+                void queryClient.invalidateQueries();
+            }
             throw error;
         }
         validatedToken.current = refreshed.token;
@@ -197,6 +206,11 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
     }, [authorities]);
 
     const logout = useCallback((): void => {
+        // La sesión guardada ya es la de otra pestaña: esta solo se vuelve a cargar, sin borrarle nada
+        if (sessionChange()) {
+            window.location.reload();
+            return;
+        }
         authService.logout();
         clearRnc();
         queryClient.clear();

@@ -1,5 +1,5 @@
 import {createContext, FC, ReactNode, useCallback, useContext, useMemo, useState} from "react";
-import {readCompanyId} from "../services/BaseService.ts";
+import {bindTabSession, readCompanyId} from "../services/BaseService.ts";
 import {StorageItem} from "../domain/types/StorageItem.ts";
 
 export interface CompanyContextValue {
@@ -21,11 +21,13 @@ export const CompanyProvider: FC<{ children: ReactNode }> = ({children}) => {
 
     const setRnc = useCallback((value: string) => {
         localStorage.setItem(StorageItem.CompanyRNC, value);
+        bindTabSession();
         setRncState(value);
     }, []);
 
     const clearRnc = useCallback(() => {
         localStorage.removeItem(StorageItem.CompanyRNC);
+        bindTabSession();
         setRncState(undefined);
     }, []);
 
