@@ -31,13 +31,15 @@ export const useDashboardSection = (tag: DashboardTag, span: DateSpan) => {
 export const useRange = (filters: DashboardFilters) => {
     const [params, setParams] = useSearchParams();
     const periods = filters.periods ?? [];
-    // Sin años escolares no hay períodos que ofrecer
-    const options = rangeOptions.filter((option) => option.value !== "period" || periods.length > 0);
-    const preset: RangePreset = options.find((option) => option.value === params.get("rango"))?.value ?? "week";
     const [from, to] = [params.get("desde") ?? "", params.get("hasta") ?? ""];
     const dates: DateSpan | null = ISO_DATE.test(from) && ISO_DATE.test(to) && from <= to ? {from, to} : null;
+    // El período escolar es un filtro aparte de los atajos; sin nada elegido la pantalla abre en él
     const period = defaultPeriod(periods, filters.today);
-    const span = presetSpan(preset, filters.today, dates ?? (preset === "period" ? period : null));
+    const asked = params.get("rango");
+    const chosen: RangePreset | undefined = asked === "period" && periods.length > 0 && dates ? "period"
+        : rangeOptions.find((option) => option.value === asked)?.value;
+    const preset: RangePreset = chosen ?? (period ? "period" : "week");
+    const span = presetSpan(preset, filters.today, chosen ? dates : period);
     // Al pasar a "Personalizado" el calendario parte del rango que se estaba viendo
     const [picked, setPicked] = useState<DateSpan | null>(preset === "custom" ? dates : null);
 
@@ -48,8 +50,8 @@ export const useRange = (filters: DashboardFilters) => {
     }, {replace: true});
 
     const choose = (value: RangePreset) => {
-        const start = value === "period" ? period ?? span : picked ?? span;
-        set(value === "custom" || value === "period" ? {rango: value, desde: start.from, hasta: start.to} : {rango: value});
+        const start = picked ?? span;
+        set(value === "custom" ? {rango: value, desde: start.from, hasta: start.to} : {rango: value});
     };
 
     const pick = (value: DateSpan) => {
@@ -57,10 +59,12 @@ export const useRange = (filters: DashboardFilters) => {
         set({desde: value.from, hasta: value.to});
     };
 
-    const choosePeriod = (value: DateSpan) => set({desde: value.from, hasta: value.to});
+    /** Un período escolar pone sus fechas; sin él se vuelve a la semana. */
+    const choosePeriod = (value: DateSpan | null) =>
+        set(value ? {rango: "period", desde: value.from, hasta: value.to} : {rango: "week"});
 
     /** Los parámetros del rango, para enlazar otra pantalla con las mismas fechas. */
     const search = preset === "custom" || preset === "period" ? `rango=${preset}&desde=${span.from}&hasta=${span.to}` : `rango=${preset}`;
 
-    return {preset, span, options, periods, choose, pick, choosePeriod, set, search, params};
+    return {preset, span, periods, choose, pick, choosePeriod, set, search, params};
 };
