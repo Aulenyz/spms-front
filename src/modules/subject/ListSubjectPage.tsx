@@ -11,7 +11,7 @@ import {SubjectService} from "../../services/course/SubjectService.ts";
 import {Pager} from "../../components/io/input/Pager.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
-import {TableState} from "../../components/ui/data/TableState.tsx";
+import {ListState} from "../../components/ui/data/TableState.tsx";
 import {StatusDot} from "../../components/ui/data/StatusDot.tsx";
 import {OptionsMenu} from "../../components/ui/OptionsMenu.tsx";
 import {SubjectFilter} from "../../domain/filters/course/SubjectFilter.tsx";
@@ -29,7 +29,7 @@ const EMPTY_PAGE: Page<Subject> = Pagination.empty<Subject>();
 
 export const ListSubjectPage = () => {
     const {hasAuthority} = useAuthContext();
-    const [pagination, setPagination]: State<Pagination> = useState(Pagination.first);
+    const [pagination, setPagination]: State<Pagination> = useState(Pagination.ofSize(6));
     const [filters, setFilters] = useState<Record<string, string>>({term: "", active: "true"});
     const [showCreate, setShowCreate] = useState(false);
     const [editing, setEditing] = useState<Subject | null>(null);
@@ -99,53 +99,58 @@ export const ListSubjectPage = () => {
                 title="Materias"
                 description="Materias del colegio y las competencias con las que se califican."
                 filters={<SubjectFilter onFilter={handleFilters}/>}
-                footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={pagerPage}/>}
+                footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange}
+                               pageSizeOptions={[3, 6, 9]} page={pagerPage}/>}
             >
-                <table className="table-shell" aria-busy={isPending || undefined}>
-                    <caption className="sr-only">Listado de materias</caption>
-                    <thead>
-                    <tr>
-                        <th scope="col">Nombre</th>
-                        <th scope="col">Código</th>
-                        <th scope="col">Descripción</th>
-                        <th scope="col">Estado</th>
-                        <th scope="col"><span className="sr-only">Acciones</span></th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <TableState colSpan={5}
-                                loading={isPending}
-                                failed={isError && subjects.content.length === 0}
-                                error={error}
-                                onRetry={() => void refetch()}
-                                errorTitle="No se pudieron cargar las materias"
-                                empty={!isPending && !isError && subjects.content.length === 0}
-                                emptyTitle="No hay materias para mostrar"
-                                emptyDescription="Prueba otros filtros o crea una nueva materia."
-                                icon="fa-book-open"/>
-
+                <ListState loading={isPending}
+                           failed={isError && subjects.content.length === 0}
+                           error={error}
+                           onRetry={() => void refetch()}
+                           errorTitle="No se pudieron cargar las materias"
+                           empty={!isPending && !isError && subjects.content.length === 0}
+                           emptyTitle="No hay materias para mostrar"
+                           emptyDescription="Prueba otros filtros o crea una nueva materia."
+                           icon="fa-book-open"/>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                     {subjects.content.map((subject) => (
-                        <tr key={subject.id}>
-                            <td><strong>{subject.name ?? "-"}</strong></td>
-                            <td>{subject.code ?? "-"}</td>
-                            <td>
-                                <p className="line-clamp-2 min-w-[14rem] max-w-md whitespace-normal">
-                                    {subject.description || "Sin descripción registrada."}
-                                </p>
-                            </td>
-                            <td>
-                                <StatusDot tone={subject.active ? "success" : "muted"}>
-                                    {subject.active ? "Activa" : "Inactiva"}
-                                </StatusDot>
-                            </td>
-                            {/* Como las demás acciones de fila, el menú queda fijo a la derecha cuando la tabla se desplaza. */}
-                            <td>
-                                <div className="flex justify-end">
+                        <article
+                            key={subject.id}
+                            className="group relative flex min-h-[230px] flex-col justify-between overflow-visible rounded-[24px] border p-5 transition-all duration-200 hover:-translate-y-1"
+                            style={{
+                                borderColor: "var(--border-soft)",
+                                background: "var(--surface)",
+                                boxShadow: "var(--shadow-card)",
+                            }}
+                        >
+                            <div
+                                className="absolute left-0 top-0 h-full w-1.5 rounded-l-[24px]"
+                                style={{
+                                    background: subject.active
+                                        ? "linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 65%, white))"
+                                        : "linear-gradient(180deg, color-mix(in srgb, var(--text-tertiary) 80%, white), var(--muted))",
+                                }}
+                            />
+
+                            <div className="space-y-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div
+                                            className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+                                            style={{
+                                                borderColor: "var(--border-soft)",
+                                                background: "var(--surface-muted)",
+                                                color: "var(--text-secondary)"
+                                            }}>
+                                            <i className="fa fa-hashtag text-[10px]"/>
+                                            {subject.code ?? "-"}
+                                        </div>
+                                        <h3 className="mt-3 line-clamp-2 text-base font-semibold"
+                                            style={{color: "var(--text-primary)"}}>
+                                            {subject.name ?? "-"}
+                                        </h3>
+                                    </div>
+
                                     <OptionsMenu label={`Opciones de ${subject.name}`} items={[
-                                        {
-                                            label: "Competencias", icon: "fa-list-check", visible: canViewCompetencies,
-                                            onSelect: () => setCompetenciesOf(subject),
-                                        },
                                         {label: "Editar materia", icon: "fa-pen", visible: canEdit, onSelect: () => setEditing(subject)},
                                         {
                                             label: subject.active ? "Inactivar" : "Activar", icon: "fa-toggle-on",
@@ -154,11 +159,28 @@ export const ListSubjectPage = () => {
                                         },
                                     ]}/>
                                 </div>
-                            </td>
-                        </tr>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <StatusDot tone={subject.active ? "success" : "muted"}>
+                                        {subject.active ? "Activa" : "Inactiva"}
+                                    </StatusDot>
+                                </div>
+
+                                <p className="line-clamp-4 text-sm leading-6"
+                                   style={{color: "var(--text-secondary)"}}>
+                                    {subject.description ?? "Sin descripción registrada."}
+                                </p>
+
+                                {canViewCompetencies && (
+                                    <button type="button" className="btn btn-xs" onClick={() => setCompetenciesOf(subject)}
+                                            aria-label={`Competencias de ${subject.name}`}>
+                                        <i className="fa fa-list-check me-1" aria-hidden="true"/>Competencias
+                                    </button>
+                                )}
+                            </div>
+                        </article>
                     ))}
-                    </tbody>
-                </table>
+                </div>
             </DataTableCard>
 
             {competenciesOf && (

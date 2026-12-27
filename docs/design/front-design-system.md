@@ -626,13 +626,13 @@ Estructura, igual en todas las listas:
 1. `PageHeader` con título "Listado de …" y una frase. Sin acciones ni antetítulo.
 2. `PageToolbar`: contadores por estado (`CountChip`) a la izquierda, cuando la API los entrega; acciones a la derecha (exportar y secundarias, y la principal "Nuevo …").
 3. `DataTableCard`: título con el nombre en plural y filtros a la derecha (`FilterBar`, `FilterDropdown`, `SearchInput`).
-4. `table-shell` con `TableState` para cargando, error y vacío.
-5. `Pager` en el pie, 10 filas por defecto.
+4. Los registros: `table-shell` con `TableState`, o una rejilla de tarjetas con `ListState`, para cargando, error y vacío.
+5. `Pager` en el pie; en tablas, 10 filas por defecto, y en tarjetas, un múltiplo de las columnas de la rejilla.
 
 - Los filtros no llevan etiqueta visible: el texto de la opción sin valor dice qué filtra ("Todos los estados"). Filtran solos, sin botón. El buscador va al final.
 - El estado de un registro es un punto de color con texto (`StatusDot`).
 - La fila se abre con "Detalles" a la derecha (`TableDetailAction`). En teléfono esa columna queda fija y muestra solo la flecha.
-- Una lista de registros es una tabla; las tarjetas se reservan para resúmenes y tableros.
+- Se muestran en tarjetas los cursos, las materias, las áreas especializadas, las categorías de pago, las materias de un curso base y los representantes de un estudiante; las demás listas, en tabla. Encabezado, barra de acciones, filtros y estados son los mismos en los dos casos.
 - Filtros en la URL (`useQueryParams`, ya existe) para que el enlace sea compartible y el botón atrás funcione; búsqueda con debounce de 300 ms (`useDebouncedValue`, ya existe); el cambio de filtro reinicia a la página 0.
 - Consulta con `placeholderData: keepPreviousData` (ya usado en `ListSpecializationPage.tsx`, `OrganizationListPage.tsx`): la tabla no parpadea al paginar; se atenúa con `aria-busy` mientras refresca.
 - Prefetch de la página siguiente al enfocar/pasar el cursor por "Siguiente" (`queryClient.prefetchQuery` con el mismo `staleTime`).
