@@ -45,7 +45,7 @@ const Section = ({title, description, compact, children}: {title: string; descri
     <fieldset className="space-y-3 rounded-2xl border border-line p-4">
         <legend className="px-1 text-xs font-bold uppercase tracking-[0.12em] text-fg-muted">{title}</legend>
         {description && <p className="text-xs text-fg-secondary">{description}</p>}
-        <div className={compact ? "grid gap-3" : "grid gap-3 sm:grid-cols-2"}>{children}</div>
+        <div className={compact ? "grid gap-3 [&>*]:!col-span-1" : "grid gap-3 sm:grid-cols-2"}>{children}</div>
     </fieldset>
 );
 

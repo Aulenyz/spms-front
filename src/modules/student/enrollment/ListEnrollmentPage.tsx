@@ -102,7 +102,7 @@ export const ListEnrollmentPage = () => {
                             <th scope="col">Curso</th>
                             <th scope="col">Fecha</th>
                             <th scope="col">Estado</th>
-                            <th scope="col" className="max-md:!static"><span className="sr-only">Acciones</span></th>
+                            <th scope="col"><span className="sr-only">Acciones</span></th>
                         </tr>
                         </thead>
 

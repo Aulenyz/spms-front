@@ -130,7 +130,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                             <th scope="col" className="text-right">Precio</th>
                                             {discounted && <th scope="col" className="text-right">Descuento</th>}
                                             {taxesEnabled && <th scope="col" className="text-right">Impuesto</th>}
-                                            <th scope="col" className="text-right max-md:!static">Importe</th>
+                                            <th scope="col" className="text-right">Importe</th>
                                         </tr>
                                         </thead>
                                         <tbody>

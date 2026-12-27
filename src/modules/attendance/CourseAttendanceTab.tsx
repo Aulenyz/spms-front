@@ -153,7 +153,7 @@ export const CourseAttendanceTab = ({courseId, assignments}: { courseId: string;
                         <th scope="col" className="text-center">Tardanzas</th>
                         <th scope="col" className="text-center">Ausencias</th>
                         {/* Último de su fila, pero no es la columna de acciones: no se fija en teléfono. */}
-                        <th scope="col" className="text-center max-md:!static">Excusas</th>
+                        <th scope="col" className="text-center">Excusas</th>
                     </tr>
                     </thead>
                     <tbody>

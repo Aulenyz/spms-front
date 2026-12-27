@@ -122,7 +122,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                                 <th scope="col" className="text-right">Cant.</th>
                                                 <th scope="col" className="text-right">Precio</th>
                                                 {discounted && <th scope="col" className="text-right">Descuento</th>}
-                                                <th scope="col" className="text-right max-md:!static">Importe</th>
+                                                <th scope="col" className="text-right">Importe</th>
                                             </tr>
                                             </thead>
                                             <tbody>

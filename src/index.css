@@ -157,14 +157,14 @@
         }
 
         /* La acción de la fila queda fija a la derecha, pegada al borde aunque la tarjeta tenga margen. */
-        .table-shell td:last-child:has(.table-link, .icon-button) {
+        .table-shell > tbody > tr > td:last-child:not([colspan]):has(.table-link, .icon-button) {
             position: sticky;
             right: calc(-1 * var(--table-inset, 0px));
             background: var(--surface);
             box-shadow: -10px 0 10px -10px color-mix(in srgb, var(--text-primary) 25%, transparent);
         }
 
-        .table-shell:has(td:last-child :is(.table-link, .icon-button)) th:last-child {
+        .table-shell:has(> tbody > tr > td:last-child:not([colspan]) :is(.table-link, .icon-button)) > thead > tr:first-child > th:last-child {
             position: sticky;
             right: calc(-1 * var(--table-inset, 0px));
         }

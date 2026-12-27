@@ -9,7 +9,6 @@ import {CourseService} from "../../../services/course/CourseService.ts";
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {FilterBar, FilterDropdown} from "../../../components/ui/data/FilterBar.tsx";
-import {SearchSelect} from "../../../components/io/input/SearchSelect.tsx";
 import {StatusDot, StatusTone} from "../../../components/ui/data/StatusDot.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {apiErrorCode, apiErrorMessage} from "../../../utils/apiError.ts";
@@ -61,7 +60,6 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
     const queryClient = useQueryClient();
     const [assignmentId, setAssignmentId] = useState<number | null>(assignments[0]?.id ?? null);
     const [periodId, setPeriodId] = useState<number | null>(null);
-    const [subjectTerm, setSubjectTerm] = useState("");
     const [dialog, setDialog] = useState<"lock" | "reopen-period" | "reopen-grades" | "deadlines" | null>(null);
 
     const periodsQuery = useQuery({
@@ -116,9 +114,7 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
         return <EmptyState icon="fa-book-open" title="El curso no tiene materias" description="Asigna materias al curso para ver sus calificaciones."/>;
     }
 
-    const subjectOptions = assignments
-        .map((assignment) => ({value: assignment.id as number, description: assignment.subject.name}))
-        .filter((option) => option.description.toLocaleLowerCase("es").includes(subjectTerm.trim().toLocaleLowerCase("es")));
+    const subjectOptions = assignments.map((assignment) => ({value: String(assignment.id), description: assignment.subject.name}));
 
     return (
         <DetailSection
@@ -133,16 +129,8 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
         >
             <div className="space-y-4">
                 <FilterBar>
-                    <div className="w-full sm:w-[220px]">
-                        <SearchSelect text="Materia" hasError={false} portal value={assignmentId ?? undefined} options={subjectOptions}
-                                      onSearch={setSubjectTerm} searchDelay={0} className="w-full"
-                                      onSelect={(selected) => {
-                                          // Al borrar el texto se conserva la materia que se está viendo.
-                                          if (!selected) return;
-                                          setAssignmentId(Number(selected));
-                                          setSubjectTerm("");
-                                      }}/>
-                    </div>
+                    <FilterDropdown text="Materia" value={String(assignmentId ?? "")} wide options={subjectOptions}
+                                    onChange={(value) => value && setAssignmentId(Number(value))}/>
                     {periods.length > 0 && (
                         <FilterDropdown text="Período" value={String(periodId ?? "")} wide
                                         options={periods.map((period) => ({value: String(period.id), description: periodLabel(period)}))}
