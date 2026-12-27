@@ -1,3 +1,5 @@
+import {useQueryClient} from "@tanstack/react-query";
+import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {useEffect, useMemo, useState} from "react";
 import {Link, useParams} from "react-router-dom";
 import clsx from "clsx";
@@ -17,17 +19,19 @@ import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx"
 import {OptionsMenu} from "../../../components/ui/OptionsMenu.tsx";
 import {CenterModal} from "../../../components/shared/CenterModal.tsx";
 import {CHANNEL_ICON, useUserChannels} from "./useUserChannels.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 const STATUS_ACTIONS: Record<UserStatus, { label: string; icon: string }> = {
     [UserStatus.ACTIVE]: {label: "Activar usuario", icon: "fa-circle-check"},
     [UserStatus.INACTIVE]: {label: "Inactivar usuario", icon: "fa-circle-pause"},
-    [UserStatus.CANCELLED]: {label: "Cancelar usuario", icon: "fa-ban"},
+    [UserStatus.CANCELLED]: {label: "Dar de baja al usuario", icon: "fa-ban"},
 };
 
-/** Lo que pasa al inactivar o cancelar, para confirmarlo antes. */
+/** Lo que pasa al inactivar o dar de baja, para confirmarlo antes. */
 const STATUS_CONFIRM: Partial<Record<UserStatus, string>> = {
     [UserStatus.INACTIVE]: "No podrá entrar al panel ni a las aplicaciones hasta que lo actives de nuevo.",
-    [UserStatus.CANCELLED]: "El usuario queda cancelado y pierde el acceso al panel y a las aplicaciones.",
+    [UserStatus.CANCELLED]: "El usuario queda dado de baja y pierde el acceso al panel y a las aplicaciones.",
 };
 
 type TabKey = "info";
@@ -49,10 +53,12 @@ const getApiErrorMessage = (error: unknown) => {
 };
 
 export const UserDetailsPage = () => {
-    const {hasAuthority} = useAuthContext();
+    const {hasAuthority, current} = useAuthContext();
     const {id} = useParams<{id: string}>();
+    const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
     const [user, setUser] = useState<User | null>(null);
+    const [loadError, setLoadError] = useState<unknown>(null);
     const [roleDetails, setRoleDetails] = useState<User["role"] | null>(null);
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [confirmStatus, setConfirmStatus] = useState<UserStatus | null>(null);
@@ -76,11 +82,12 @@ export const UserDetailsPage = () => {
     const refresh = async () => {
         if (!id) return;
         setLoading(true);
+        setLoadError(null);
         try {
             const response = await userService.getOne(id);
             setUser(response ?? null);
         } catch (error) {
-            toast.error(getApiErrorMessage(error) ?? "No se pudo cargar el detalle del usuario.");
+            setLoadError(error);
             setUser(null);
         } finally {
             setLoading(false);
@@ -107,6 +114,7 @@ export const UserDetailsPage = () => {
             .then(() => {
                 toast.success("Estado actualizado.");
                 setConfirmStatus(null);
+                void queryClient.invalidateQueries({queryKey: queryKeys.users.all});
                 void refresh();
             })
             .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))
@@ -114,10 +122,14 @@ export const UserDetailsPage = () => {
     };
 
     if (loading && !user) return <LoadingContent loading className="py-16"/>;
-    if (!user) return <EmptyState title="No se encontró el usuario"
-                                  description="Vuelve al listado e intenta nuevamente." icon="fa-user"/>;
+    if (!user) {
+        return loadError && !isNotFound(loadError)
+            ? <LoadError title="No se pudo cargar el usuario" error={loadError} onRetry={() => void refresh()}/>
+            : <EmptyState title="No se encontró el usuario" description="Vuelve al listado e intenta nuevamente." icon="fa-user"/>;
+    }
 
-    const canChangeStatus = hasAuthority(AuthorityKey.USER_STATUS_UPDATE);
+    // Nadie puede inactivarse ni darse de baja a sí mismo
+    const canChangeStatus = hasAuthority(AuthorityKey.USER_STATUS_UPDATE) && String(user.id) !== String(current?.id);
     const canViewRole = hasAuthority(AuthorityKey.ROLE_DETAILS_VIEW);
     const canEditUser = hasAuthority(AuthorityKey.USER_EDIT);
 
@@ -134,6 +146,7 @@ export const UserDetailsPage = () => {
                 actions={<OptionsMenu label={`Opciones de ${name}`} items={[
                     ...([UserStatus.ACTIVE, UserStatus.INACTIVE, UserStatus.CANCELLED] as const).map((status) => ({
                         ...STATUS_ACTIONS[status],
+                        danger: status !== UserStatus.ACTIVE,
                         visible: canChangeStatus && status !== user.status,
                         onSelect: () => STATUS_CONFIRM[status] ? setConfirmStatus(status) : changeStatus(status),
                     })),
@@ -189,11 +202,11 @@ export const UserDetailsPage = () => {
                          onClose={() => !updatingStatus && setConfirmStatus(null)} className="max-w-md">
                 <div className="space-y-5">
                     <p className="text-sm" style={{color: "var(--text-secondary)"}}>
-                        {confirmStatus && STATUS_CONFIRM[confirmStatus]} ¿Seguro que quieres continuar con {name}?
+                        {confirmStatus && `¿${confirmStatus === UserStatus.CANCELLED ? "Dar de baja" : "Inactivar"} a ${name}? ${STATUS_CONFIRM[confirmStatus]}`}
                     </p>
                     <div className="flex justify-end gap-2">
                         <button type="button" className="btn btn-sm" disabled={updatingStatus} onClick={() => setConfirmStatus(null)}>Volver</button>
-                        <button type="button" className="btn btn-sm btn-error" disabled={updatingStatus}
+                        <button type="button" className="btn btn-sm btn-danger" disabled={updatingStatus}
                                 onClick={() => confirmStatus && changeStatus(confirmStatus)}>
                             <i className={updatingStatus ? "fa fa-spinner fa-spin" : `fa ${confirmStatus ? STATUS_ACTIONS[confirmStatus].icon : ""}`}/>
                             {confirmStatus ? STATUS_ACTIONS[confirmStatus].label : ""}

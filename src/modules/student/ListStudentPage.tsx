@@ -60,7 +60,7 @@ export const ListStudentPage = () => {
 
             <DataTableCard
                 title="Estudiantes"
-                description="Filtra el listado por estado y revisa la información principal de cada alumno."
+                description="Busca un estudiante y abre su ficha."
                 status={<StudentStatusPill status={filters.status as StudentStatus}/>}
                 filters={<StudentFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={students}/>}
@@ -69,7 +69,7 @@ export const ListStudentPage = () => {
                     <caption className="sr-only">Listado de estudiantes</caption>
                     <thead>
                     <tr>
-                        <th scope="col">Documento</th>
+                        <th scope="col">Matrícula</th>
                         <th scope="col">Nombre</th>
                         <th scope="col">Apellido</th>
                         <th scope="col">Género</th>
@@ -102,7 +102,7 @@ export const ListStudentPage = () => {
                             <td colSpan={6}>
                                 <EmptyState
                                     title="No hay estudiantes para mostrar"
-                                    description="Prueba otros filtros para ver mas resultados."
+                                    description="Prueba otros filtros para ver más resultados."
                                     icon="fa-user-graduate"
                                 />
                             </td>

@@ -47,6 +47,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
         meta: {errorMessage: "No se pudo cargar el pago."},
     });
     const details = detailsQuery.data;
+    const discounted = Boolean(details?.concepts.some((concept) => Number(concept.discountAmount ?? 0) > 0));
 
     const printReceipt = async () => {
         setPrinting(true);
@@ -109,14 +110,14 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
             </div>
 
             {open && (
-                <div className="px-3 pb-4">
+                <div className="sticky left-0 w-[100cqw] px-3 pb-4">
                     <div className="rounded-2xl p-4" style={{background: "var(--surface-muted)"}}>
                         {detailsQuery.isPending ? (
                             <p className="text-sm" style={{color: "var(--text-secondary)"}}><i className="fa fa-spinner fa-spin me-2"/>Cargando…</p>
                         ) : details && (
                             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
                                 <Field label="Estudiante">{receipt.student.name}</Field>
-                                <Field label="Documento">{receipt.student.document}</Field>
+                                <Field label="Matrícula">{receipt.student.document}</Field>
                                 <Field label="Pagado por">{receipt.guardian?.name}</Field>
                                 <Field label="Forma de pago">{PaymentMethodLabel[receipt.method]}</Field>
                                 <Field label="Referencia">{receipt.reference}</Field>
@@ -130,7 +131,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                 <Field label="Fecha de registro">{formatDate(receipt.createdAt)}</Field>
                                 <div className="sm:col-span-3 xl:col-span-4">
                                     <dt className="mb-1 text-xs" style={{color: "var(--text-tertiary)"}}>Conceptos pagados</dt>
-                                    <dd className="overflow-hidden rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                                    <dd className="overflow-x-auto rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                                         <table className="w-full text-sm">
                                             <thead>
                                             <tr className="text-xs" style={{color: "var(--text-tertiary)"}}>
@@ -138,6 +139,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                                 <th className="px-3 py-2 text-left font-semibold">Factura</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Cant.</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Precio</th>
+                                                {discounted && <th className="px-3 py-2 text-right font-semibold">Descuento</th>}
                                                 <th className="px-3 py-2 text-right font-semibold">Importe</th>
                                             </tr>
                                             </thead>
@@ -153,6 +155,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                                     </td>
                                                     <td className="px-3 py-1.5 text-right">{Number(concept.quantity)}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(concept.unitPrice)}</td>
+                                                    {discounted && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(concept.discountAmount ?? 0)}</td>}
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold" style={{color: "var(--text-primary)"}}>{money.format(concept.amount)}</td>
                                                 </tr>
                                             ))}
@@ -167,14 +170,16 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                 </div>
                                 {details.voidReason ? (
                                     <Field label="Anulado" wide>
-                                        <span style={{color: "var(--danger)"}}>{formatDate(details.voidedAt)} · {details.voidReason}</span>
+                                        <span style={{color: "var(--danger)"}}>
+                                            {[formatDate(details.voidedAt), details.voidedBy && `por ${details.voidedBy}`, details.voidReason].filter(Boolean).join(" · ")}
+                                        </span>
                                     </Field>
                                 ) : (
                                     <Field label="Nota" wide>{details.notes}</Field>
                                 )}
                                 {!voided && hasAuthority(AuthorityKey.PAYMENT_VOID) && (
                                     <div className="flex items-end justify-end sm:col-span-3 xl:col-span-4">
-                                        <button type="button" className="btn btn-sm" onClick={() => setVoiding(true)}>
+                                        <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setVoiding(true)}>
                                             <i className="fa fa-ban"/>Anular pago
                                         </button>
                                     </div>

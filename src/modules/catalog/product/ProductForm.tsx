@@ -6,6 +6,8 @@ import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {
     formatTaxRate,
     intervalLabel,
+    MAX_PRICE,
+    MAX_PRICE_MESSAGE,
     ProductDetails,
     ProductFormValues,
     ProductType,
@@ -17,6 +19,7 @@ import {ProductCategoryService} from "../../../services/product/ProductCategoryS
 import {TaxCategoryService} from "../../../services/product/TaxCategoryService.ts";
 import {Pagination} from "../../../domain/filters/Page.ts";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 const categoryService = ProductCategoryService.instance;
@@ -65,10 +68,6 @@ const fromProduct = (product?: ProductDetails | null): FormState => {
     };
 };
 
-const errorMessage = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
-
 /**
  * Crear o editar un concepto de pago con su regla de cobro: frecuencia (pago único o cada N meses),
  * día de pago, rango de fechas y límite por estudiante en el periodo. El precio solo se define al
@@ -115,7 +114,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
     const max = Number(values.maxPerStudent);
     const datesValid = !values.startDate || !values.endDate || values.endDate >= values.startDate;
     const valid = Boolean(values.name.trim() && values.categoryId && values.taxCategoryId)
-        && (editing || (values.price !== "" && price >= 0))
+        && (editing || (price > 0 && price <= MAX_PRICE))
         && (!values.recurring || (Number.isInteger(day) && day >= 1 && day <= 28))
         && (values.limitMode !== "custom" || (Number.isInteger(max) && max >= 1))
         && datesValid;
@@ -148,7 +147,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
             onSaved(saved);
             onDone();
         } catch (error) {
-            toast.error(errorMessage(error, "No se pudo guardar el concepto."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar el concepto."));
         } finally {
             setSaving(false);
         }
@@ -159,7 +158,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-4">
                 {locked && (
                     <p className="rounded-[12px] px-3 py-2 text-xs" style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
-                        <i className="fa fa-lock me-1"/>Concepto del sistema: se cobra una vez por estudiante en cada periodo.
+                        <i className="fa fa-lock me-1"/>Concepto del sistema: se cobra una vez por estudiante en cada año escolar.
                         Puedes cambiar el nombre, la descripción, el impuesto y las fechas.
                     </p>
                 )}
@@ -191,8 +190,10 @@ export const ProductForm = ({product, onDone, onSaved}: {
                         {!editing && (
                             <label className="block">
                                 <span className="form-label">Precio *</span>
-                                <input className="input input-sm" type="number" min={0} step="0.01" value={values.price}
+                                <input className="input input-sm" type="number" min={0} max={MAX_PRICE} step="0.01" value={values.price}
                                        onChange={(event) => set("price", event.target.value)} placeholder="0.00"/>
+                                {values.price !== "" && !(price > 0) && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">El precio debe ser mayor que cero.</span>}
+                                {price > MAX_PRICE && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">{MAX_PRICE_MESSAGE}</span>}
                             </label>
                         )}
                         {taxesEnabled && <label className={editing ? "col-span-2 block" : "block"}>
@@ -237,7 +238,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
                                 <span>
                                     <strong className="block text-sm" style={{color: "var(--text-primary)"}}>Cobro automático</strong>
                                     <span className="text-xs" style={{color: "var(--text-secondary)"}}>
-                                        Cada día de pago se factura solo a todos los estudiantes inscritos del periodo actual.
+                                        Cada día de pago se factura solo a todos los estudiantes inscritos del año escolar actual.
                                     </span>
                                 </span>
                             </label>
@@ -261,7 +262,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
                     {!datesValid && <p className="text-xs text-[var(--danger)]">La fecha final no puede ser anterior a la inicial.</p>}
                 </Group>
 
-                <Group title="Límite por estudiante" hint="Cuántas veces se le puede cobrar a un mismo estudiante en el periodo escolar.">
+                <Group title="Límite por estudiante" hint="Cuántas veces se le puede cobrar a un mismo estudiante en el año escolar.">
                     <div className="grid grid-cols-3 gap-2">
                         <Choice active={values.limitMode === "unlimited"} disabled={locked} onClick={() => set("limitMode", "unlimited")}
                                 title="Sin límite"/>

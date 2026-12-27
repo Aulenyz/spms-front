@@ -12,8 +12,10 @@ import {Pager} from "../../components/io/input/Pager.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
-import {CourseFilter} from "../../domain/filters/course/CourseFilter.tsx";
+import {CourseFilter, CourseFilterValues} from "../../domain/filters/course/CourseFilter.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
+import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
 
 const courseService = CourseService.instance;
 const EMPTY_PAGE: Page<Course> = Pagination.empty<Course>();
@@ -34,30 +36,25 @@ export const ListCoursePage = () => {
         return selectedPeriodId ? {...rest, periodId: String(selectedPeriodId)} : rest;
     }, [filters, selectedPeriodId]);
 
-    const {data: courses = EMPTY_PAGE} = useQuery({
+    const coursesQuery = useQuery({
         queryKey: queryKeys.courses.list({filters: queryFilters, pagination}),
         queryFn: ({signal}) => courseService.withSignal(signal).getAll(queryFilters, pagination),
         enabled: periodResolved,
         placeholderData: keepPreviousData,
     });
+    const courses = coursesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(coursesQuery, "No se pudieron cargar los cursos");
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
     const handlePageSizeChange = (size: number) => setPagination((prev) => ({...prev, page: 0, size}));
 
-    const handleUpdateFilter = useCallback((incoming: KeyValueOf<string>) => {
-        const nextFilters = {...incoming};
-
-        if (!incoming.periodId) {
-            delete nextFilters.periodId;
-            setChosenPeriodId(null);
-        } else {
-            setChosenPeriodId(Number(incoming.periodId));
-        }
-
-        if (!incoming.specializationId) delete nextFilters.specializationId;
-        if (!incoming.name) delete nextFilters.name;
-        nextFilters.active = String(incoming.active ?? true);
+    const handleUpdateFilter = useCallback((incoming: CourseFilterValues) => {
+        const nextFilters: KeyValueOf<string> = {active: String(incoming.active ?? true)};
+        if (incoming.periodId) nextFilters.periodId = String(incoming.periodId);
+        if (incoming.specializationId) nextFilters.specializationId = incoming.specializationId;
+        if (incoming.name) nextFilters.name = incoming.name;
+        setChosenPeriodId(incoming.periodId ? Number(incoming.periodId) : null);
 
         setFilters(nextFilters);
         setPagination((prev) => ({...prev, page: 0}));
@@ -67,19 +64,18 @@ export const ListCoursePage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Cursos"
-                description="Consulta cursos creados por periodo, estado y área especializada desde una sola vista."
+                description="Consulta cursos creados por año escolar, estado y área especializada desde una sola vista."
             />
 
             <DataTableCard
                 title="Listado de cursos"
-                description="Listado de cursos, filtra por periodo, estado, área y nombre"
                 filters={<CourseFilter onFilter={handleUpdateFilter} selectedPeriodId={selectedPeriodId}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courses}/>}
             >
-                {courses.content.length === 0 ? (
+                {fallback ?? (courses.content.length === 0 ? (
                     <EmptyState
                         title="No hay cursos para mostrar"
-                        description="Cambia el periodo o los filtros para ver otros registros."
+                        description="Cambia el año escolar o los filtros para ver otros registros."
                         icon="fa-book"
                     />
                 ) : (
@@ -98,10 +94,7 @@ export const ListCoursePage = () => {
                                           style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
                                         Sección {course.division ?? "-"}
                                     </span>
-                                    <span
-                                        className={`h-2.5 w-2.5 rounded-full ${course.active ? "bg-green-500" : "bg-red-500"}`}
-                                        title={course.active ? "Activo" : "Inactivo"}
-                                    />
+                                    <StatusBadge active={course.active}/>
                                 </div>
 
                                 <div className="mt-4 min-h-0 flex-1">
@@ -125,7 +118,7 @@ export const ListCoursePage = () => {
                             </Link>
                         ))}
                     </div>
-                )}
+                ))}
             </DataTableCard>
         </div>
     );

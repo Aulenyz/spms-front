@@ -10,6 +10,7 @@ import {evaluationSchemeSchema, EvaluationSchemeFormValues} from "../../schemas/
 import {apiErrorMessage} from "../../utils/apiError.ts";
 import {Button} from "../../components/ui/Button.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
+import {DiscardChangesDialog} from "../../components/overlay/DiscardChangesDialog.tsx";
 import {ErrorNotice} from "./ConfigField.tsx";
 import {EVALUATION_SCHEMES_KEY} from "./evaluationSchemeConstants.ts";
 import {SchemeAttendanceTab} from "./SchemeAttendanceTab.tsx";
@@ -65,10 +66,15 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
         setFormError(null);
     };
 
-    const close = () => {
-        if (isDirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
+    const [confirmingClose, setConfirmingClose] = useState(false);
+    const leave = () => {
+        setConfirmingClose(false);
         discard();
         setEditing(null);
+    };
+    const close = () => {
+        if (isDirty) setConfirmingClose(true);
+        else leave();
     };
 
     /** La validación se guarda sola al marcar la casilla de su tarjeta, con el resto de valores ya guardados. */
@@ -89,7 +95,8 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
     const submit = handleSubmit(async (values) => {
         setFormError(null);
         try {
-            const saved = await service.save(scheme.id, toRequest(values));
+            // La validación no se edita en las secciones: se envía la que el esquema tiene ahora.
+            const saved = await service.save(scheme.id, toRequest({...values, validated: Boolean(scheme.validated)}));
             queryClient.setQueryData<EvaluationScheme[]>(EVALUATION_SCHEMES_KEY,
                 (current) => current?.map((item) => item.id === saved.id ? saved : item));
             reset(toFormValues(saved));
@@ -112,7 +119,7 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                     Solo lectura: tu rol no tiene permiso para editar los esquemas de evaluación.
                 </p>
             )}
-            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {setFormError(null); setEditing(key);}}
+            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {discard(); setEditing(key);}}
                             onValidate={(value) => void validate(value)} validating={validating}/>
 
             <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"}: ${section.label}` : ""} isOpen={Boolean(section)} onClose={close}
@@ -144,6 +151,7 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                         </div>
                     </form>
                 )}
+                <DiscardChangesDialog isOpen={confirmingClose} onKeep={() => setConfirmingClose(false)} onDiscard={leave}/>
             </LeftModal>
         </FormProvider>
     );

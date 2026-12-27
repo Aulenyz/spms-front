@@ -20,4 +20,6 @@ export interface OrganizationInvitation extends BaseModel {
     email: string;
     role?: {name?: string};
     status: "PENDING" | "ACCEPTED" | "CANCELLED";
+    expiresAt?: string;
+    expired?: boolean;
 }

@@ -39,7 +39,7 @@ const daysBetween = (from: string, to: string): number =>
     Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
 
 /**
- * Períodos de evaluación del curso (P1, P2...): los profesores califican cada materia por período y publican
+ * Períodos de evaluación del curso (P1, P2...): los docentes califican cada materia por período y publican
  * desde la app. Son sucesivos y van dentro del año escolar.
  */
 export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
@@ -91,7 +91,7 @@ export const CourseEvaluationPeriods = ({courseId, templateId, canEdit}: {
             title="Períodos de evaluación"
             description={managed
                 ? "Vienen del curso base cada vez que se genera o actualiza el curso. Los que ya pasaron no se pueden cambiar."
-                : "Defínelos aquí, o genera un curso base para que sus cursos nazcan con ellos. Los profesores califican y publican desde la app."}
+                : "Defínelos aquí, o genera un curso base para que sus cursos nazcan con ellos. Los docentes califican y publican desde la app."}
             actions={managed && templateId ? (
                 <Link to={`/courses/templates/${templateId}`} className="btn btn-sm">
                     <i className="fa fa-layer-group"/>Ver curso base

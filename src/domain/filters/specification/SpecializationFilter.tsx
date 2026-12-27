@@ -53,7 +53,7 @@ export const SpecializationFilter = ({onFilter}: { onFilter: (filters: Record<st
             </div>
 
             <div className="w-full sm:w-56">
-                <input
+                <input aria-label="Buscar por nombre"
                     className="input input-sm w-full"
                     type="text"
                     placeholder="Buscar por nombre"

@@ -6,6 +6,7 @@ import {SubjectService} from "../../services/course/SubjectService.ts";
 import {AssistantService} from "../../services/assistant/AssistantService.ts";
 import {useAiAssistant} from "../assistant/useAiAssistant.ts";
 import {AiNoticeMessage} from "../assistant/AiNoticeMessage.tsx";
+import {apiErrorDetail} from "../../utils/apiError.ts";
 
 const subjectService = SubjectService.instance;
 
@@ -107,14 +108,13 @@ export const SubjectForm = ({
                 toast.success("Materia actualizada.");
             } else {
                 await subjectService.createSubject(payload);
-                toast.success("Materia agregada satisfactoriamente.");
+                toast.success("Materia agregada.");
             }
 
             onSaved?.();
             onDone();
         } catch (error) {
-            const message = (error as { message?: string })?.message;
-            toast.error(message?.trim() || "No se pudo guardar la materia.");
+            toast.error(apiErrorDetail(error, "No se pudo guardar la materia."));
         } finally {
             setSubmitting(false);
         }
@@ -165,7 +165,7 @@ export const SubjectForm = ({
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Codigo*
+                    Código*
                 </label>
                 <div className="flex items-center gap-2">
                     <label className="input input-sm min-w-0 flex-1">
@@ -196,9 +196,9 @@ export const SubjectForm = ({
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripcion*
+                    Descripción*
                 </label>
-                <textarea
+                <textarea aria-label="Descripción"
                     className="input h-auto min-h-[120px] w-full resize-none py-3 leading-relaxed"
                     placeholder="Describe la materia"
                     value={values.description}

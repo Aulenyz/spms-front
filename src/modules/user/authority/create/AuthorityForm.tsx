@@ -3,6 +3,7 @@ import {toast} from "react-toastify";
 
 import {AuthorityFormValues} from "../../../../domain/model/user/user.ts";
 import {AuthorityService} from "../../../../services/user/AuthorityService.ts";
+import {apiErrorDetail} from "../../../../utils/apiError.ts";
 
 const authorityService = AuthorityService.instance;
 
@@ -27,8 +28,8 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
     const validateLocal = () => {
         const nextErrors: Partial<Record<keyof AuthorityFormValues, string>> = {};
         if (!values.name.trim()) nextErrors.name = "El nombre es obligatorio.";
-        if (!values.key.trim()) nextErrors.key = "La llave es obligatoria.";
-        else if (!/^[A-Z_]+$/.test(values.key.trim())) nextErrors.key = "Usa solo letras mayusculas y guion bajo.";
+        if (!values.key.trim()) nextErrors.key = "El código es obligatorio.";
+        else if (!/^[A-Z_]+$/.test(values.key.trim())) nextErrors.key = "Usa solo letras mayúsculas y guion bajo.";
         if (!values.description.trim()) nextErrors.description = "La descripción es obligatoria.";
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -52,15 +53,15 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
             }
 
             if (await authorityService.existsByKey(payload.key)) {
-                setErrors((prev) => ({...prev, key: "La llave del permiso ya existe."}));
+                setErrors((prev) => ({...prev, key: "Ya existe un permiso con ese código."}));
                 return;
             }
 
             await authorityService.create("", payload);
             toast.success("Permiso creado con éxito.");
             onSubmit?.();
-        } catch {
-            toast.error("Error creando el permiso.");
+        } catch (error) {
+            toast.error(apiErrorDetail(error, "No se pudo crear el permiso."));
         } finally {
             setSubmitting(false);
         }
@@ -79,7 +80,7 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     Datos principales
                 </div>
                 <div className="mt-1 text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Registra la llave tecnica, el nombre visible y la descripción del permiso.
+                    Registra el código técnico, el nombre visible y la descripción del permiso.
                 </div>
             </div>
 
@@ -91,6 +92,7 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
                     <i className="fa fa-sliders me-1"/>
                     <input
                         placeholder="Nombre del permiso"
+                        maxLength={64}
                         value={values.name}
                         onChange={(event) => setField("name", event.target.value)}
                     />
@@ -100,12 +102,13 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Llave*
+                    Código*
                 </label>
                 <label className="input input-sm w-full">
                     <i className="fa fa-key me-1"/>
                     <input
                         placeholder="EJEMPLO_PERMISO"
+                        maxLength={64}
                         value={values.key}
                         onChange={(event) => setField("key", event.target.value.toUpperCase().replace(/\s+/g, "_"))}
                     />
@@ -115,11 +118,12 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripcion*
+                    Descripción*
                 </label>
-                <textarea
+                <textarea aria-label="Descripción del permiso"
                     className="input min-h-[120px] w-full resize-none py-3"
-                    placeholder="Describe cuando se usa este permiso"
+                    placeholder="Describe cuándo se usa este permiso"
+                    maxLength={255}
                     value={values.description}
                     onChange={(event) => setField("description", event.target.value)}
                 />

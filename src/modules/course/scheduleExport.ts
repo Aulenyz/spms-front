@@ -82,12 +82,12 @@ const roundedRect = (ctx: CanvasRenderingContext2D, x: number, y: number, width:
     ctx.closePath();
 };
 
-/** Alto del texto de una casilla: sus líneas de materia y de profesor. */
+/** Alto del texto de una casilla: sus líneas de materia y de docente. */
 const textHeight = (text: BlockText, unit: number) => text.subject.length * 21 * unit + 4 + text.teacher.length * 18 * unit;
 
 /**
  * Dibuja el horario semanal del curso en una hoja carta apaisada: una fila por franja horaria y una columna por día,
- * con la materia y el profesor de cada clase. Los textos y las filas se agrandan para llenar la hoja. Devuelve null
+ * con la materia y el docente de cada clase. Los textos y las filas se agrandan para llenar la hoja. Devuelve null
  * si el curso no tiene clases.
  */
 export const drawSchedule = ({title, subtitle, assignments}: ScheduleExportInput): HTMLCanvasElement | null => {

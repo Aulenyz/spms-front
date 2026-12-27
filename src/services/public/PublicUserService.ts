@@ -1,5 +1,7 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
 import {DocumentType, PublicRegisterUserFormValues} from "../../domain/model/user/user.ts";
+import {pathSegment} from "../../utils/URIs.ts";
+import {responseError} from "./responseError.ts";
 
 const jsonHeaders = {
     "Content-Type": "application/json",
@@ -13,12 +15,7 @@ const normalizeFetchError = (error: unknown) => {
 
 const parseJson = async <T>(response: Response): Promise<T> => {
     if (!response.ok) {
-        const text = await response.text();
-        try {
-            throw JSON.parse(text);
-        } catch {
-            throw {message: text || response.statusText, status: response.status};
-        }
+        throw await responseError(response);
     }
     return response.json() as Promise<T>;
 };
@@ -70,22 +67,19 @@ export class PublicUserService {
                 headers: jsonHeaders,
                 body: JSON.stringify({token}),
             });
-            if (!response.ok) {
-                const text = await response.text();
-                try {
-                    throw JSON.parse(text);
-                } catch {
-                    throw {message: text || response.statusText, status: response.status};
-                }
-            }
+            if (!response.ok) throw await responseError(response);
         } catch (error) {
             throw normalizeFetchError(error);
         }
     }
 
-    async existsByUsername(username: string): Promise<boolean> {
+    /** Sin sesión, la API solo responde de verdad a quien trae una invitación vigente. */
+    async existsByUsername(username: string, token: string): Promise<boolean> {
+        const segment = pathSegment(username);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
         try {
-            const response = await fetch(`${this.baseURL}/username/${encodeURIComponent(username)}/exists`, {
+            const response = await fetch(`${this.baseURL}/username/${segment}/exists?token=${encodeURIComponent(token)}`, {
                 method: "GET",
                 headers: jsonHeaders,
             });
@@ -96,9 +90,12 @@ export class PublicUserService {
     }
 
     async existsByDocument(document: string, type: DocumentType, token: string): Promise<boolean> {
+        const segment = pathSegment(document);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
         try {
             const response = await fetch(
-                `${this.baseURL}/document/${encodeURIComponent(document)}/type/${encodeURIComponent(type)}/exists?token=${encodeURIComponent(token)}`,
+                `${this.baseURL}/document/${segment}/type/${encodeURIComponent(type)}/exists?token=${encodeURIComponent(token)}`,
                 {
                     method: "GET",
                     headers: jsonHeaders,
@@ -117,14 +114,7 @@ export class PublicUserService {
                 headers: jsonHeaders,
                 body: JSON.stringify(payload),
             });
-            if (!response.ok) {
-                const text = await response.text();
-                try {
-                    throw JSON.parse(text);
-                } catch {
-                    throw {message: text || response.statusText, status: response.status};
-                }
-            }
+            if (!response.ok) throw await responseError(response);
         } catch (error) {
             throw normalizeFetchError(error);
         }

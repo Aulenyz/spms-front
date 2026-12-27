@@ -29,13 +29,13 @@ export const SchoolCalendarControls = memo(() => {
             >
                 <span>
                     {hasActiveSchoolYear
-                        ? (endLabel ? `Finaliza ${endLabel}` : "Año académico activo")
+                        ? (endLabel ? `Finaliza ${endLabel}` : "Año escolar activo")
                         : startLabel ? `Inicia ${startLabel}` : "Inicio automático configurado"}
                 </span>
             </div>}
 
             {ready && !hasActiveSchoolYear && canConfigure && (
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowSchoolYearForm(true)}>
+                <button type="button" className="btn btn-sm btn-primary max-md:hidden" onClick={() => setShowSchoolYearForm(true)}>
                     <i className="fa fa-calendar-plus me-1"/>Iniciar año escolar
                 </button>
             )}
@@ -43,12 +43,20 @@ export const SchoolCalendarControls = memo(() => {
             {canConfigure && (
                 <button
                     type="button"
-                    className="icon-button"
-                    title="Configurar año académico"
+                    className="icon-button max-md:hidden"
+                    title="Configuración"
+                    aria-label="Configuración"
                     onClick={() => setShowSettings(true)}
                 >
                     <i className="fa fa-gear"/>
                 </button>
+            )}
+
+            {/* En teléfono la administración es de solo consulta. */}
+            {ready && (
+                <p className="w-full text-xs md:hidden" style={{color: "var(--text-tertiary)"}}>
+                    {!hasActiveSchoolYear && "Sin año escolar activo. "}La configuración se cambia desde una computadora o tableta.
+                </p>
             )}
 
             {canConfigure && (mountSchoolYear || mountSettings) && (

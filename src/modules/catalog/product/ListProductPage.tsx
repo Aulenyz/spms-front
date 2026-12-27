@@ -18,6 +18,7 @@ import {ProductForm} from "./ProductForm.tsx";
 import {RightModal} from "../../../components/shared/RightModal.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const productService = ProductService.instance;
 const EMPTY_PAGE: Page<Product> = Pagination.empty<Product>();
@@ -90,7 +91,9 @@ export const ListProductPage = () => {
                 ) : undefined}
             >
                 <LoadingContent loading={loading} className="min-h-[280px]">
-                    {products.content.length === 0 ? (
+                    {productsQuery.isError && !productsQuery.data ? (
+                        <LoadError title="No se pudieron cargar los conceptos de pago" error={productsQuery.error} onRetry={() => void productsQuery.refetch()}/>
+                    ) : products.content.length === 0 ? (
                         <EmptyState
                             title="No hay conceptos para mostrar"
                             description="Ajusta los filtros o crea un concepto nuevo."

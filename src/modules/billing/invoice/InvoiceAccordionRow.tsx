@@ -13,6 +13,7 @@ import {VoidDialog} from "../components/VoidDialog.tsx";
 import {invoiceHtml, printHtml} from "../print/printDocuments.ts";
 import {useBillingSettings} from "../useBillingSettings.ts";
 import {RegisterPaymentModal} from "../payment/RegisterPaymentModal.tsx";
+import {resolveLogo} from "../../shared/main/navbarUtils.ts";
 
 const OPEN = [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE];
 
@@ -57,6 +58,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
     const details = detailsQuery.data;
     const isOpen = OPEN.includes(invoice.status);
     const hasPayments = Boolean(details?.payments.some((payment) => payment.status === ReceiptStatus.PAID));
+    const discounted = Number(details?.discountAmount ?? 0) > 0;
 
     const print = async () => {
         setPrinting(true);
@@ -65,7 +67,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                 queryKey: queryKeys.invoices.details(invoice.id),
                 queryFn: () => InvoiceService.instance.details(invoice.id),
             });
-            printHtml(invoiceHtml(loaded, taxesEnabled, {name: organization?.name ?? "", document: organization?.document, logo: organization?.logo}));
+            printHtml(invoiceHtml(loaded, taxesEnabled, {name: organization?.name ?? "", document: organization?.document, logo: resolveLogo(organization?.logo) ?? undefined}));
         } catch {
             toast.error("No se pudo preparar la factura para imprimir.");
         } finally {
@@ -121,29 +123,32 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
             </div>
 
             {open && (
-                <div className="px-3 pb-4">
+                <div className="sticky left-0 w-[100cqw] px-3 pb-4">
                     <div className="rounded-2xl p-4" style={{background: "var(--surface-muted)"}}>
                         {detailsQuery.isPending ? (
                             <p className="text-sm" style={{color: "var(--text-secondary)"}}><i className="fa fa-spinner fa-spin me-2"/>Cargando…</p>
                         ) : details && (
                             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
                                 <Field label="Estudiante">{invoice.student?.name}</Field>
-                                <Field label="Documento">{invoice.student?.document}</Field>
+                                <Field label="Matrícula">{invoice.student?.document}</Field>
                                 <Field label="Facturada a">{invoice.guardian?.name}</Field>
                                 <Field label="Emitida">{formatDate(invoice.emittedAt)}</Field>
                                 <Field label="Pagado">{money.format(invoice.paid)}</Field>
+                                {discounted && <Field label="Descuento">{money.format(details.discountAmount!)}</Field>}
+                                {details.createdBy && <Field label="Creada por">{details.createdBy}</Field>}
                                 <Field label="Origen">{invoice.manual ? "Factura manual" : "Inscripción o cobro automático"}</Field>
                                 {requiresNcf && <Field label="Comprobante fiscal">{invoice.ncf ?? "Sin NCF"}</Field>}
 
                                 <div className="sm:col-span-3 xl:col-span-4">
                                     <dt className="mb-1 text-xs" style={{color: "var(--text-tertiary)"}}>Conceptos</dt>
-                                    <dd className="overflow-hidden rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                                    <dd className="overflow-x-auto rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                                         <table className="w-full text-sm">
                                             <thead>
                                             <tr className="text-xs" style={{color: "var(--text-tertiary)"}}>
                                                 <th className="px-3 py-2 text-left font-semibold">Concepto</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Cant.</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Precio</th>
+                                                {discounted && <th className="px-3 py-2 text-right font-semibold">Descuento</th>}
                                                 {taxesEnabled && <th className="px-3 py-2 text-right font-semibold">Impuesto</th>}
                                                 <th className="px-3 py-2 text-right font-semibold">Importe</th>
                                             </tr>
@@ -154,6 +159,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                                     <td className="px-3 py-1.5 font-semibold" style={{color: "var(--text-primary)"}}>{item.description}</td>
                                                     <td className="px-3 py-1.5 text-right">{Number(item.quantity)}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.unitPrice)}</td>
+                                                    {discounted && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.discountAmount ?? 0)}</td>}
                                                     {taxesEnabled && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.taxAmount)}</td>}
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold" style={{color: "var(--text-primary)"}}>{money.format(item.amount)}</td>
                                                 </tr>
@@ -186,13 +192,17 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                 </div>
 
                                 {details.voidReason && (
-                                    <Field label="Anulada" wide><span style={{color: "var(--danger)"}}>{details.voidReason}</span></Field>
+                                    <Field label="Anulada" wide>
+                                        <span style={{color: "var(--danger)"}}>
+                                            {[details.voidedAt && formatDate(details.voidedAt), details.voidedBy && `por ${details.voidedBy}`, details.voidReason].filter(Boolean).join(" · ")}
+                                        </span>
+                                    </Field>
                                 )}
 
                                 {isOpen && (
                                     <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-3 xl:col-span-4">
                                         {hasAuthority(AuthorityKey.INVOICE_VOID) && !hasPayments && (
-                                            <button type="button" className="btn btn-sm" onClick={() => setVoiding(true)}>
+                                            <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setVoiding(true)}>
                                                 <i className="fa fa-ban"/>Anular factura
                                             </button>
                                         )}

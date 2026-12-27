@@ -11,6 +11,8 @@ import {AccountRecoverService} from "../../../services/account/RecoveryService.t
 import {toast} from "react-toastify";
 import {NavigateFunction, useNavigate} from "react-router-dom";
 import {resolveErrorPath} from "../../errors/resolveErrorPath.ts";
+import {PASSWORD_RULE} from "../../../schemas/passwordPolicy.ts";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const recoveryService: AccountRecoverService = AccountRecoverService.instance;
 export const RecoverPasswordSchema = () => {
@@ -38,19 +40,21 @@ export const RecoverPasswordSchema = () => {
                     navigate(errorPath, {replace: true});
                     return;
                 }
-                toast.error("No se pudo actualizar la contraseña.");
+                // Enlace vencido o contraseña repetida: la API dice cuál
+                toast.error(apiErrorDetail(error, "No se pudo actualizar la contraseña."));
             })
 
     };
     return (
         <Form className="auth-minimal-form" name="Login Form" submit={handleSubmit(doRecoverPassword)}>
             <div className="flex flex-col">
-                <Input label={'Nueva contrasena'} type="password"
+                <Input label={'Nueva contraseña'} type="password"
                        {...register('password')}
                        error={errors.password?.message}/>
+                <p className="mt-1 text-xs text-fg-muted">{PASSWORD_RULE}</p>
             </div>
             <div className="flex flex-col mt-2">
-                <Input label={'Repetir contrasena'} type="password"
+                <Input label={'Repetir contraseña'} type="password"
                        {...register('repeated')}
                        error={errors.repeated?.message}/>
             </div>

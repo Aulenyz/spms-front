@@ -17,6 +17,7 @@ import {DataTableCard} from "../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
 const specializationService = SpecializationService.instance;
 const EMPTY_PAGE: Page<Specialization> = Pagination.empty<Specialization>();
@@ -29,13 +30,15 @@ export const ListSpecializationPage = () => {
     const canEdit = hasAuthority(AuthorityKey.SPECIALIZATION_EDIT);
     const canChangeStatus = hasAuthority(AuthorityKey.SPECIALIZATION_STATUS_UPDATE);
     // Debe coincidir con SPECIALIZATION_FILTER_DEFAULTS: el filtro no emite su valor inicial.
-    const [filters, setFilters] = useState<Record<string, any>>(SPECIALIZATION_FILTER_DEFAULTS);
+    const [filters, setFilters] = useState<Record<string, string>>(SPECIALIZATION_FILTER_DEFAULTS);
     const queryClient = useQueryClient();
-    const {data: specializations = EMPTY_PAGE} = useQuery({
+    const specializationsQuery = useQuery({
         queryKey: queryKeys.specializations.list({filters, pagination}),
         queryFn: ({signal}) => specializationService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const specializations = specializationsQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(specializationsQuery, "No se pudieron cargar las áreas especializadas");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -45,7 +48,7 @@ export const ListSpecializationPage = () => {
         setPagination((prev) => ({...prev, page: 0, size}));
     };
 
-    const handleFilters = useCallback((nextFilters: Record<string, any>) => {
+    const handleFilters = useCallback((nextFilters: Record<string, string>) => {
         setFilters(nextFilters);
         setPagination((prev) => ({...prev, page: 0}));
     }, []);
@@ -55,13 +58,12 @@ export const ListSpecializationPage = () => {
             <PageHeader
                 title="Áreas especializadas"
                 description="Administra las áreas especializadas disponibles."
+                actions={<SpecializationBreadcrumb onCreate={() => setShowModal(true)}/>}
             />
-
-            <SpecializationBreadcrumb onCreate={() => setShowModal(true)}/>
 
             <DataTableCard
                 title="Áreas especializadas"
-                description="Consulta las áreas académica disponible."
+                description="Áreas que ofrece el colegio."
                 filters={<SpecializationFilter onFilter={handleFilters}/>}
                 footer={
                     <Pager
@@ -72,7 +74,7 @@ export const ListSpecializationPage = () => {
                     />
                 }
             >
-                {specializations.content.length === 0 ? (
+                {fallback ?? (specializations.content.length === 0 ? (
                     <EmptyState
                         title="No hay áreas especializadas"
                         description="Ajusta los filtros o agrega una nueva área."
@@ -94,7 +96,7 @@ export const ListSpecializationPage = () => {
                                                         : undefined}/>
                             ))}
                     </div>
-                )}
+                ))}
             </DataTableCard>
 
             <LeftModal

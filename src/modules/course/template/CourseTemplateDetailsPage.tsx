@@ -24,26 +24,28 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {CourseTemplateForm} from "./CourseTemplateForm.tsx";
 import {TemplateSubjectForm} from "./TemplateSubjectForm.tsx";
 import {describeSlots, divisionsOf} from "./schedule.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
 
 const service = CourseTemplateService.instance;
 
 type TabKey = "subjects" | "evaluations";
 const TABS: Array<{ key: TabKey; label: string; icon: string }> = [
-    {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
+    {key: "subjects", label: "Materias y docentes", icon: "fa-book-open"},
     {key: "evaluations", label: "Períodos de evaluación", icon: "fa-clipboard-check"},
 ];
 const message = (error: unknown, fallback: string) =>
     typeof error === "object" && error && typeof (error as { message?: unknown }).message === "string"
         ? (error as { message: string }).message : fallback;
 
-/** Una materia está lista cuando cada sección tiene profesor y al menos una clase. */
+/** Una materia está lista cuando cada sección tiene docente y al menos una clase. */
 const isPlanned = (subject: TemplateSubject, divisions: string[]) => divisions.every((division) => {
     const section = subject.sections.find((item) => item.division === division);
     return Boolean(section?.teacher && section.slots.length);
 });
 
 /**
- * Plantilla de curso: sus materias y, por sección, el profesor y el horario de cada una.
+ * Plantilla de curso: sus materias y, por sección, el docente y el horario de cada una.
  */
 export const CourseTemplateDetailsPage = () => {
     const {id} = useParams<{ id: string }>();
@@ -96,9 +98,9 @@ export const CourseTemplateDetailsPage = () => {
             await service.deleteTemplateSubject(subjectToRemove.id);
             await queryClient.invalidateQueries({queryKey: subjectsKey});
             setSubjectToRemove(null);
-            toast.success("Materia removida del curso base.");
+            toast.success("Materia quitada del curso base.");
         } catch (error) {
-            toast.error(message(error, "No se pudo remover la materia."));
+            toast.error(message(error, "No se pudo quitar la materia."));
         } finally {
             setRemoving(false);
         }
@@ -111,7 +113,7 @@ export const CourseTemplateDetailsPage = () => {
             const locked = (await service.generateCourses(id))?.lockedPeriods ?? [];
             void queryClient.invalidateQueries({queryKey: queryKeys.courses.all});
             setConfirmGenerate(false);
-            toast.success("Curso al día con las materias, profesores y períodos de evaluación del curso base.");
+            toast.success("Curso al día con las materias, docentes y períodos de evaluación del curso base.");
             if (locked.length) toast.info(`${locked.join(", ")} ya ${locked.length === 1 ? "está cursado y no se cambió" : "están cursados y no se cambiaron"}. Solo se actualizan los períodos nuevos.`,
                 {autoClose: 9000});
         } catch (error) {
@@ -138,8 +140,11 @@ export const CourseTemplateDetailsPage = () => {
     };
 
     if (templateQuery.isLoading) return <LoadingContent loading className="py-16"/>;
-    if (!template || !id) return <EmptyState title="No se encontró el curso base"
-                                             description="Vuelve al listado e intenta nuevamente." icon="fa-layer-group"/>;
+    if (!template || !id) {
+        return templateQuery.isError && !isNotFound(templateQuery.error)
+            ? <LoadError title="No se pudo cargar el curso base" error={templateQuery.error} onRetry={() => void templateQuery.refetch()}/>
+            : <EmptyState title="No se encontró el curso base" description="Vuelve al listado e intenta nuevamente." icon="fa-layer-group"/>;
+    }
 
     const title = template.name ?? template.specialization?.name ?? "Curso base";
     const active = template.active !== false;
@@ -154,7 +159,7 @@ export const CourseTemplateDetailsPage = () => {
                 {label: "Editar curso base", icon: "fa-pen", visible: canEdit, onSelect: () => setShowEdit(true)},
                 {label: "Generar o actualizar curso", icon: "fa-layer-group", visible: canGenerate && active, onSelect: () => setConfirmGenerate(true)},
                 {
-                    label: active ? "Marcar como inactivo" : "Marcar como activo", icon: "fa-toggle-on", visible: canChangeStatus,
+                    label: active ? "Inactivar" : "Activar", icon: "fa-toggle-on", visible: canChangeStatus,
                     onSelect: () => active ? setConfirmInactivate(true) : toggleStatus(),
                 },
             ]}/>}
@@ -170,13 +175,15 @@ export const CourseTemplateDetailsPage = () => {
         </nav>
 
         {tab === "subjects" && <DetailSection title="Materias"
-                       description="Cada materia con el profesor, los días y el horario de cada sección."
+                       description="Cada materia con el docente, los días y el horario de cada sección."
                        actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing({subject: null})}>
                            <i className="fa fa-plus"/>Agregar materia
                        </button>}>
-            {subjectsQuery.isLoading ? <LoadingContent loading className="py-12"/> : subjects.length === 0 ? (
+            {subjectsQuery.isLoading ? <LoadingContent loading className="py-12"/> : subjectsQuery.isError && !subjectsQuery.data ? (
+                <LoadError title="No se pudieron cargar las materias" error={subjectsQuery.error} onRetry={() => void subjectsQuery.refetch()} compact/>
+            ) : subjects.length === 0 ? (
                 <EmptyState title="Sin materias" icon="fa-book-open"
-                            description="Agrega las materias y, para cada sección, su profesor, días y horario."/>
+                            description="Agrega las materias y, para cada sección, su docente, días y horario."/>
             ) : (
                 <ul className="space-y-3">
                     {subjects.map((subject) => (
@@ -213,7 +220,7 @@ export const CourseTemplateDetailsPage = () => {
             <div className="space-y-4">
                 <p className="text-sm" style={{color: "var(--text-secondary)"}}>
                     Se crean las secciones de <strong style={{color: "var(--text-primary)"}}>{title}</strong> que falten en el año
-                    escolar y las que ya existen se ponen al día con este curso base: materias, profesores y períodos de evaluación.
+                    escolar y las que ya existen se ponen al día con este curso base: materias, docentes y períodos de evaluación.
                 </p>
                 <p className="flex gap-2 rounded-xl p-3 text-sm" style={{background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
                     <i className="fa fa-lock mt-0.5" style={{color: "var(--text-tertiary)"}}/>
@@ -250,12 +257,12 @@ export const CourseTemplateDetailsPage = () => {
             </div>
         </CenterModal>
 
-        <CenterModal title="Remover materia" isOpen={Boolean(subjectToRemove)}
+        <CenterModal title="Quitar materia" isOpen={Boolean(subjectToRemove)}
                      onClose={() => !removing && setSubjectToRemove(null)} className="max-w-md">
             <div className="space-y-5">
                 <p className="text-sm" style={{color: "var(--text-secondary)"}}>
                     ¿Quitar <strong style={{color: "var(--text-primary)"}}>{subjectToRemove?.name}</strong> de este
-                    curso base, con sus profesores y horarios? Los cursos dejarán de tenerla cuando se vuelvan a generar.
+                    curso base, con sus docentes y horarios? Los cursos dejarán de tenerla cuando se vuelvan a generar.
                 </p>
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn btn-sm" disabled={removing} onClick={() => setSubjectToRemove(null)}>
@@ -263,7 +270,7 @@ export const CourseTemplateDetailsPage = () => {
                     </button>
                     <button type="button" className="btn btn-sm bg-[var(--danger)] text-white" disabled={removing}
                             onClick={() => void removeSubject()}>
-                        <i className={removing ? "fa fa-spinner fa-spin" : "fa fa-trash"}/>{removing ? "Removiendo..." : "Sí, remover"}
+                        <i className={removing ? "fa fa-spinner fa-spin" : "fa fa-trash"}/>{removing ? "Quitando..." : "Sí, quitar"}
                     </button>
                 </div>
             </div>
@@ -271,7 +278,7 @@ export const CourseTemplateDetailsPage = () => {
     </div>;
 };
 
-/** Materia con su plan por sección: profesor y días y horas de clase. */
+/** Materia con su plan por sección: docente y días y horas de clase. */
 const SubjectRow = ({subject, divisions, canEdit, onEdit, onRemove}: {
     subject: TemplateSubject; divisions: string[]; canEdit: boolean; onEdit: (division?: string) => void; onRemove: () => void;
 }) => {
@@ -290,7 +297,7 @@ const SubjectRow = ({subject, divisions, canEdit, onEdit, onRemove}: {
                 </div>
                 {canEdit && (
                     <div className="flex shrink-0 gap-1">
-                        <button type="button" className="row-action row-action-danger" title="Remover materia" aria-label={`Remover ${subject.name}`} onClick={onRemove}>
+                        <button type="button" className="row-action row-action-danger" title="Quitar materia" aria-label={`Quitar ${subject.name}`} onClick={onRemove}>
                             <i className="fa fa-trash"/>
                         </button>
                     </div>
@@ -323,7 +330,7 @@ const SubjectRow = ({subject, divisions, canEdit, onEdit, onRemove}: {
                                         {section?.teacher
                                             ? <PermittedLink authority={AuthorityKey.USER_DETAILS_VIEW} to={`/users/${section.teacher.id}`}
                                                              className="hover:text-[var(--accent)] hover:underline">{section.teacher.name}</PermittedLink>
-                                            : "Sin profesor"}
+                                            : "Sin docente"}
                                     </p>
                                     {section?.slots.length
                                         ? describeSlots(section.slots).map((line) => <p key={line} className="text-xs" style={{color: "var(--text-secondary)"}}>{line}</p>)

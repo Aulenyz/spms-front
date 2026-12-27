@@ -12,7 +12,7 @@ import {addThreeMonths, configurationValue, dayAfter, tomorrowValue} from "./nav
 import {useSchoolCalendar} from "./useSchoolCalendar.ts";
 import {useCurrentOrganization} from "./navbarQueries.ts";
 
-type SettingsCategory = "schoolYear" | "courses" | "billing";
+type SettingsCategory = "schoolYear" | "courses" | "billing" | "assistant";
 
 const SETTINGS_ORDER = [
     "AUTO_CREATE_SCHOOL_YEAR", "SCHOOL_YEAR_START_DATE", "SCHOOL_YEAR_END_DATE", "AUTO_CREATE_COURSES",
@@ -21,26 +21,31 @@ const SETTINGS_ORDER = [
 const BILLING_SETTINGS = ["ENROLLMENT_REQUIRES_PAYMENT", "INVOICE_DUE_DAYS", "TAXES_ENABLED", "INVOICE_REQUIRES_NCF", "INVOICE_PREFIX"];
 
 const CATEGORIES: {key: SettingsCategory; label: string; icon: string; description: string}[] = [
-    {key: "schoolYear", label: "Año académico", icon: "fa-calendar-days", description: "Define el inicio y la finalización del próximo período académico."},
-    {key: "courses", label: "Cursos", icon: "fa-book", description: "Configura cómo se crean los cursos de cada período."},
+    {key: "schoolYear", label: "Año escolar", icon: "fa-calendar-days", description: "Define el inicio y el final del próximo año escolar."},
+    {key: "courses", label: "Cursos", icon: "fa-book", description: "Configura cómo se crean los cursos de cada año escolar."},
     {key: "billing", label: "Facturación", icon: "fa-file-invoice-dollar", description: "Cómo se cobra la inscripción y cómo se numeran las facturas."},
+    {key: "assistant", label: "Inteligencia artificial", icon: "fa-wand-magic-sparkles", description: "Decide si el colegio usa las funciones de IA."},
 ];
 
 const categoryOf = (name: string): SettingsCategory => {
     if (BILLING_SETTINGS.includes(name)) return "billing";
     if (name === "AUTO_CREATE_COURSES") return "courses";
+    if (name === "AI_ENABLED") return "assistant";
     return "schoolYear";
 };
 
 const settingPresentation = (configuration: OrganizationConfiguration) => {
+    if (configuration.name === "AI_ENABLED") {
+        return {label: "Usar inteligencia artificial", icon: "fa-wand-magic-sparkles", help: "El asistente Aula y las sugerencias de texto solo funcionan con esta opción activa."};
+    }
     if (configuration.name === "AUTO_CREATE_SCHOOL_YEAR") {
-        return {label: "Generar automáticamente", icon: "fa-rotate", help: "Al llegar la fecha final, crea el siguiente año académico y conserva el mismo rango desplazado un año."};
+        return {label: "Generar automáticamente", icon: "fa-rotate", help: "Al llegar la fecha final, crea el siguiente año escolar y conserva el mismo rango desplazado un año."};
     }
     if (configuration.name === "SCHOOL_YEAR_START_DATE") {
-        return {label: "Inicio del próximo año escolar", icon: "fa-calendar-day", help: "Puedes ajustar esta fecha sin modificar el período que está activo."};
+        return {label: "Inicio del próximo año escolar", icon: "fa-calendar-day", help: "Puedes ajustar esta fecha sin modificar el año escolar activo."};
     }
     if (configuration.name === "SCHOOL_YEAR_END_DATE") {
-        return {label: "Fin del año escolar", icon: "fa-calendar-check", help: "Marca el cierre del próximo período académico."};
+        return {label: "Fin del año escolar", icon: "fa-calendar-check", help: "Marca el cierre del próximo año escolar."};
     }
     if (configuration.name === "ENROLLMENT_REQUIRES_PAYMENT") {
         return {label: "La inscripción requiere pago", icon: "fa-user-check", help: "Si está activo, el estudiante queda pendiente hasta pagar la factura de inscripción. Si no, queda inscrito de inmediato y la factura queda por cobrar."};
@@ -65,7 +70,7 @@ type SettingsModalProps = {
     onClose: () => void;
 };
 
-/** Modal de configuración de la organización (año académico, cursos y facturación). */
+/** Modal de configuración de la organización (año escolar, cursos y facturación). */
 export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const queryClient = useQueryClient();
     const {canConfigure, configurationQuery, settings, currentPeriod, automaticSchoolYear} = useSchoolCalendar();
@@ -96,6 +101,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
             );
             void queryClient.invalidateQueries({queryKey: queryKeys.organizationConfiguration.all});
             void queryClient.invalidateQueries({queryKey: ["billing", "settings"]});
+            void queryClient.invalidateQueries({queryKey: ["assistant", "status"]});
             toast.success(successMessage);
         } catch (error) {
             toast.error((error as { message?: string })?.message ?? errorMessage);
@@ -115,8 +121,8 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const updateIntegerSetting = async (configuration: OrganizationConfiguration, value: string) => {
         setDaysDraft(null);
         const days = Number(value);
-        if (value.trim() === "" || !Number.isInteger(days) || String(days) === configuration.value) return;
-        if (days < 0 || days > 120) {
+        if (String(days) === configuration.value) return;
+        if (value.trim() === "" || !Number.isInteger(days) || days < 0 || days > 120) {
             toast.error("Los días para pagar deben estar entre 0 y 120.");
             return;
         }
@@ -126,6 +132,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const updateTextSetting = async (configuration: OrganizationConfiguration, value: string) => {
         setPrefixDraft(null);
         const next = value.trim().toUpperCase();
+        if (!next) toast.error("El prefijo necesita al menos una letra; se mantiene el anterior.");
         if (!next || next === configuration.value) return;
         await saveSetting(configuration, next, "Prefijo de factura actualizado.", "No se pudo guardar el prefijo.");
     };
@@ -140,6 +147,9 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
         configuration.name === "AUTO_CREATE_SCHOOL_YEAR" || (automaticSchoolYear && configuration.dataType === "DATE"));
     const courseSettings = visibleSettings.filter((configuration) => configuration.name === "AUTO_CREATE_COURSES");
     const billingSettings = visibleSettings.filter((configuration) => BILLING_SETTINGS.includes(configuration.name));
+    const assistantSettings = visibleSettings.filter((configuration) => configuration.name === "AI_ENABLED");
+    // La API solo entrega AI_ENABLED a quien puede cambiarlo
+    const categories = CATEGORIES.filter((category) => category.key !== "assistant" || settings.some((item) => item.name === "AI_ENABLED"));
 
     const renderSettingRows = (configurations: OrganizationConfiguration[]) => configurations.map((configuration, index) => (
         <div
@@ -154,7 +164,9 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                 </span>
                 <div>
                     <strong className="block text-sm" style={{color: "var(--text-primary)"}}>{settingPresentation(configuration).label}</strong>
-                    <p className="mt-1 max-w-xl text-sm leading-5" style={{color: "var(--text-secondary)"}}>{configuration.description}</p>
+                    {/* La descripción de las fechas que envía la API habla del año actual; estas son del próximo. */}
+                    {configuration.dataType !== "DATE" &&
+                        <p className="mt-1 max-w-xl text-sm leading-5" style={{color: "var(--text-secondary)"}}>{configuration.description}</p>}
                     <p className="mt-2 text-xs" style={{color: "var(--text-tertiary)"}}>{settingPresentation(configuration).help}</p>
                 </div>
             </div>
@@ -194,7 +206,10 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                     maxLength={6}
                     value={prefixDraft ?? configuration.value ?? ""}
                     disabled={settingsLoading || !canConfigure}
-                    onChange={(event) => setPrefixDraft(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())}
+                    onChange={(event) => {
+                        if (/[^a-zA-Z]/.test(event.target.value)) toast.info("El prefijo solo admite letras, sin espacios ni números.", {toastId: "invoice-prefix"});
+                        setPrefixDraft(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase());
+                    }}
                     onBlur={(event) => void updateTextSetting(configuration, event.target.value)}
                     onKeyDown={(event) => {
                         if (event.key === "Enter") event.currentTarget.blur();
@@ -231,7 +246,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                     </label>
 
                     <div className="mt-5 space-y-1">
-                        {CATEGORIES.map((category) => {
+                        {categories.map((category) => {
                             const selected = settingsCategory === category.key;
                             return (
                                 <button key={category.key} type="button" onClick={() => setSettingsCategory(category.key)}
@@ -256,7 +271,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                             </span>
                             <div className="min-w-0">
                                 <strong className="block truncate text-xs"
-                                        style={{color: "var(--text-primary)"}}>{currentOrg?.name ?? "Organización actual"}</strong>
+                                        style={{color: "var(--text-primary)"}}>{currentOrg?.name ?? "Colegio actual"}</strong>
                                 <span className="block truncate text-[11px]"
                                       style={{color: "var(--text-tertiary)"}}>Configuración independiente</span>
                             </div>
@@ -307,9 +322,15 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                                 {renderSettingRows(courseSettings)}
                             </div>
                             <p className="mt-3 px-1 text-xs leading-5" style={{color: "var(--text-tertiary)"}}>
-                                Si esta opción está desactivada, puedes usar “Agregar cursos” desde los detalles de cada
-                                plantilla.
+                                Si esta opción está desactivada, puedes usar “Generar o actualizar curso” en cada curso
+                                base.
                             </p>
+                        </section>}
+
+                        {assistantSettings.length > 0 && <section aria-label="Inteligencia artificial">
+                            <div className="overflow-hidden rounded-2xl border" style={{borderColor: "var(--border-soft)"}}>
+                                {renderSettingRows(assistantSettings)}
+                            </div>
                         </section>}
 
                         {billingSettings.length > 0 && <section aria-labelledby="billing-settings-title">

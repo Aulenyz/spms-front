@@ -50,7 +50,7 @@ export const EvaluationSchemesPage = () => {
                 </ErrorNotice>
             ) : !scheme ? (
                 <EmptyState icon="fa-scale-unbalanced" title="No hay esquemas de evaluación"
-                            description="Los esquemas se crean con los niveles educativos de la organización."/>
+                            description="Los esquemas se crean con los niveles educativos del colegio."/>
             ) : (
                 <>
                     <nav className="section-tabs w-fit max-w-full overflow-x-auto" role="tablist" aria-label="Nivel educativo">

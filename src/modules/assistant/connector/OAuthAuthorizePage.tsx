@@ -123,7 +123,7 @@ export const OAuthAuthorizePage = () => {
                             <>
                                 <p className="text-center text-sm text-fg-secondary">
                                     <strong className="text-fg">{client.data?.name}</strong> quiere conectarse a Aula en{" "}
-                                    <strong className="text-fg">{organization.data?.name ?? "tu organización"}</strong>.
+                                    <strong className="text-fg">{organization.data?.name ?? "tu colegio"}</strong>.
                                 </p>
                                 <ul className="space-y-1.5 rounded-ds-lg border border-line bg-surface-soft p-3 text-sm text-fg-secondary">
                                     <li><i className="fa fa-check me-2 text-status-success" aria-hidden="true"/>Consultar cobros, facturas y pagos</li>
@@ -143,8 +143,8 @@ export const OAuthAuthorizePage = () => {
                             <Button className="flex-1" variant="secondary" onClick={cancel} disabled={busy}>Cancelar</Button>
                         </div>
                         <p className="text-center text-xs text-fg-secondary">
-                            ¿Otra organización?{" "}
-                            <button type="button" className="font-semibold underline" onClick={switchOrganization}>Cambiar de organización</button>
+                            ¿Otro colegio?{" "}
+                            <button type="button" className="font-semibold underline" onClick={switchOrganization}>Cambiar de colegio</button>
                         </p>
                     </>
                 )}

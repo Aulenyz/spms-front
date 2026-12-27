@@ -7,9 +7,9 @@ import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 
 const placeholders: Record<string, string> = {
-    firstname: 'Ingrese el nombre',
-    lastname: 'Ingrese el apellido',
-    document: 'Ingrese el documento',
+    firstname: 'Escribe el nombre',
+    lastname: 'Escribe el apellido',
+    document: 'Escribe la matrícula',
 }
 
 const useStatusFilter: Array<SelectOption> = [
@@ -41,7 +41,7 @@ const SearchByOptions: Array<SelectOption> = [
         value: 'lastname'
     },
     {
-        description: 'Documento',
+        description: 'Matrícula',
         value: 'document'
     }
 ];

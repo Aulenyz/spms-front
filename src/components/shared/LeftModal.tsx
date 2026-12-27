@@ -10,10 +10,13 @@ export type LeftModalParams = {
     onClose: VoidFunction;
 };
 
-/** Adaptador con la API histórica sobre `Drawer` (foco atrapado, Escape, aria-modal y retorno de foco). */
+/**
+ * Adaptador con la API histórica sobre `Drawer` (foco atrapado, Escape, aria-modal y retorno de foco).
+ * Los paneles de crear y editar entran siempre por la derecha, también los que aún usan este nombre.
+ */
 export const LeftModal = ({title, isOpen, backdrop = true, className, children, onClose}: LeftModalParams) => (
     <Drawer
-        side="left"
+        side="right"
         open={isOpen}
         onOpenChange={(open) => !open && onClose()}
         title={title}

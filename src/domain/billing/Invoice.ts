@@ -30,11 +30,19 @@ export interface EnrollmentPreview {
     billedTo?: string;
     resultingStatus: EnrollmentStatus;
     problems: string[];
+    /** Cosas a confirmar con la familia que no impiden inscribir. */
+    warnings: string[];
+    /** La inscripción ya facturada en el año: no se cobra otra vez. */
+    chargedInvoiceId?: number;
+    chargedInvoiceNumber?: string;
+    chargedInvoiceDue?: number;
 }
 
 export interface EnrollmentResult {
     enrollment: Enrollment;
     invoice: InvoiceSummary;
+    /** `false` si la inscripción ya estaba facturada en el año e `invoice` es esa factura. */
+    newCharge: boolean;
 }
 
 /** Fecha de hoy en la hora local (yyyy-mm-dd); toISOString daría el día siguiente por la noche. */
@@ -134,6 +142,7 @@ export interface InvoiceItem {
     taxAmount: number;
     amount: number;
     chargeDate?: string;
+    discountAmount?: number;
 }
 
 export interface InvoicePayment {
@@ -155,6 +164,11 @@ export interface InvoiceDetails {
     voidReason?: string;
     items: InvoiceItem[];
     payments: InvoicePayment[];
+    discountAmount?: number;
+    /** Sin autor en los cargos automáticos y en las facturas anteriores a su registro. */
+    createdBy?: string;
+    voidedBy?: string;
+    voidedAt?: string;
 }
 
 export interface Receipt {
@@ -175,6 +189,7 @@ export interface ReceiptDetails {
     notes?: string;
     voidReason?: string;
     voidedAt?: string;
+    voidedBy?: string;
     receivedBy?: string;
     receivedById?: number;
     organization: {name: string; document?: string; logo?: string};
@@ -190,6 +205,7 @@ export interface ReceiptConcept {
     quantity: number;
     unitPrice: number;
     amount: number;
+    discountAmount?: number;
 }
 
 export interface AccountBalance {
@@ -262,7 +278,8 @@ export interface CheckoutValues {
     notes?: string;
     discount?: number;
     /** Al precio del concepto; en la caja no se cambia. Un concepto periódico usa `quantity` como periodos. */
-    items: {productId: number; quantity: number}[];
+    /** `firstChargeDate`: primer período que se paga; la API rechaza el cobro si ya no es el siguiente. */
+    items: {productId: number; quantity: number; firstChargeDate?: string}[];
     invoiceIds: number[];
     /** Inscribe al estudiante en este curso y cobra la inscripción primero. */
     enrollCourseId?: number;

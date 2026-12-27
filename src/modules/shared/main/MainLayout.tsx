@@ -14,7 +14,19 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 // El asistente es opcional y no debe bloquear el pintado del shell.
 const AssistantChat = lazyPage(() => import("../../assistant/AssistantChat.tsx"), "AssistantChat");
 
+/** Pantallas de una sola ruta: su nombre y la sección del menú a la que pertenecen. */
+const SIMPLE_PAGES = [
+    {path: "/excuses", title: "Excusas", subtitle: "Gestión académica"},
+    {path: "/alerts", title: "Alertas académicas", subtitle: "Gestión académica"},
+    {path: "/school-profile", title: "Perfil del colegio", subtitle: "Configuración académica"},
+    {path: "/evaluation-schemes", title: "Esquemas de evaluación", subtitle: "Configuración académica"},
+    {path: "/organizations", title: "Organizaciones", subtitle: "Configuración del sistema"},
+];
+
 const resolvePageMeta = (pathname: string) => {
+    const simplePage = SIMPLE_PAGES.find((page) => pathname.startsWith(page.path));
+    if (simplePage) return simplePage;
+
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
         return {title: "Detalles", subtitle: "Cursos base"};
     }
@@ -87,6 +99,12 @@ const resolvePageMeta = (pathname: string) => {
 
 const buildBreadcrumbs = (pathname: string): Array<{label: string; to?: string}> => {
     // Breadcrumbs are hierarchical for navigation (no "volver" wording).
+    const simplePage = SIMPLE_PAGES.find((page) => pathname.startsWith(page.path));
+    if (simplePage) {
+        const root = {label: simplePage.title, to: simplePage.path};
+        return pathname === simplePage.path ? [root] : [root, {label: "Detalles", to: pathname}];
+    }
+
     if (/^\/courses\/templates\/\d+/.test(pathname)) {
         return [
             {label: "Cursos base", to: "/courses/templates"},
@@ -179,8 +197,10 @@ export const MainLayout = () => {
     }
 
     const firstAuthorizedPath = resolveFirstAuthorizedPath(hasAuthority);
+    // Sin ninguna pantalla en la web (por ejemplo, un docente) se explica en lugar de negar el acceso sin más.
+    const noAccess = <Navigate to="/errors/403" replace state={{withoutPages: !firstAuthorizedPath}}/>;
     if (location.pathname === "/") {
-        return <Navigate to={firstAuthorizedPath ?? "/errors/403"} replace/>;
+        return firstAuthorizedPath ? <Navigate to={firstAuthorizedPath} replace/> : noAccess;
     }
 
     const requiredAuthority = resolveRouteAuthority(location.pathname);
@@ -188,7 +208,7 @@ export const MainLayout = () => {
         if (location.pathname === "/home" && firstAuthorizedPath && firstAuthorizedPath !== "/home") {
             return <Navigate to={firstAuthorizedPath} replace/>;
         }
-        return <Navigate to="/errors/403" replace/>;
+        return noAccess;
     }
 
     return (

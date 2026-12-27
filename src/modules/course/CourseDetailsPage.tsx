@@ -6,7 +6,7 @@ import {toast} from "react-toastify";
 import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useDebouncedValue} from "../../hooks/useDebouncedValue.ts";
-import {CourseAcademicAssignment, GradeTypeLabel} from "../../domain/model/course/Course.ts";
+import {CourseAcademicAssignment, GradeType, GradeTypeLabel} from "../../domain/model/course/Course.ts";
 import {CourseService} from "../../services/course/CourseService.ts";
 import {Enrollment} from "../../domain/student/Enrollment.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
@@ -31,17 +31,19 @@ import {CourseWeekSchedule} from "./CourseWeekSchedule.tsx";
 import {CourseEvaluationPeriods} from "./CourseEvaluationPeriods.tsx";
 import {describeSlots} from "./template/schedule.ts";
 import {ExportMenu} from "../../components/ui/ExportMenu.tsx";
+import {ExportExcelButton} from "../../components/ui/data/ExportExcelButton.tsx";
 import {downloadScheduleImage, downloadSchedulePdf, fileNameOf} from "./scheduleExport.ts";
 
 const CourseGradesTab = lazyPage(() => import("./grades/CourseGradesTab.tsx"), "CourseGradesTab");
 const CourseFinalGradesTab = lazyPage(() => import("./grades/CourseFinalGradesTab.tsx"), "CourseFinalGradesTab");
+const StudentDocumentsModal = lazyPage(() => import("./StudentDocumentsModal.tsx"), "StudentDocumentsModal");
 
 
 type TabKey = "subjects" | "schedule" | "evaluations" | "attendance" | "students" | "grades" | "finals";
 
 /** Pestañas con `authority` solo aparecen a quien tiene el permiso. */
 const TABS: Array<{ key: TabKey; label: string; icon: string; authority?: AuthorityKey }> = [
-    {key: "subjects", label: "Materias y profesores", icon: "fa-book-open"},
+    {key: "subjects", label: "Materias y docentes", icon: "fa-book-open"},
     {key: "schedule", label: "Horario", icon: "fa-calendar-week"},
     {key: "evaluations", label: "Evaluaciones", icon: "fa-clipboard-check"},
     {key: "students", label: "Estudiantes", icon: "fa-user-graduate"},
@@ -62,24 +64,19 @@ export const CourseDetailsPage = () => {
     const {id} = useParams<{ id: string }>();
     const queryClient = useQueryClient();
     const {hasAuthority} = useAuthContext();
-    /** Asignar materias y profesores es editar la estructura académica, igual que en el curso base. */
+    /** Asignar materias y docentes es editar la estructura académica, igual que en el curso base. */
     const canEditAssignments = hasAuthority(AuthorityKey.COURSE_TEMPLATE_EDIT);
     const [studentTerm, setStudentTerm] = useState("");
     const [studentPagination, setStudentPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [showAssignmentModal, setShowAssignmentModal] = useState(false);
     const [assignmentToEdit, setAssignmentToEdit] = useState<CourseAcademicAssignment | null>(null);
+    const [documentsOf, setDocumentsOf] = useState<Enrollment | null>(null);
+    const canViewReports = hasAuthority(AuthorityKey.REPORTS_VIEW);
     const canViewAttendance = hasAuthority(AuthorityKey.ATTENDANCE_VIEW);
-    const visibleTabs = TABS.filter((item) => !item.authority || hasAuthority(item.authority));
     const [savedTab, setTab] = useState<TabKey>(() => {
         const saved = id ? localStorage.getItem(`course-details-tab-${id}`) : null;
         return TABS.some((item) => item.key === saved) ? saved as TabKey : "subjects";
     });
-    const tab: TabKey = visibleTabs.some((item) => item.key === savedTab) ? savedTab : "subjects";
-
-    useEffect(() => {
-        if (id) localStorage.setItem(`course-details-tab-${id}`, tab);
-    }, [id, tab]);
-
     const courseQuery = useQuery({
         queryKey: [...queryKeys.courses.all, "detail", id],
         queryFn: ({signal}) => courseService.withSignal(signal).getOne(id),
@@ -87,6 +84,16 @@ export const CourseDetailsPage = () => {
         meta: {errorMessage: "No se pudo cargar el detalle del curso."},
     });
     const course = courseQuery.data;
+    const initialLevel = course?.type === GradeType.INITIAL;
+    // Inicial no tiene notas finales numéricas: su resultado está en el acta y el informe de evaluación
+    const visibleTabs = TABS.filter((item) => (!item.authority || hasAuthority(item.authority))
+        && !(item.key === "finals" && initialLevel));
+    const tab: TabKey = visibleTabs.some((item) => item.key === savedTab) ? savedTab : "subjects";
+
+    useEffect(() => {
+        // Sin el curso aún no se sabe qué pestañas tiene: no se pisa la guardada
+        if (id && course) localStorage.setItem(`course-details-tab-${id}`, tab);
+    }, [id, course, tab]);
 
     const debouncedStudentTerm: string = useDebouncedValue(studentTerm.trim(), 250);
     const enrollmentsQuery = useQuery({
@@ -98,7 +105,7 @@ export const CourseDetailsPage = () => {
     });
     const enrollments: Page<Enrollment> = enrollmentsQuery.data ?? EMPTY_ENROLLMENTS;
     const assignments = course?.academicAssignments ?? [];
-    /** Un curso generado desde un curso base no cambia sus materias ni profesores: vienen de allá. */
+    /** Un curso generado desde un curso base no cambia sus materias ni docentes: vienen de allá. */
     const managed = Boolean(course?.templateId);
     const withoutTeacher = assignments.filter((assignment) => !assignment.teacher).length;
     const editableAssignments = !managed && canEditAssignments;
@@ -152,10 +159,12 @@ export const CourseDetailsPage = () => {
                 avatar={course.name}
                 title={title}
                 subtitle={subtitle || "Sin área especializada"}
+                actions={canViewReports && id && <ExportExcelButton label="Acta final" fileName={`acta-${fileNameOf(title)}`}
+                                                                    fetchFile={() => courseService.exportActa(id)}/>}
                 badges={<>
                     <StatusBadge active={course.active}/>
                     <Badge>{`${assignments.length} ${assignments.length === 1 ? "materia" : "materias"}`}</Badge>
-                    {withoutTeacher > 0 && <Badge tone="warning" icon="fa-user-slash">{`${withoutTeacher} sin profesor`}</Badge>}
+                    {withoutTeacher > 0 && <Badge tone="warning" icon="fa-user-slash">{`${withoutTeacher} sin docente`}</Badge>}
                 </>}
             />
 
@@ -168,7 +177,7 @@ export const CourseDetailsPage = () => {
 
                 <Tabs.Content value={tab} className="space-y-4">
             {tab === "subjects" && (
-                <DetailSection title="Materias y profesores" flush
+                <DetailSection title="Materias y docentes" flush
                                actions={managed && course?.templateId ? (
                                    <Button asChild variant="secondary" size="sm">
                                        <Link to={`/courses/templates/${course.templateId}`}><Icon name="fa-layer-group"/>Ver curso base</Link>
@@ -178,11 +187,11 @@ export const CourseDetailsPage = () => {
                                )}>
                     {assignments.length ? (
                         <table className="table-shell">
-                            <caption className="sr-only">Materias y profesores del curso</caption>
+                            <caption className="sr-only">Materias y docentes del curso</caption>
                             <thead>
                             <tr>
                                 <th scope="col">Materia</th>
-                                <th scope="col">Profesor</th>
+                                <th scope="col">Docente</th>
                                 <th scope="col">Horario</th>
                                 {editableAssignments && <th scope="col" className="w-12"><span className="sr-only">Acciones</span></th>}
                             </tr>
@@ -201,7 +210,7 @@ export const CourseDetailsPage = () => {
                                                                className="hover:text-[var(--accent)] hover:underline">{assignment.teacher.name}</PermittedLink>
                                                 <span className="block text-xs text-[var(--text-tertiary)]">{assignment.teacher.email}</span>
                                             </>
-                                            : <span className="text-[var(--warning)]">Sin profesor</span>}
+                                            : <span className="text-[var(--warning)]">Sin docente</span>}
                                     </td>
                                     <td className="text-sm">
                                         {assignment.slots?.length
@@ -210,8 +219,8 @@ export const CourseDetailsPage = () => {
                                     </td>
                                     {editableAssignments && (
                                         <td className="text-right">
-                                            <button type="button" className="row-action" title="Cambiar profesor"
-                                                    aria-label="Cambiar profesor" onClick={() => openAssignmentModal(assignment)}>
+                                            <button type="button" className="row-action" title="Cambiar docente"
+                                                    aria-label="Cambiar docente" onClick={() => openAssignmentModal(assignment)}>
                                                 <i className="fa fa-pen"/>
                                             </button>
                                         </td>
@@ -224,9 +233,9 @@ export const CourseDetailsPage = () => {
                         <div className="p-5">
                             <EmptyState title="Sin materias" icon="fa-book"
                                         description={managed
-                                            ? "Las materias y profesores se definen en el curso base y llegan con \"Generar o actualizar curso\"."
+                                            ? "Las materias y docentes se definen en el curso base y llegan con \"Generar o actualizar curso\"."
                                             : editableAssignments
-                                                ? "Agrega materias y su profesor a este curso."
+                                                ? "Agrega materias y su docente a este curso."
                                                 : "Este curso todavía no tiene materias asignadas."}/>
                         </div>
                     )}
@@ -293,6 +302,7 @@ export const CourseDetailsPage = () => {
                                 <th scope="col">Matrícula</th>
                                 <th scope="col">Estudiante</th>
                                 <th scope="col">Inscripción</th>
+                                {canViewReports && <th scope="col" className="w-12"><span className="sr-only">Documentos</span></th>}
                             </tr>
                             </thead>
                             <tbody>
@@ -300,7 +310,17 @@ export const CourseDetailsPage = () => {
                                 <tr key={enrollment.id}>
                                     <td>{enrollment.student?.document ?? "—"}</td>
                                     <td className="font-semibold text-[var(--text-primary)]">{studentName(enrollment)}</td>
-                                    <td><EnrollmentStatusPill status={enrollment.status}/></td>
+                                    <td><EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/></td>
+                                    {canViewReports && (
+                                        <td className="text-right">
+                                            {enrollment.student && (
+                                                <button type="button" className="row-action" title="Boletín y Registro de Grado"
+                                                        aria-label={`Documentos de ${studentName(enrollment)}`} onClick={() => setDocumentsOf(enrollment)}>
+                                                    <i className="fa fa-file-excel" aria-hidden="true"/>
+                                                </button>
+                                            )}
+                                        </td>
+                                    )}
                                 </tr>
                             ))}
                             </tbody>
@@ -323,6 +343,13 @@ export const CourseDetailsPage = () => {
 
                 </Tabs.Content>
             </Tabs>
+
+            {documentsOf?.student && id && (
+                <Suspense fallback={null}>
+                    <StudentDocumentsModal courseId={id} studentId={documentsOf.student.id!} studentName={studentName(documentsOf)}
+                                           initialLevel={initialLevel} onClose={() => setDocumentsOf(null)}/>
+                </Suspense>
+            )}
 
             <CourseAssignmentModal courseId={id} assignment={assignmentToEdit} open={editableAssignments && showAssignmentModal}
                                    onClose={() => setShowAssignmentModal(false)} onSaved={reloadCourse}/>

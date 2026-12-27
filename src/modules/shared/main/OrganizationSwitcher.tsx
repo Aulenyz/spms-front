@@ -102,7 +102,7 @@ export const OrganizationSwitcher = memo(() => {
     const handleSelect = useCallback((headerValue: string) => {
         switchOrganization(headerValue)
             .then(() => window.location.reload())
-            .catch(() => toast.error("No se pudo cambiar el espacio de trabajo."));
+            .catch(() => toast.error("No se pudo cambiar de colegio."));
     }, [switchOrganization]);
 
     if (organizations.length === 0) return null;
@@ -123,7 +123,7 @@ export const OrganizationSwitcher = memo(() => {
                 }}
                 className="inline-flex items-center gap-2 rounded-[18px] border px-2.5 py-1.5 text-left transition"
                 style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}
-                title={currentOrg?.name ?? "Espacio de trabajo"}
+                title={currentOrg?.name ?? "Colegio"}
             >
                 <div
                     className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-xl border"
@@ -145,9 +145,9 @@ export const OrganizationSwitcher = memo(() => {
             </button>
 
             {organizations.length > 1 && showOrgMenu && (
-                <div className="floating-panel left-0 mt-3 w-[340px]">
+                <div className="floating-panel left-0 mt-3 w-[340px] max-lg:fixed max-lg:inset-x-3 max-lg:top-[68px] max-lg:mt-0 max-lg:w-auto">
                     <div className="floating-panel-header">
-                        {orgLoading ? "Cargando..." : "Espacios de trabajo"}
+                        {orgLoading ? "Cargando..." : "Colegios"}
                     </div>
                     <div className="p-3">
                         <div className="grid gap-2 max-h-[320px] overflow-auto pr-1">

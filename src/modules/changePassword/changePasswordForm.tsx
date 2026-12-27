@@ -8,6 +8,8 @@ import {NavigateFunction, useNavigate} from "react-router-dom";
 import {PasswordInput} from "../../components/io/PasswordInput.tsx";
 import {changePasswordSchema} from "../../contexts/changePassword/changePasswordSchema.ts";
 import {useState} from "react";
+import {AuthService} from "../../services/auth/AuthService.ts";
+import {apiErrorDetail} from "../../utils/apiError.ts";
 
 const changePasswordService: ChangePasswordService = ChangePasswordService.instance;
 export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
@@ -25,13 +27,15 @@ export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
         if (saving) return;
         setSaving(true);
         changePasswordService
-            .create('', params)
-            .then(() => {
-                toast.success('Contrasena cambiada con exito');
+            .change(params)
+            .then(({token}) => {
+                // El cambio cierra las sesiones abiertas: esta sigue con el token que devuelve la API
+                AuthService.instance.replaceToken(token);
+                toast.success('Contraseña actualizada. Se cerraron tus otras sesiones.');
                 onSubmit?.();
                 navigate('/home');
-            }, () => {
-                toast.error('Error cambiando la contrasena');
+            }, (error) => {
+                toast.error(apiErrorDetail(error, 'No se pudo cambiar la contraseña. Revisa la actual e inténtalo de nuevo.'));
             })
             .finally(() => setSaving(false));
     }
@@ -49,19 +53,19 @@ export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
             <div className="grid gap-4">
                 <PasswordInput
-                    label={'Contrasena actual'}
+                    label={'Contraseña actual'}
                     type="password"
                     {...register('currentPassword')}
                     error={errors.currentPassword?.message}
                 />
                 <PasswordInput
-                    label={'Nueva contrasena'}
+                    label={'Nueva contraseña'}
                     type="password"
                     {...register('newPassword')}
                     error={errors.newPassword?.message}
                 />
                 <PasswordInput
-                    label={'Confirmar contrasena'}
+                    label={'Confirmar contraseña'}
                     type="password"
                     {...register('confirmPassword')}
                     error={errors.confirmPassword?.message}

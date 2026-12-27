@@ -12,6 +12,8 @@ import {AuthorityForm} from "./create/AuthorityForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {AuthorityBreadcrumb} from "../../breadcrumb/AuthorityBreadcrumb.tsx";
+import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
+import {localizeAuthority} from "../../../domain/model/user/authorityLabels.ts";
 
 const authorityService: AuthorityService = AuthorityService.instance;
 const EMPTY_PAGE: Page<UserAuthority> = Pagination.empty<UserAuthority>();
@@ -22,11 +24,13 @@ export const AuthorityListPage = () => {
     const [filters, setFilters]: State<KeyValueOf<string>> = useState<KeyValueOf<string>>({});
 
     const queryClient = useQueryClient();
-    const {data: authorities = EMPTY_PAGE} = useQuery({
+    const authoritiesQuery = useQuery({
         queryKey: queryKeys.authorities.list({filters, pagination}),
         queryFn: ({signal}) => authorityService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const authorities = authoritiesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(authoritiesQuery, "No se pudieron cargar los permisos");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -47,20 +51,21 @@ export const AuthorityListPage = () => {
 
             <DataTableCard
                 title="Permisos"
-                description="Gestiona las llaves de acceso disponibles para reglas y acciones del sistema."
+                description="Códigos de permiso disponibles para las reglas y acciones del sistema."
                 filters={<RoleFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={authorities}/>}
             >
                 <table className="table-shell">
                     <thead>
                     <tr>
-                        <th scope="col">Llave</th>
+                        <th scope="col">Código</th>
                         <th scope="col">Nombre</th>
                         <th scope="col">Descripción</th>
                     </tr>
                     </thead>
                     <tbody>
-                    {authorities.content.length === 0 && (
+                    {fallback && <tr><td colSpan={3}>{fallback}</td></tr>}
+                    {!fallback && authorities.content.length === 0 && (
                         <tr>
                             <td colSpan={3}>
                                 <EmptyState
@@ -71,7 +76,7 @@ export const AuthorityListPage = () => {
                             </td>
                         </tr>
                     )}
-                    {authorities.content.map((authority: UserAuthority) => (
+                    {authorities.content.map(localizeAuthority).map((authority) => (
                         <tr key={authority.id}>
                             <td><strong>{authority.key}</strong></td>
                             <td>{authority.name}</td>
@@ -83,7 +88,7 @@ export const AuthorityListPage = () => {
             </DataTableCard>
 
             <LeftModal
-                title="Agregar permiso"
+                title="Nuevo permiso"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
                 className="w-[400px] h-full z-[9999]"

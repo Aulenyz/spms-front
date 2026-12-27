@@ -1,3 +1,4 @@
+import {resolveLogo} from "../../shared/main/navbarUtils.ts";
 import {
     formatDate,
     InvoiceDetails,
@@ -41,7 +42,7 @@ const STYLES = `
 const header = (organization: OrganizationRef, kind: string, number: string, date: string) => `
   <header>
     <div class="org">
-      ${organization.logo ? `<img src="${escape(organization.logo)}" alt="">` : ""}
+      ${resolveLogo(organization.logo) ? `<img src="${escape(resolveLogo(organization.logo))}" alt="">` : ""}
       <div><h1>${escape(organization.name)}</h1>${organization.document ? `<div class="muted">RNC ${escape(organization.document)}</div>` : ""}</div>
     </div>
     <div class="doc"><div class="kind">${kind}</div><div class="number">${escape(number)}</div><div class="muted">${escape(date)}</div></div>
@@ -56,6 +57,7 @@ export const receiptHtml = (details: ReceiptDetails) => {
     const rows = (details.concepts ?? []).map((concept) => `
       <tr><td>${escape(concept.description)}</td><td>${escape(concept.invoiceNumber)}</td><td class="right">${Number(concept.quantity)}</td>
       <td class="right">${money.format(concept.unitPrice)}</td><td class="right">${money.format(concept.amount)}</td></tr>`).join("");
+    const discount = (details.concepts ?? []).reduce((sum, concept) => sum + Number(concept.discountAmount ?? 0), 0);
     const applied = payments.map((payment) => `${escape(payment.invoiceNumber)}: ${money.format(payment.amount)}`).join(" · ");
     return page(`Recibo ${receipt.number}`, `
       ${header(organization, "Recibo de pago", receipt.number, formatDate(receipt.date))}
@@ -69,6 +71,7 @@ export const receiptHtml = (details: ReceiptDetails) => {
         <thead><tr><th>Concepto</th><th>Factura</th><th class="right">Cant.</th><th class="right">Precio</th><th class="right">Importe</th></tr></thead>
         <tbody>${rows}</tbody>
         <tfoot>
+          ${discount > 0 ? `<tr><td colspan="4" class="right">Descuento aplicado en las facturas</td><td class="right">${money.format(discount)}</td></tr>` : ""}
           <tr><td colspan="4" class="right muted">Abonado: ${applied}</td><td></td></tr>
           <tr><td colspan="4" class="right">Total recibido</td><td class="right total">${money.format(receipt.amount)}</td></tr>
         </tfoot>
@@ -100,6 +103,7 @@ export const invoiceHtml = (details: InvoiceDetails, taxesEnabled: boolean, orga
         <tbody>${rows}</tbody>
         <tfoot>
           <tr><td colspan="${span}" class="right">Subtotal</td><td class="right">${money.format(invoice.subtotal)}</td></tr>
+          ${details.discountAmount ? `<tr><td colspan="${span}" class="right">Descuento</td><td class="right">−${money.format(details.discountAmount)}</td></tr>` : ""}
           ${taxesEnabled ? `<tr><td colspan="${span}" class="right">Impuestos</td><td class="right">${money.format(invoice.taxAmount)}</td></tr>` : ""}
           <tr><td colspan="${span}" class="right">Total</td><td class="right total">${money.format(invoice.total)}</td></tr>
           <tr><td colspan="${span}" class="right">Pagado</td><td class="right">${money.format(invoice.paid)}</td></tr>

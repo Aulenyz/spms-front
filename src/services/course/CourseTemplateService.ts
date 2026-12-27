@@ -37,7 +37,7 @@ export class CourseTemplateService extends BaseService<CourseTemplate> {
     }
 
     /**
-     * Crea los cursos del año que falten y pone al día los que existen: materias, profesores y períodos de evaluación.
+     * Crea los cursos del año que falten y pone al día los que existen: materias, docentes y períodos de evaluación.
      * `lockedPeriods` son los períodos que no cambiaron por estar ya cursados (con calificaciones o terminados).
      */
     generateCourses(id: string | number): Promise<{lockedPeriods?: string[]} | null> {
@@ -52,7 +52,7 @@ export class CourseTemplateService extends BaseService<CourseTemplate> {
         return this.get<TemplateSubject[]>(`/${id}/template-subjects`);
     }
 
-    /** Agrega la materia o reemplaza su plan (profesor y horario por sección). */
+    /** Agrega la materia o reemplaza su plan (docente y horario por sección). */
     saveTemplateSubject(id: string | number, request: TemplateSubjectRequest): Promise<TemplateSubject> {
         return this.put<TemplateSubject>(`/${id}/template-subjects`, request);
     }

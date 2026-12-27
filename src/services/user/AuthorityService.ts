@@ -1,6 +1,7 @@
 import {BaseService} from "../BaseService.ts";
 import {UserAuthority} from "../../domain/model/user/user.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
+import {pathSegment} from "../../utils/URIs.ts";
 
 export class AuthorityService extends BaseService<UserAuthority> {
 
@@ -19,12 +20,18 @@ export class AuthorityService extends BaseService<UserAuthority> {
     }
 
     async existsByName(name: string): Promise<boolean> {
-        const res = await this.get<{ result: boolean; }>(`/name/${name}/exists`);
+        const segment = pathSegment(name);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const res = await this.get<{ result: boolean; }>(`/name/${segment}/exists`);
         return res.result;
     }
 
     async existsByKey(key: string): Promise<boolean> {
-        const res = await this.get<{ result: boolean; }>(`/key/${key}/exists`);
+        const segment = pathSegment(key);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const res = await this.get<{ result: boolean; }>(`/key/${segment}/exists`);
         return res.result;
     }
 }

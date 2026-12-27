@@ -4,6 +4,7 @@ import {CenterModal} from "../../../components/shared/CenterModal.tsx";
 import {GradePeriodRef} from "../../../domain/model/course/CompetencyGrades.ts";
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
 import {apiErrorMessage} from "../../../utils/apiError.ts";
+import {formatDayAndMonth} from "../../../utils/dateUtils.ts";
 import {ErrorNotice} from "../../academic/ConfigField.tsx";
 
 const service = CourseGradesService.instance;
@@ -41,7 +42,7 @@ export const DeadlinesModal = ({courseId, period, isOpen, onSaved, onClose}: Pro
     };
 
     return (
-        <CenterModal title="Fechas límite" description={`${period.name}: del ${period.startsAt} al ${period.endsAt}`}
+        <CenterModal title="Fechas límite" description={`${period.name}: del ${formatDayAndMonth(period.startsAt)} al ${formatDayAndMonth(period.endsAt)}`}
                      isOpen={isOpen} className="max-w-md" onClose={() => !busy && onClose()}>
             <form noValidate className="space-y-4" onSubmit={(event) => {
                 event.preventDefault();

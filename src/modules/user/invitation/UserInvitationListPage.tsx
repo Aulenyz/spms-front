@@ -15,6 +15,10 @@ import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {Button} from "../../../components/ui/Button.tsx";
 import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
 import {InvitationBreadcrumb} from "../../breadcrumb/InvitationBreadcrumb.tsx";
+import {InvitationRowActions} from "./InvitationRowActions.tsx";
+import {useAuthContext} from "../../../contexts/AuthContext.tsx";
+import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {formatDate} from "../../../domain/billing/Invoice.ts";
 
 const userInvitationService: UserInvitationService = UserInvitationService.instance;
 const EMPTY_PAGE: Page<UserInvitation> = Pagination.empty<UserInvitation>();
@@ -25,6 +29,8 @@ export const UserInvitationListPage = () => {
     const [showModal, setShowModal]: State<boolean> = useState(false);
 
     const queryClient = useQueryClient();
+    const {hasAuthority} = useAuthContext();
+    const canManage = hasAuthority(AuthorityKey.USER_INVITATION_CREATE);
     const {data: invitations = EMPTY_PAGE, isPending, isError, refetch} = useQuery({
         queryKey: queryKeys.invitations.list({filters, pagination}),
         queryFn: ({signal}) => userInvitationService.withSignal(signal).getAll(filters, pagination),
@@ -63,17 +69,19 @@ export const UserInvitationListPage = () => {
                         <th scope="col">Rol</th>
                         <th scope="col">Estado</th>
                         <th scope="col">Enviado por</th>
+                        <th scope="col">Vence</th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     {isPending && (
                         <tr>
-                            <td colSpan={4}><SkeletonRows rows={5} className="p-4"/></td>
+                            <td colSpan={6}><SkeletonRows rows={5} className="p-4"/></td>
                         </tr>
                     )}
                     {isError && invitations.content.length === 0 && (
                         <tr>
-                            <td colSpan={4}>
+                            <td colSpan={6}>
                                 <EmptyState
                                     variant="error"
                                     title="No se pudieron cargar las invitaciones"
@@ -85,7 +93,7 @@ export const UserInvitationListPage = () => {
                     )}
                     {!isPending && !isError && invitations.content.length === 0 && (
                         <tr>
-                            <td colSpan={4}>
+                            <td colSpan={6}>
                                 <EmptyState
                                     title="No hay invitaciones registradas"
                                     description="Crea una nueva invitación o cambia los filtros para continuar."
@@ -98,8 +106,17 @@ export const UserInvitationListPage = () => {
                         <tr key={userInvitation.id}>
                             <td><strong>{userInvitation.email}</strong></td>
                             <td>{userInvitation.role.name}</td>
-                            <td><UserInvitationStatusPill status={userInvitation.status as InvitationStatus}/></td>
+                            <td><UserInvitationStatusPill status={userInvitation.status as InvitationStatus} expired={userInvitation.expired}/></td>
                             <td>{userInvitation.createdBy.name}</td>
+                            <td>{userInvitation.status === InvitationStatus.PENDING ? formatDate(userInvitation.expiresAt) : "—"}</td>
+                            <td className="text-right">
+                                {canManage && userInvitation.status === InvitationStatus.PENDING && (
+                                    <InvitationRowActions email={userInvitation.email}
+                                                          onResend={() => userInvitationService.resend(userInvitation.id!)}
+                                                          onCancel={() => userInvitationService.cancel(userInvitation.id!)}
+                                                          onDone={() => queryClient.invalidateQueries({queryKey: queryKeys.invitations.all})}/>
+                                )}
+                            </td>
                         </tr>
                     ))}
                     </tbody>

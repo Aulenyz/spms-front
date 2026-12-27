@@ -1,4 +1,4 @@
-import {Navigate, useNavigate, useSearchParams} from "react-router-dom";
+import {Link, Navigate, useNavigate, useSearchParams} from "react-router-dom";
 import {useEffect, useState} from "react";
 
 import {AuthShell} from "../../components/ui/layout/AuthShell.tsx";
@@ -15,6 +15,8 @@ export const RegisterInvitationPage = () => {
     const token = params.get("token")?.trim() ?? "";
     const [validating, setValidating] = useState(true);
     const [isValid, setIsValid] = useState(false);
+    // Por qué no sirve el enlace: usado, anulado, vencido o inválido
+    const [unavailable, setUnavailable] = useState("");
     const [details, setDetails] = useState<UserInvitationRegistrationDetails | null>(null);
 
     useEffect(() => {
@@ -29,8 +31,9 @@ export const RegisterInvitationPage = () => {
                 setDetails(value);
                 setIsValid(true);
             })
-            .catch((error) => {
-                const errorPath = resolveErrorPath(error as {status?: number});
+            .catch((error: {status?: number; message?: string; errorCode?: string}) => {
+                if (error.errorCode?.startsWith("INVITATION_")) setUnavailable(error.message ?? "La invitación ya no está disponible.");
+                const errorPath = resolveErrorPath(error);
                 if (errorPath) {
                     navigate(errorPath, {replace: true});
                     return;
@@ -53,9 +56,28 @@ export const RegisterInvitationPage = () => {
                         <div className="rounded-[22px] border p-5 text-sm font-semibold" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
                             <div className="flex items-center justify-center gap-3">
                                 <i className="fa fa-spinner fa-spin"/>
-                                <span>Validando token de invitación...</span>
+                                <span>Comprobando tu invitación…</span>
                             </div>
                         </div>
+                    </div>
+                }
+            />
+        );
+    }
+
+    if (unavailable) {
+        return (
+            <AuthShell
+                title="Invitación no disponible"
+                description="No se puede completar el registro con este enlace."
+                accentTitle="Pide al colegio que te envíe una invitación nueva."
+                variant="login"
+                form={
+                    <div className="auth-minimal-form">
+                        <p role="alert" className="rounded-[22px] border p-5 text-sm font-semibold" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)", color: "var(--text-primary)"}}>
+                            {unavailable}
+                        </p>
+                        <Link to="/auth/login" className="btn btn-primary flex justify-center">Ir a iniciar sesión</Link>
                     </div>
                 }
             />
@@ -66,10 +88,10 @@ export const RegisterInvitationPage = () => {
 
     return (
         <AuthShell
-            accentTitle="Activa tu cuenta institucional, sube tu foto y configura tus credenciales para entrar al campus."
+            accentTitle="Activa tu cuenta institucional, sube tu foto y configura tus credenciales para entrar al sistema del colegio."
             variant="login"
-            title={details?.existingUser ? "Unirse a organización" : "Completar registro"}
-            description={details?.existingUser ? "Confirma para asociarla a la organización." : "Crea tu acceso con la invitación recibida."}
+            title={details?.existingUser ? "Unirse al colegio" : "Completar registro"}
+            description={details?.existingUser ? "Confirma para asociar tu cuenta al colegio." : "Crea tu acceso con la invitación recibida."}
             form={<RegisterInvitationForm token={token} existingUser={details?.existingUser ? details : undefined}/>} 
         />
     );

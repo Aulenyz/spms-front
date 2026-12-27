@@ -33,6 +33,7 @@ export type AttendanceStudentRow = {
 export type AttendanceSummary = {
     courseId: number;
     courseName: string;
+    courseDivision?: string | null;
     mode: AttendanceMode;
     month: string | null;
     from: string;
@@ -57,6 +58,7 @@ export type AbsenceExcuse = {
     studentName: string;
     courseId: number;
     courseName: string;
+    courseDivision?: string | null;
     startDate: string;
     endDate: string;
     reason: string;
@@ -109,6 +111,7 @@ export type RiskAlert = {
     severity: AlertSeverity;
     courseId: number;
     courseName: string;
+    courseDivision?: string | null;
     studentId: number;
     studentName: string;
     assignmentId: number | null;

@@ -2,6 +2,7 @@ import {BaseService} from "../BaseService.ts";
 import {Optional, PlainValue} from "../../domain/types/steoreotype.ts";
 import {UserRole} from "../../domain/model/user/user.ts";
 import {Page, Pagination} from "../../domain/filters/Page.ts";
+import {pathSegment} from "../../utils/URIs.ts";
 
 export class RoleService extends BaseService<UserRole> {
 
@@ -20,7 +21,10 @@ export class RoleService extends BaseService<UserRole> {
     }
 
     async existsByName(name: string): Promise<boolean> {
-        const res = await this.get<{ result: boolean; }>(`/name/${name}/exists`);
+        const segment = pathSegment(name);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
+        const res = await this.get<{ result: boolean; }>(`/name/${segment}/exists`);
         return res.result;
     }
 

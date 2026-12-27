@@ -152,7 +152,8 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
                 navigate(errorPath, {replace: true});
                 return;
             }
-            setMessage('Usuario o contraseña incorrecto.');
+            // 429: demasiados intentos; la API dice cuánto esperar
+            setMessage(error?.status === 429 && error.message ? error.message : 'Usuario o contraseña incorrectos.');
         }).finally((): void => {
             setLoading(false);
         });
@@ -166,16 +167,27 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
 
     const switchOrganization = useCallback(async (organizationId: string): Promise<TokenInfo> => {
         await queryClient.cancelQueries();
+        const previousId = readCompanyId();
         setRnc(organizationId);
-        const refreshed = await authService.refreshToken();
-        const user = await authService.currentUser();
+        let refreshed: TokenInfo;
+        try {
+            refreshed = await authService.refreshToken();
+        } catch (error) {
+            // El token sigue siendo del colegio anterior: se vuelve a él para no mezclar las dos sesiones.
+            if (previousId) setRnc(previousId);
+            else clearRnc();
+            void queryClient.invalidateQueries();
+            throw error;
+        }
         validatedToken.current = refreshed.token;
         setTokenInfo(refreshed);
-        setCurrent(user);
+        // El token ya es del colegio nuevo; si no se pueden recargar los datos del usuario, se conservan los que había.
+        const user = await authService.currentUser().catch(() => undefined);
+        if (user) setCurrent(user);
         // Los datos en caché pertenecen a la organización anterior: se descartan y se recargan los activos.
         void queryClient.resetQueries();
         return refreshed;
-    }, [queryClient, setRnc]);
+    }, [clearRnc, queryClient, setRnc]);
 
     const authorities: string[] = useMemo(() => tokenInfo?.info?.authorities ?? [], [tokenInfo]);
 

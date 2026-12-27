@@ -1,4 +1,5 @@
-import {useCallback, useEffect, useRef, useState} from "react";
+import {Suspense, useCallback, useEffect, useRef, useState} from "react";
+import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {toast} from "react-toastify";
@@ -14,11 +15,14 @@ import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {SubjectFilter} from "../../domain/filters/course/SubjectFilter.tsx";
 import {SubjectBreadcrumb} from "../breadcrumb/SubjectBreadcrumb.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
+import {ConfirmDialog} from "../../components/overlay/ConfirmDialog.tsx";
 import {SubjectForm} from "./SubjectForm.tsx";
 import {CourseActivePill} from "../../components/io/output/pill/CourseActivePill.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
 
+const SubjectCompetenciesModal = lazyPage(() => import("./SubjectCompetenciesModal.tsx"), "SubjectCompetenciesModal");
 const subjectService = SubjectService.instance;
 const EMPTY_PAGE: Page<Subject> = Pagination.empty<Subject>();
 
@@ -35,15 +39,17 @@ const getApiErrorMessage = (error: unknown) => {
 export const ListSubjectPage = () => {
     const {hasAuthority} = useAuthContext();
     const [pagination, setPagination]: State<Pagination> = useState(Pagination.ofSize(6));
-    const [filters, setFilters] = useState<Record<string, any>>({term: "", active: "true"});
+    const [filters, setFilters] = useState<Record<string, string>>({term: "", active: "true"});
     const [showCreate, setShowCreate] = useState(false);
     const [editing, setEditing] = useState<Subject | null>(null);
+    const [competenciesOf, setCompetenciesOf] = useState<Subject | null>(null);
     const [menuId, setMenuId] = useState<number | null>(null);
     const [togglingId, setTogglingId] = useState<number | null>(null);
+    const [deactivating, setDeactivating] = useState<Subject | null>(null);
     const menuRef = useRef<HTMLDivElement | null>(null);
 
     const queryClient = useQueryClient();
-    const {data: subjects = EMPTY_PAGE} = useQuery({
+    const subjectsQuery = useQuery({
         queryKey: queryKeys.subjects.list({filters, pagination}),
         queryFn: ({signal}) => {
             const active = filters.active === "" ? undefined : filters.active === "true";
@@ -51,6 +57,8 @@ export const ListSubjectPage = () => {
         },
         placeholderData: keepPreviousData,
     });
+    const subjects = subjectsQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(subjectsQuery, "No se pudieron cargar las materias");
 
     useEffect(() => {
         const handler = (event: MouseEvent) => {
@@ -66,12 +74,26 @@ export const ListSubjectPage = () => {
 
     const handlePageSizeChange = (size: number) => setPagination((prev) => ({...prev, page: 0, size}));
 
-    const handleFilters = useCallback((next: Record<string, any>) => {
+    const handleFilters = useCallback((next: Record<string, string>) => {
         setFilters({...next});
         setPagination((prev) => ({...prev, page: 0}));
     }, []);
 
     const refresh = () => void queryClient.invalidateQueries({queryKey: queryKeys.subjects.all});
+
+    const changeStatus = (subject: Subject) => {
+        setTogglingId(subject.id);
+        subjectService
+            .updateStatus(subject.id)
+            .then(() => {
+                toast.success("Estado actualizado satisfactoriamente.");
+                setMenuId(null);
+                setDeactivating(null);
+                refresh();
+            })
+            .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))
+            .finally(() => setTogglingId(null));
+    };
 
     const pagerPage: Page<Subject> = {
         ...subjects,
@@ -90,18 +112,17 @@ export const ListSubjectPage = () => {
                 eyebrow="Gestión académica"
                 title="Materias"
                 description="Consulta materias por nombre, código o descripción y controla su estado."
+                actions={<SubjectBreadcrumb onCreate={() => setShowCreate(true)}/>}
             />
-
-            <SubjectBreadcrumb onCreate={() => setShowCreate(true)}/>
 
             <DataTableCard
                 title="Listado"
-                description="Filtra y revisa las materias registradas en el espacio de trabajo."
+                description="Filtra y revisa las materias registradas en el colegio."
                 filters={<SubjectFilter onFilter={handleFilters}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange}
                                pageSizeOptions={[3, 6, 9]} page={pagerPage}/>}
             >
-                {subjects.content.length === 0 ? (
+                {fallback ?? (subjects.content.length === 0 ? (
                     <EmptyState
                         title="No hay materias para mostrar"
                         description="Prueba otros filtros o crea una nueva materia."
@@ -182,21 +203,14 @@ export const ListSubjectPage = () => {
                                                                 type="button"
                                                                 disabled={togglingId === subject.id}
                                                                 onClick={() => {
-                                                                    setTogglingId(subject.id);
-                                                                    subjectService
-                                                                        .updateStatus(subject.id)
-                                                                        .then(() => {
-                                                                            toast.success("Estado actualizado satisfactoriamente.");
-                                                                            setMenuId(null);
-                                                                            refresh();
-                                                                        })
-                                                                        .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))
-                                                                        .finally(() => setTogglingId(null));
+                                                                    if (!subject.active) return changeStatus(subject);
+                                                                    setMenuId(null);
+                                                                    setDeactivating(subject);
                                                                 }}
                                                                 className="profile-menu-item w-full"
                                                             >
                                                                 <i className="fa fa-toggle-on text-[var(--accent)]"/>
-                                                                <span>{subject.active ? "Marcar como inactiva" : "Marcar como activa"}</span>
+                                                                <span>{subject.active ? "Inactivar" : "Activar"}</span>
                                                             </button>
                                                         )}
                                                     </div>
@@ -213,12 +227,29 @@ export const ListSubjectPage = () => {
                                        style={{color: "var(--text-secondary)"}}>
                                         {subject.description ?? "Sin descripción registrada."}
                                     </p>
+
+                                    {hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_VIEW) && (
+                                        <button type="button" className="btn btn-xs" onClick={() => setCompetenciesOf(subject)}
+                                                aria-label={`Competencias de ${subject.name}`}>
+                                            <i className="fa fa-list-check me-1" aria-hidden="true"/>Competencias
+                                        </button>
+                                    )}
                                 </div>
                             </article>
                         ))}
                     </div>
-                )}
+                ))}
             </DataTableCard>
+
+            {competenciesOf && (
+                <Suspense fallback={null}>
+                    <SubjectCompetenciesModal subject={competenciesOf} onClose={() => setCompetenciesOf(null)}/>
+                </Suspense>
+            )}
+            <ConfirmDialog isOpen={deactivating !== null} title={`Inactivar ${deactivating?.name ?? "materia"}`}
+                           description="Dejará de estar disponible para nuevas asignaciones. Puedes activarla de nuevo."
+                           confirmLabel="Inactivar" loading={togglingId !== null}
+                           onConfirm={() => deactivating && changeStatus(deactivating)} onCancel={() => setDeactivating(null)}/>
 
             <LeftModal
                 title="Nueva materia"

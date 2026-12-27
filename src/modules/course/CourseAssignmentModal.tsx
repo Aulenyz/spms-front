@@ -6,12 +6,9 @@ import {CourseAcademicAssignment} from "../../domain/model/course/Course.ts";
 import {CourseAcademicAssignmentRequest, CourseService} from "../../services/course/CourseService.ts";
 import {Subject} from "../../domain/model/course/Subject.ts";
 import {TeacherOption} from "../../services/course/CourseTemplateService.ts";
+import {apiErrorDetail} from "../../utils/apiError.ts";
 
 const service = CourseService.instance;
-const message = (error: unknown, fallback: string) =>
-    typeof error === "object" && error && typeof (error as {message?: unknown}).message === "string"
-        ? (error as {message: string}).message : fallback;
-
 type AssignmentForm = {uid?: string; subjectId: string; teacherId: string; subject?: Subject; teacher?: TeacherOption};
 const validAssignment = (assignment: AssignmentForm) => Boolean(assignment.subjectId && assignment.teacherId);
 
@@ -29,7 +26,7 @@ export const CourseAssignmentModal = ({courseId, assignment, open, onClose, onSa
 
     const save = async () => {
         if (!courseId || !validAssignment(form)) {
-            toast.error("Selecciona la materia y el profesor.");
+            toast.error("Selecciona la materia y el docente.");
             return;
         }
         setSaving(true);
@@ -40,13 +37,13 @@ export const CourseAssignmentModal = ({courseId, assignment, open, onClose, onSa
             onSaved();
             onClose();
         } catch (error) {
-            toast.error(message(error, "No se pudo guardar la asignación."));
+            toast.error(apiErrorDetail(error, "No se pudo guardar la asignación."));
         } finally {
             setSaving(false);
         }
     };
 
-    return <LeftModal title={assignment?.id ? "Editar materia y profesor" : "Agregar materia y profesor"} isOpen={open}
+    return <LeftModal title={assignment?.id ? "Editar materia y docente" : "Agregar materia y docente"} isOpen={open}
                       onClose={onClose} className="h-full w-[min(620px,100vw)]">
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => {
             event.preventDefault();
@@ -93,8 +90,8 @@ const AssignmentEditor = ({value, index, canRemove, onChange, onRemove}: {
                               onSelect={(selected) => onChange({...value, subjectId: selected?.toString() ?? "", subject: undefined})}
                               className="w-full"/>
             </label>
-            <label><span className="mb-2 block text-sm font-bold">Profesor *</span>
-                <SearchSelect text="Buscar profesor" hasError={false} portal value={value.teacherId || undefined}
+            <label><span className="mb-2 block text-sm font-bold">Docente *</span>
+                <SearchSelect text="Buscar docente" hasError={false} portal value={value.teacherId || undefined}
                               options={teachers.map((teacher) => ({value: teacher.id, description: `${teacher.name} · ${teacher.email}`}))}
                               onSearch={(term) => service.teacherOptions(term).then(setTeachers)}
                               onSelect={(selected) => onChange({...value, teacherId: selected?.toString() ?? "", teacher: undefined})}

@@ -72,7 +72,7 @@ export const SpecializationCard = ({specialization, onEdit, onToggleStatus}: Pro
                         <OptionsMenu label={`Opciones de ${specialization.name}`} items={[
                             {label: "Editar área", icon: "fa-pen", visible: Boolean(onEdit), onSelect: () => onEdit?.()},
                             {
-                                label: specialization.active ? "Marcar como inactiva" : "Marcar como activa", icon: "fa-toggle-on",
+                                label: specialization.active ? "Inactivar" : "Activar", icon: "fa-toggle-on",
                                 visible: Boolean(onToggleStatus), onSelect: () => onToggleStatus?.(),
                             },
                         ]}/>

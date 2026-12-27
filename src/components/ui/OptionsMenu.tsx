@@ -6,6 +6,8 @@ export type OptionsMenuItem = {
     onSelect: () => void | Promise<unknown>;
     /** Se muestra solo si es verdadero (por ejemplo, según el permiso). */
     visible?: boolean;
+    /** Acción que quita acceso o desactiva: se muestra en rojo. */
+    danger?: boolean;
 };
 
 /**
@@ -50,9 +52,9 @@ export const OptionsMenu = ({items, label = "Opciones"}: {items: OptionsMenuItem
                     <div className="floating-panel-header">Opciones</div>
                     <div className="space-y-1 p-2">
                         {shown.map((item) => (
-                            <button key={item.label} type="button" className="profile-menu-item w-full" disabled={running !== null}
+                            <button key={item.label} type="button" className={`profile-menu-item w-full ${item.danger ? "text-[var(--danger)]" : ""}`} disabled={running !== null}
                                     onClick={() => void select(item)}>
-                                <i className={`fa ${running === item.label ? "fa-spinner fa-spin" : item.icon} text-[var(--accent)]`}/>
+                                <i className={`fa ${running === item.label ? "fa-spinner fa-spin" : item.icon} ${item.danger ? "" : "text-[var(--accent)]"}`}/>
                                 <span>{item.label}</span>
                             </button>
                         ))}

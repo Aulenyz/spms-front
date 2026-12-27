@@ -174,7 +174,7 @@ export const BulkUploadStudentPage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Carga masiva"
-                description="Suba su archivo o descargue la plantilla para rellenarla y subirla."
+                description="Descarga la plantilla, complétala y súbela aquí."
             />
             <BulkLoadBreadcrumb
                 onDownload={handleDownloadTemplate}
@@ -184,11 +184,11 @@ export const BulkUploadStudentPage = () => {
             <BulkOptionalColumnsGuide />
 
             {/* DROPZONE CARD */}
-            <div className="border border-slate-200 rounded-xl p-4 bg-white">
+            <div className="surface-card surface-card-content">
                 <div className="flex items-center gap-2 mb-4">
-                    <i className="fa fa-upload text-slate-500" />
-                    <span className="text-sm font-medium text-slate-700">
-                        Cargar archivo de excel (.xlsx)
+                    <i className="fa fa-upload text-fg-secondary" />
+                    <span className="text-sm font-medium text-fg">
+                        Cargar archivo de Excel (.xlsx)
                     </span>
                 </div>
 
@@ -201,43 +201,43 @@ export const BulkUploadStudentPage = () => {
                             flex flex-col items-center justify-center gap-2 py-14 px-6 text-center
                             transition-colors duration-200
                             ${isDragActive
-                                ? 'border-blue-400 bg-blue-50'
-                                : 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50'}
+                                ? 'border-accent bg-accent-soft'
+                                : 'border-line bg-surface hover:border-accent hover:bg-surface-soft'}
                         `}
                     >
                         <input {...getInputProps()} aria-label="Archivo de estudiantes (.xlsx)" />
-                        <i className="fa fa-folder-open text-2xl text-blue-400" />
-                        <p className="text-sm text-slate-600">
-                            Arrastra un archivo .xlsx o haz{' '}
-                            <span className="text-blue-500 underline cursor-pointer">click para cargar</span>
+                        <i className="fa fa-folder-open text-2xl text-accent" />
+                        <p className="text-sm text-fg-secondary">
+                            Arrastra un archivo .xlsx o{' '}
+                            <span className="text-accent underline cursor-pointer">haz clic para elegirlo</span>
                         </p>
-                        <p className="text-xs text-slate-400">
-                            Sólo se permite subir un archivo .xlsx de máximo 10MB.
+                        <p className="text-xs text-fg-muted">
+                            Solo se permite subir un archivo .xlsx de máximo 10 MB.
                         </p>
                     </div>
                 )}
 
                 {/* SUCCESS */}
                 {status === 'success' && fileInfo && (
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-100 bg-white p-4 shadow transition-all duration-200">
+                    <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 shadow transition-all duration-200">
                         <div className="flex items-center gap-4">
                             <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-green-50">
                                 <i className="fa fa-file-excel text-2xl text-green-600" />
                             </div>
                             <div className="flex flex-col gap-0.5">
-                                <p className="text-sm font-semibold text-slate-700 tracking-tight">{fileInfo.name}</p>
-                                <p className="text-xs font-medium text-slate-400">{fileInfo.sizeKb} KB</p>
+                                <p className="text-sm font-semibold text-fg tracking-tight">{fileInfo.name}</p>
+                                <p className="text-xs font-medium text-fg-muted">{fileInfo.sizeKb} KB</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-4">
                             {validating ? (
-                                <span className="flex items-center gap-2 text-sm font-medium text-slate-500" role="status">
-                                    <i className="fa fa-spinner fa-spin text-blue-400" aria-hidden="true" />
+                                <span className="flex items-center gap-2 text-sm font-medium text-fg-secondary" role="status">
+                                    <i className="fa fa-spinner fa-spin text-accent" aria-hidden="true" />
                                     Validando archivo...
                                 </span>
                             ) : loading ? (
-                                <span className="flex items-center gap-2 text-sm font-medium text-slate-500">
-                                    <i className="fa fa-spinner fa-spin text-blue-400" aria-hidden="true" />
+                                <span className="flex items-center gap-2 text-sm font-medium text-fg-secondary">
+                                    <i className="fa fa-spinner fa-spin text-accent" aria-hidden="true" />
                                     Registrando estudiantes...
                                 </span>
                             ) : (
@@ -249,7 +249,7 @@ export const BulkUploadStudentPage = () => {
                             <button
                                 onClick={handleReset}
                                 disabled={validating || loading}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600 active:scale-95 disabled:opacity-40 transition-all duration-150"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-fg-muted hover:bg-surface-soft hover:text-fg-secondary active:scale-95 disabled:opacity-40 transition-all duration-150"
                                 title="Eliminar archivo"
                                 aria-label="Eliminar archivo"
                                 type="button"
@@ -284,13 +284,13 @@ export const BulkUploadStudentPage = () => {
 
             {/* PROGRESO DE LA CARGA */}
             {loading && (
-                <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4" role="status" aria-live="polite">
-                    <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
+                <div className="rounded-xl border border-accent-soft bg-accent-soft p-4" role="status" aria-live="polite">
+                    <div className="flex items-center gap-2 text-sm font-medium text-accent-deep">
                         <i className="fa fa-spinner fa-spin" aria-hidden="true" />
                         Registrando {plural(validationResult?.totalRows ?? 0, 'fila', 'filas')}. No cierres esta página.
                     </div>
-                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
-                        <div className="h-full w-full animate-pulse rounded-full bg-blue-400" />
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-accent-soft">
+                        <div className="h-full w-full animate-pulse rounded-full bg-accent" />
                     </div>
                 </div>
             )}
@@ -319,7 +319,7 @@ export const BulkUploadStudentPage = () => {
             {validationResult && (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                     {!hasBlockingErrors && !hasRows && (
-                        <span className="text-sm text-slate-500">El archivo no tiene filas para cargar.</span>
+                        <span className="text-sm text-fg-secondary">El archivo no tiene filas para cargar.</span>
                     )}
                     <button
                         disabled={!canLoad}
@@ -329,7 +329,7 @@ export const BulkUploadStudentPage = () => {
                         onClick={() => void handleLoad()}
                     >
                         <i className={loading ? 'fa fa-spinner fa-spin me-1' : 'fa fa-arrow-right me-1'} aria-hidden="true" />
-                        {loading ? 'Cargando...' : 'Continuar'}
+                        {loading ? 'Registrando…' : 'Registrar estudiantes'}
                     </button>
                 </div>
             )}

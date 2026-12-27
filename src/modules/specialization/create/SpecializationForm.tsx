@@ -14,6 +14,7 @@ import {AiNoticeMessage} from "../../assistant/AiNoticeMessage.tsx";
 import {Input} from "../../../components/io/Input.tsx";
 import {TextareaInput} from "../../../components/io/TextareaInput.tsx";
 import {SelectInput} from "../../../components/io/SelectInput.tsx";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const specializationService: SpecializationService = SpecializationService.instance;
 
@@ -69,11 +70,11 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
     const doCreateSpecialization = (params: SpecializationFormValues) => {
         specializationService.create('', params)
             .then(() => {
-                toast.success('Especialidad creada con exito');
+                toast.success('Área especializada creada.');
                 onSubmit?.();
                 navigate('/specializations');
-            }, () => {
-                toast.error('Error creando la especialidad');
+            }, (error) => {
+                toast.error(apiErrorDetail(error, 'No se pudo crear el área especializada.'));
             })
     }
 
@@ -82,10 +83,10 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
         setSaving(true);
         try {
             await specializationService.update(specialization.id, params);
-            toast.success('Área actualizada');
+            toast.success('Área especializada actualizada.');
             onSubmit?.();
         } catch (error) {
-            toast.error((error as {message?: string})?.message ?? 'No se pudo actualizar el área');
+            toast.error(apiErrorDetail(error, 'No se pudo actualizar el área especializada.'));
         } finally {
             setSaving(false);
         }
@@ -94,7 +95,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
     return (
         <Form className="py-4" name="Specialization Form" submit={handleSubmit(editing ? doUpdateSpecialization : doCreateSpecialization)}>
             <Input label="Nombre*"
-                   placeholder="Nombre de la especialidad"
+                   placeholder="Nombre del área especializada"
                    error={errors.name?.message}
                    {...register("name")}
             />
@@ -103,7 +104,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
                 <TextareaInput className="min-w-0 flex-1"
                                label="Descripción*"
                                rows={4}
-                               placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción de la especialidad"}
+                               placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción del área especializada"}
                                error={errors.description?.message}
                                {...descriptionField}
                 />
@@ -123,7 +124,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
             <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
             {/* Tipo */}
             <SelectInput className="mt-4" label="Tipo*" error={errors.type?.message}{...register("type")}>
-                <option value="">Seleccione un tipo</option>
+                <option value="">Selecciona un tipo</option>
                 {Object.values(GradeType).filter((type) => type !== GradeType.INITIAL).map((type) => (
                     <option key={type} value={type}>
                         {GradeTypeLabel[type]}

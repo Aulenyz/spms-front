@@ -84,7 +84,7 @@ export const StudentFileFields = ({form, showHealth, compact}: Props) => {
             </Section>
 
             <Section title="Acta y RNE" compact={compact}>
-                <Field label="RNE" error={errors.rne} hint="6 a 20 letras, números o guiones. Es único por organización.">
+                <Field label="RNE" error={errors.rne} hint="6 a 20 letras, números o guiones. No puede repetirse en el colegio.">
                     {(a) => <input {...a} className="input input-sm w-full" maxLength={20} autoComplete="off" {...register("rne")}/>}
                 </Field>
                 <Field label="Condición inicial" error={errors.initialCondition}>

@@ -13,6 +13,8 @@ export interface Enrollment extends BaseModel {
     withdrawalReason?: string;
     transferredFrom?: string;
     transferNotes?: string;
+    /** La fila que deja un cambio de sección: no se puede reintegrar. */
+    sectionChanged?: boolean;
 }
 
 export enum EnrollmentStatus {

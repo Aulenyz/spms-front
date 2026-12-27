@@ -44,7 +44,7 @@ export const AcademicAlertsWidget = () => {
                                 <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${alert.studentId}`}
                                                className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline">{alert.studentName}</PermittedLink>
                                 <span className="text-[var(--text-tertiary)]"> · </span>
-                                <Link to={`/courses/${alert.courseId}`} className="hover:text-[var(--accent)] hover:underline">{alert.courseName}</Link>
+                                <Link to={`/courses/${alert.courseId}`} className="hover:text-[var(--accent)] hover:underline">{alert.courseName} {alert.courseDivision}</Link>
                                 <span className="block text-xs text-[var(--text-secondary)]">{alert.message}</span>
                             </div>
                             <span className="text-xs"><KindLabel kind={alert.type}/></span>

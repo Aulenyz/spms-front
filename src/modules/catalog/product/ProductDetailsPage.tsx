@@ -9,6 +9,8 @@ import {
     formatTaxRate,
     frequencyLabel,
     limitLabel,
+    MAX_PRICE,
+    MAX_PRICE_MESSAGE,
     ProductDetails,
     ProductPriceHistory,
     ProductStatus,
@@ -22,11 +24,14 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {ProductService} from "../../../services/product/ProductService.ts";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {RightModal} from "../../../components/shared/RightModal.tsx";
+import {ConfirmDialog} from "../../../components/overlay/ConfirmDialog.tsx";
 import {LoadingContent} from "../../../components/io/output/LoadingContent.tsx";
 import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {InfoList} from "../../../components/ui/detail/InfoList.tsx";
 import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {apiErrorDetail, isNotFound} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 
@@ -62,10 +67,13 @@ export const ProductDetailsPage = () => {
     const {id} = useParams<{id: string}>();
     const queryClient = useQueryClient();
     const [product, setProduct] = useState<ProductDetails | null>(null);
+    const [loadError, setLoadError] = useState<unknown>(null);
+    const [attempt, setAttempt] = useState(0);
     const [loading, setLoading] = useState(true);
     const [newPrice, setNewPrice] = useState("");
     const [changeReason, setChangeReason] = useState("");
     const [savingPrice, setSavingPrice] = useState(false);
+    const [confirmingInactive, setConfirmingInactive] = useState(false);
     const [showPriceForm, setShowPriceForm] = useState(false);
     const [showEditForm, setShowEditForm] = useState(false);
     const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -89,6 +97,7 @@ export const ProductDetailsPage = () => {
         } catch (error) {
             toast.error(getApiErrorMessage(error) ?? "No se pudo cambiar el estado.");
         } finally {
+            setConfirmingInactive(false);
             setUpdatingStatus(false);
         }
     };
@@ -96,15 +105,16 @@ export const ProductDetailsPage = () => {
     useEffect(() => {
         if (!id) return;
         setLoading(true);
+        setLoadError(null);
         productService
             .getProduct(id)
             .then(setProduct)
             .catch((error) => {
                 setProduct(null);
-                toast.error(getApiErrorMessage(error) ?? "No se pudo cargar el detalle del concepto.");
+                setLoadError(error);
             })
             .finally(() => setLoading(false));
-    }, [id]);
+    }, [id, attempt]);
 
     useEffect(() => {
         setNewPrice(product?.price != null ? String(product.price) : "");
@@ -128,6 +138,15 @@ export const ProductDetailsPage = () => {
             toast.error("Indica un precio válido mayor que cero.");
             return;
         }
+        if (price > MAX_PRICE) {
+            toast.error(MAX_PRICE_MESSAGE);
+            return;
+        }
+
+        if (price === Number(product.price)) {
+            toast.info("Es el mismo precio que ya tiene; no hay cambios que guardar.");
+            return;
+        }
 
         setSavingPrice(true);
         try {
@@ -140,7 +159,7 @@ export const ProductDetailsPage = () => {
             setShowPriceForm(false);
             toast.success("Precio actualizado correctamente.");
         } catch (error) {
-            toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el precio.");
+            toast.error(apiErrorDetail(error, "No se pudo actualizar el precio."));
         } finally {
             setSavingPrice(false);
         }
@@ -149,7 +168,9 @@ export const ProductDetailsPage = () => {
     if (loading) return <LoadingContent loading className="py-16"/>;
 
     if (!product) {
-        return <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
+        return loadError && !isNotFound(loadError)
+            ? <LoadError title="No se pudo cargar el concepto" error={loadError} onRetry={() => setAttempt((value) => value + 1)}/>
+            : <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
     }
 
     const prices = sortPriceHistory(product.prices);
@@ -169,7 +190,8 @@ export const ProductDetailsPage = () => {
                 </>}
                 actions={canEdit && <>
                     {!product.systemKey && (
-                        <button type="button" className="btn btn-sm" disabled={updatingStatus} onClick={() => void toggleStatus()}>
+                        <button type="button" className="btn btn-sm" disabled={updatingStatus}
+                                onClick={() => product.status === ProductStatus.ACTIVE ? setConfirmingInactive(true) : void toggleStatus()}>
                             <i className={product.status === ProductStatus.ACTIVE ? "fa fa-circle-pause" : "fa fa-circle-check"}/>
                             {product.status === ProductStatus.ACTIVE ? "Inactivar" : "Activar"}
                         </button>
@@ -200,7 +222,7 @@ export const ProductDetailsPage = () => {
                         ? [{label: "Día de pago", value: product.rule?.billingDay ? `Día ${product.rule.billingDay} de cada mes` : undefined},
                             {label: "Facturación", value: product.rule?.autoCharge ? "Automática a todos los inscritos" : "Manual"}]
                         : []),
-                    {label: "Periodo de cobro", value: dateRangeLabel(product.rule)},
+                    {label: "Período de cobro", value: dateRangeLabel(product.rule)},
                     {label: "Límite por estudiante", value: limitLabel(product.rule)},
                 ]}/>
             </DetailSection>
@@ -245,6 +267,11 @@ export const ProductDetailsPage = () => {
                              onSaved={() => void reload(product.id)}/>
             </RightModal>
 
+            <ConfirmDialog isOpen={confirmingInactive} title={`Inactivar ${product.name}`}
+                           description="Dejará de estar disponible para nuevos cobros. Puedes activarlo de nuevo."
+                           confirmLabel="Inactivar" loading={updatingStatus}
+                           onConfirm={() => void toggleStatus()} onCancel={() => setConfirmingInactive(false)}/>
+
             <RightModal
                 title="Cambiar precio"
                 isOpen={showPriceForm}
@@ -263,6 +290,7 @@ export const ProductDetailsPage = () => {
                             <input
                                 autoFocus
                                 min="0.01"
+                                max={MAX_PRICE}
                                 step="0.01"
                                 type="number"
                                 value={newPrice}

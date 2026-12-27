@@ -18,12 +18,12 @@ import {SpecializationSelect} from "./SpecializationSelect.tsx";
 
 const courseTemplateService = CourseTemplateService.instance;
 
-/** Tipos de curso que admite cada nivel. */
-const TYPES_BY_LEVEL: Record<EducationLevelCode, GradeType[]> = {
-    INITIAL: [GradeType.INITIAL],
-    PRIMARY: [GradeType.PRIMARY],
-    SECONDARY: [GradeType.SECONDARY],
-    TECHNICAL: [GradeType.TECHNICAL],
+/** Cada nivel admite un solo tipo de curso, así que se asigna al elegir el nivel. */
+const TYPE_BY_LEVEL: Record<EducationLevelCode, GradeType> = {
+    INITIAL: GradeType.INITIAL,
+    PRIMARY: GradeType.PRIMARY,
+    SECONDARY: GradeType.SECONDARY,
+    TECHNICAL: GradeType.TECHNICAL,
 };
 
 const labelStyle = {color: "var(--text-secondary)"};
@@ -80,8 +80,9 @@ export const CourseTemplateForm = ({
         });
     }, [initial, reset]);
 
-    const [educationLevelId, type] = useWatch({control, name: ["educationLevelId", "type"]});
-    const selectedLevel = levels.data?.find((level) => level.id === educationLevelId);
+    const educationLevelId = useWatch({control, name: "educationLevelId"});
+    // El tipo solo se pregunta si la organización no tiene niveles de los que deducirlo.
+    const hasLevels = catalogsLoading || (levels.data?.length ?? 0) > 0;
     const gradeOptions = useMemo(
         () => (grades.data ?? []).filter((grade) => grade.educationLevelId === educationLevelId),
         [grades.data, educationLevelId]);
@@ -91,18 +92,12 @@ export const CourseTemplateForm = ({
         setValue("gradeLevelId", getValues("gradeLevelId"));
         setValue("shiftId", getValues("shiftId"));
     }, [gradeOptions, shifts.data, getValues, setValue]);
-    // En Inicial el tipo es siempre el mismo, así que no se pregunta: se asigna al elegir el nivel.
-    const typeImplied = selectedLevel?.code === "INITIAL";
-    const typeOptions = selectedLevel ? TYPES_BY_LEVEL[selectedLevel.code] : Object.values(GradeType);
-
     const onLevelChange = (value: string) => {
         const id = value === "" ? null : Number(value);
         setValue("educationLevelId", id, {shouldValidate: Boolean(errors.educationLevelId)});
         setValue("gradeLevelId", null);
         const level = levels.data?.find((item) => item.id === id);
-        if (!level) return;
-        const allowed = TYPES_BY_LEVEL[level.code];
-        if (!type || !allowed.includes(type)) setValue("type", allowed.length === 1 ? allowed[0] : undefined as unknown as GradeType);
+        if (level) setValue("type", TYPE_BY_LEVEL[level.code], {shouldValidate: Boolean(errors.type)});
     };
 
     const submit = handleSubmit(async (values) => {
@@ -186,12 +181,9 @@ export const CourseTemplateForm = ({
                         <select id="template-level" className="select select-sm w-full" disabled={catalogsLoading}
                                 value={educationLevelId ?? ""} onChange={(event) => onLevelChange(event.target.value)}>
                             <option value="">{catalogsLoading ? "Cargando..." : "Seleccionar nivel"}</option>
-                            {(levels.data ?? []).map((level) => (
-                                <option key={level.id} value={level.id} disabled={TYPES_BY_LEVEL[level.code].length === 0}>
-                                    {level.name}{TYPES_BY_LEVEL[level.code].length === 0 ? " (aún no disponible)" : ""}
-                                </option>
-                            ))}
+                            {(levels.data ?? []).map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
                         </select>
+                        <FieldError id="template-level-error" message={hasLevels && errors.type ? "Selecciona el nivel." : undefined}/>
                     </div>
                     <div>
                         <label htmlFor="template-grade" className="mb-1 block text-xs font-semibold" style={labelStyle}>
@@ -208,7 +200,7 @@ export const CourseTemplateForm = ({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className={typeImplied ? "sm:col-span-2" : undefined}>
+                    <div className={hasLevels ? "sm:col-span-2" : undefined}>
                         <label htmlFor="template-shift" className="mb-1 block text-xs font-semibold" style={labelStyle}>
                             Jornada{isEdit ? "" : "*"}
                         </label>
@@ -220,13 +212,13 @@ export const CourseTemplateForm = ({
                         </select>
                         <FieldError id="template-shift-error" message={errors.shiftId?.message}/>
                     </div>
-                    {!typeImplied && (
+                    {!hasLevels && (
                         <div>
                             <label htmlFor="template-type" className="mb-1 block text-xs font-semibold" style={labelStyle}>Tipo*</label>
                             <select id="template-type" className="select select-sm w-full"
                                     aria-invalid={Boolean(errors.type)} aria-describedby="template-type-error" {...register("type")}>
                                 <option value="">Seleccionar tipo</option>
-                                {typeOptions.map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
+                                {Object.values(GradeType).map((option) => <option key={option} value={option}>{GradeTypeLabel[option]}</option>)}
                             </select>
                             <FieldError id="template-type-error" message={errors.type?.message}/>
                         </div>

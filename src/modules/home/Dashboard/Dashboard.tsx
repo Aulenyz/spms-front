@@ -11,6 +11,7 @@ import {AccountService} from "../../../services/billing/BillingService.ts";
 import {formatDate, money, PaymentMethodLabel, receiptLink} from "../../../domain/billing/Invoice.ts";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 ChartJS.register(ArcElement, Legend, Tooltip, CategoryScale, LinearScale, BarElement);
 
@@ -46,6 +47,9 @@ export const Dashboard = () => {
             <PageHeader title="Panel general" description="Cómo van los cobros del colegio y quién tiene pagos pendientes."/>
 
             <LoadingContent loading={summaryQuery.isPending} className="min-h-[320px]">
+                {summaryQuery.isError && !summary && (
+                    <LoadError title="No se pudo cargar el resumen de cobros" error={summaryQuery.error} onRetry={() => void summaryQuery.refetch()}/>
+                )}
                 {summary && (
                     <>
                         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -55,12 +59,12 @@ export const Dashboard = () => {
                                         delta={plural(summary.openInvoices, "factura con saldo", "facturas con saldo")} icon="fa-file-invoice-dollar" tone="brand"/>
                             <MetricCard title="Vencido" value={money.format(summary.overdue)}
                                         delta={plural(summary.overdueInvoices, "factura vencida", "facturas vencidas")} icon="fa-triangle-exclamation" tone="danger"/>
-                            <MetricCard title="Cobrado en el periodo" value={money.format(summary.collectedThisPeriod)}
+                            <MetricCard title="Cobrado este año escolar" value={money.format(summary.collectedThisPeriod)}
                                         delta={`de ${money.format(summary.billedThisPeriod)} facturado`} icon="fa-chart-column" tone="warning"/>
                         </div>
 
                         {summary.pendingEnrollments > 0 && (
-                            <PermittedLink authority={AuthorityKey.ENROLLMENTS_VIEW} to="/enrollments/list" className="flex items-center gap-3 rounded-[18px] border px-4 py-3 text-sm"
+                            <PermittedLink authority={AuthorityKey.ENROLLMENTS_VIEW} to="/enrollments/list?status=PENDING" className="flex items-center gap-3 rounded-[18px] border px-4 py-3 text-sm"
                                   style={{borderColor: "var(--border-soft)", background: "var(--warning-soft)", color: "var(--warning)"}}>
                                 <i className="fa fa-user-clock"/>
                                 <span><strong>{summary.pendingEnrollments}</strong> {summary.pendingEnrollments === 1 ? "inscripción espera" : "inscripciones esperan"} el pago para confirmarse.</span>
@@ -91,9 +95,9 @@ export const Dashboard = () => {
                                 </div>
                             </SurfaceCard>
 
-                            <SurfaceCard title="Formas de pago" description="Cobros del periodo escolar.">
+                            <SurfaceCard title="Formas de pago" description="Pagos del año escolar.">
                                 {summary.methods.length === 0 ? (
-                                    <p className="flex h-[280px] items-center justify-center text-sm" style={{color: "var(--text-tertiary)"}}>Aún no hay cobros en el periodo.</p>
+                                    <p className="flex h-[280px] items-center justify-center text-sm" style={{color: "var(--text-tertiary)"}}>Aún no hay pagos este año escolar.</p>
                                 ) : (
                                     <div className="flex h-[280px] items-center justify-center">
                                         <div className="h-full w-full max-w-[280px]">

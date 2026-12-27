@@ -4,10 +4,21 @@ import {StudentService} from "../../../services/student/StudentService.ts";
 import {Gender, Genders} from "../../../domain/model/user/user.ts";
 import {localToday, PersonRef} from "../../../domain/billing/Invoice.ts";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {latestBirthDate, MIN_AGE_YEARS, NAME_MESSAGE, NAME_PATTERN} from "../../../schemas/studentRules.ts";
 
 type Props = {
     onCreated: (student: PersonRef) => void;
     onCancel: () => void;
+};
+
+const nameError = (value: string, tooShort: string) =>
+    value.trim().length < 2 ? tooShort : NAME_PATTERN.test(value.trim()) ? "" : NAME_MESSAGE;
+
+const birthDateError = (value: string) => {
+    if (!value) return "";
+    if (value > localToday()) return "La fecha no puede ser futura.";
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day) > latestBirthDate() ? `El estudiante debe tener al menos ${MIN_AGE_YEARS} año.` : "";
 };
 
 const EMPTY = {firstname: "", lastname: "", gender: "" as Gender | "", birthDate: ""};
@@ -19,10 +30,10 @@ export const NewStudentForm = ({onCreated, onCancel}: Props) => {
     const [saving, setSaving] = useState(false);
 
     const errors = {
-        firstname: values.firstname.trim().length < 2 ? "Escribe el nombre (mínimo 2 letras)." : "",
-        lastname: values.lastname.trim().length < 2 ? "Escribe el apellido (mínimo 2 letras)." : "",
+        firstname: nameError(values.firstname, "Escribe el nombre (mínimo 2 letras)."),
+        lastname: nameError(values.lastname, "Escribe el apellido (mínimo 2 letras)."),
         gender: !values.gender ? "Elige el género." : "",
-        birthDate: values.birthDate && values.birthDate > localToday() ? "La fecha no puede ser futura." : "",
+        birthDate: birthDateError(values.birthDate),
     };
     const valid = Object.values(errors).every((error) => !error);
     const set = (key: keyof typeof EMPTY, value: string) => setValues((current) => ({...current, [key]: value}));

@@ -124,7 +124,7 @@ export const ExcuseListPage = () => {
                                                        className="font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline">{excuse.studentName}</PermittedLink>
                                         <span className="block text-xs text-[var(--text-tertiary)]">Registrada {formatLocalDate(excuse.createdAt)}</span>
                                     </td>
-                                    <td><Link to={`/courses/${excuse.courseId}`} className="hover:text-[var(--accent)] hover:underline">{excuse.courseName}</Link></td>
+                                    <td><Link to={`/courses/${excuse.courseId}`} className="hover:text-[var(--accent)] hover:underline">{excuse.courseName} {excuse.courseDivision}</Link></td>
                                     <td className="whitespace-nowrap text-sm">
                                         {excuse.startDate === excuse.endDate ? formatLocalDate(excuse.startDate)
                                             : <>{formatLocalDate(excuse.startDate)}<span className="block text-xs text-[var(--text-tertiary)]">al {formatLocalDate(excuse.endDate)}</span></>}
@@ -152,7 +152,7 @@ export const ExcuseListPage = () => {
                                                 <span className="inline-flex gap-1">
                                                     <button type="button" className="btn btn-sm btn-success" onClick={() => setResolving({excuse, decision: "approve"})}
                                                             aria-label={`Aprobar excusa de ${excuse.studentName}`}>Aprobar</button>
-                                                    <button type="button" className="btn btn-sm" onClick={() => setResolving({excuse, decision: "reject"})}
+                                                    <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setResolving({excuse, decision: "reject"})}
                                                             aria-label={`Rechazar excusa de ${excuse.studentName}`}>Rechazar</button>
                                                 </span>
                                             )}

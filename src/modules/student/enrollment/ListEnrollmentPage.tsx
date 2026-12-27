@@ -1,4 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
+import {useSearchParams} from "react-router-dom";
 import {keepPreviousData, useQuery} from "@tanstack/react-query";
 import {EnrollmentService} from "../../../services/student/enrollment/EnrollmentService.ts";
 import {useCurrentPeriod} from "../../../hooks/queries/useCurrentPeriod.ts";
@@ -17,11 +18,18 @@ import {Enrollment, EnrollmentStatus} from "../../../domain/student/Enrollment.t
 import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {formatDate} from "../../../domain/billing/Invoice.ts";
+import {PlainValue} from "../../../domain/types/steoreotype.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const enrollmentService: EnrollmentService = EnrollmentService.instance;
 const EMPTY_PAGE: Page<Enrollment> = Pagination.empty<Enrollment>();
 
 export const ListEnrollmentPage = () => {
+    const [searchParams] = useSearchParams();
+    // ?status=PENDING llega desde el aviso de inscripciones pendientes del inicio.
+    const linkedStatus = searchParams.get("status") as EnrollmentStatus | null;
+    const initialStatus = linkedStatus && linkedStatus in EnrollmentStatus ? linkedStatus : undefined;
     const [pagination, setPagination] = useState<Pagination>(Pagination.first);
     const [filters, setFilters] = useState<{
         active: boolean;
@@ -30,7 +38,7 @@ export const ListEnrollmentPage = () => {
         status: EnrollmentStatus;
     }>({
         active: true,
-        status: EnrollmentStatus.ENROLLED,
+        status: initialStatus ?? EnrollmentStatus.ENROLLED,
     });
     const currentPeriod = useCurrentPeriod();
     // Mientras el usuario no elija otro periodo, se usa el periodo actual.
@@ -46,10 +54,11 @@ export const ListEnrollmentPage = () => {
         // Se espera a resolver el periodo actual (con o sin éxito) antes de consultar.
         enabled: !currentPeriod.isPending || currentPeriod.fetchStatus === "idle",
         placeholderData: keepPreviousData,
-        meta: {errorMessage: "Error cargando las inscripciones"},
+        meta: {errorMessage: "No se pudieron cargar las inscripciones. Inténtalo de nuevo."},
     });
     const enrollments: Page<Enrollment> = enrollmentsQuery.data ?? EMPTY_PAGE;
-    const isPageLoading: boolean = enrollmentsQuery.isFetching;
+    // Solo la primera carga oculta las filas; al refrescar se conservan a la vista.
+    const isPageLoading: boolean = enrollmentsQuery.isPending;
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -59,12 +68,11 @@ export const ListEnrollmentPage = () => {
         setPagination((prev) => ({...prev, page: 0, size}));
     };
 
-    const handleFilterChange = useCallback((newFilters: Record<string, any>) => {
+    const handleFilterChange = useCallback((newFilters: Record<string, PlainValue>) => {
         setFilters((current) => ({
             ...current,
-            ...newFilters,
-            periodId: newFilters.periodId ?? current.periodId,
-            status: newFilters.status ?? current.status,
+            periodId: newFilters.periodId ? Number(newFilters.periodId) : current.periodId,
+            status: (newFilters.status as EnrollmentStatus | undefined) ?? current.status,
         }));
         setPagination((prev) => ({...prev, page: 0}));
     }, []);
@@ -73,7 +81,7 @@ export const ListEnrollmentPage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Listado de inscripciones"
-                description="Revisa altas por periodo, curso y estado desde una tabla unificada."
+                description="Estudiantes inscritos por año escolar y curso."
             />
 
             <EnrollmentBreadcrumb selectedPeriodId={effectiveFilters.periodId}/>
@@ -81,9 +89,9 @@ export const ListEnrollmentPage = () => {
             <DataTableCard
                 className="relative"
                 title="Inscripciones"
-                description="Filtra por estado y periodo para localizar registros del ciclo activo."
+                description="Filtra por estado, curso o año escolar."
                 status={<EnrollmentStatusPill status={filters.status as EnrollmentStatus}/>}
-                filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""}/>}
+                filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""} initialStatus={initialStatus}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={enrollments}/>}
             >
                 {isPageLoading && (
@@ -93,11 +101,11 @@ export const ListEnrollmentPage = () => {
                     </div>
                 )}
 
-                <table className="table-shell">
+                <table className={`table-shell ${enrollmentsQuery.isFetching ? "opacity-70 transition-opacity" : ""}`} aria-busy={enrollmentsQuery.isFetching || undefined}>
                     <thead>
                     <tr>
                         <th scope="col">Fecha</th>
-                        <th scope="col">Documento</th>
+                        <th scope="col">Matrícula</th>
                         <th scope="col">Estudiante</th>
                         <th scope="col">Curso</th>
                         <th scope="col">Estado</th>
@@ -105,13 +113,21 @@ export const ListEnrollmentPage = () => {
                     </tr>
                     </thead>
 
-                    {!isPageLoading && enrollments.content.length === 0 ? (
+                    {!isPageLoading && enrollmentsQuery.isError && !enrollmentsQuery.data ? (
+                        <tbody>
+                        <tr>
+                            <td colSpan={6}>
+                                <LoadError title="No se pudieron cargar las inscripciones" error={enrollmentsQuery.error} onRetry={() => void enrollmentsQuery.refetch()}/>
+                            </td>
+                        </tr>
+                        </tbody>
+                    ) : !isPageLoading && enrollments.content.length === 0 ? (
                         <tbody>
                         <tr>
                             <td colSpan={6}>
                                 <EmptyState
                                     title="No se encontraron inscripciones"
-                                    description="Ajusta el periodo o el estado para mostrar otros registros."
+                                    description="Ajusta el año escolar o el estado para mostrar otros registros."
                                     icon="fa-file-signature"
                                 />
                             </td>
@@ -121,7 +137,7 @@ export const ListEnrollmentPage = () => {
                         <tbody>
                         {enrollments.content.map((enrollment: Enrollment) => (
                             <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
-                                <td>{enrollment.date ? new Date(enrollment.date).toLocaleDateString() : "---"}</td>
+                                <td>{formatDate(enrollment.date)}</td>
                                 <td><strong>{enrollment.student.document}</strong></td>
                                 <td>
                                     <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${enrollment.student.id}`}
@@ -142,7 +158,7 @@ export const ListEnrollmentPage = () => {
                                     )}
                                 </td>
                                 <td>
-                                    <EnrollmentStatusPill status={enrollment.status}/>
+                                    <EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/>
                                     <EnrollmentNotes enrollment={enrollment}/>
                                 </td>
                                 <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>

@@ -62,7 +62,8 @@ export interface StudentRequest {
     rne?: string;
     birthCertificateBook?: string;
     birthCertificateFolio?: string;
-    initialCondition?: InitialCondition;
+    /** El texto vacío quita la que tenía. */
+    initialCondition?: InitialCondition | "";
     /** Solo se envía con STUDENT_HEALTH_VIEW. */
     health?: StudentHealth;
 }

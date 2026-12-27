@@ -7,7 +7,6 @@ import {PasswordInput} from "../../components/io/PasswordInput.tsx";
 import {ErrorMessage} from "../../components/io/output/ErrorMessage.tsx";
 import {
     DocumentType,
-    DocumentTypeLabel,
     DocumentTypeOptions,
     Gender,
     GenderOptions,
@@ -16,6 +15,7 @@ import {
 import {PublicUserService, UserInvitationRegistrationDetails} from "../../services/public/PublicUserService.ts";
 import {PublicFileService} from "../../services/public/PublicFileService.ts";
 import {resolveErrorPath} from "../errors/resolveErrorPath.ts";
+import {meetsPasswordRule, PASSWORD_RULE} from "../../schemas/passwordPolicy.ts";
 
 const publicUserService = PublicUserService.instance;
 const publicFileService = PublicFileService.instance;
@@ -62,8 +62,6 @@ export const RegisterInvitationForm = ({token, existingUser}: {
         document: "",
     });
 
-    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
-
     const canSubmit = useMemo(() => {
         const normalizedDocument = values.type === DocumentType.ID_CARD
             ? onlyDigits(values.document)
@@ -73,13 +71,14 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             && Boolean(values.lastname.trim())
             && Boolean(normalizedDocument)
             && Boolean(values.username.trim())
-            && Boolean(values.password.trim())
+            && Boolean(values.password)
             && values.firstname.trim().length <= 32
             && values.lastname.trim().length <= 32
             && (values.type === DocumentType.ID_CARD ? normalizedDocument.length === 11 : normalizedDocument.length <= 20)
-            && values.username.trim().length <= 32
-            && values.password.trim().length <= 60;
+            && values.username.trim().length <= 32;
     }, [values]);
+
+    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
 
     const setField = <K extends keyof PublicRegisterUserFormValues>(key: K, value: PublicRegisterUserFormValues[K]) => {
         setValues((prev) => ({...prev, [key]: value}));
@@ -102,8 +101,8 @@ export const RegisterInvitationForm = ({token, existingUser}: {
         else if (values.type === DocumentType.PASSPORT && normalizedDocument.length > 20) nextErrors.document = "El pasaporte no puede exceder 20 caracteres.";
         if (!values.username.trim()) nextErrors.username = "El usuario es obligatorio.";
         else if (values.username.trim().length > 32) nextErrors.username = "El usuario no puede exceder 32 caracteres.";
-        if (!values.password.trim()) nextErrors.password = "La contraseña es obligatoria.";
-        else if (values.password.trim().length > 60) nextErrors.password = "La contraseña no puede exceder 60 caracteres.";
+        if (!values.password) nextErrors.password = "La contraseña es obligatoria.";
+        else if (!meetsPasswordRule(values.password)) nextErrors.password = PASSWORD_RULE;
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
     };
@@ -144,13 +143,13 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             ? onlyDigits(values.document)
             : values.document.trim();
 
-        if (await publicUserService.existsByUsername(username)) {
-            setErrors((prev) => ({...prev, username: "Ese nombre de usuario ya esta en uso."}));
+        if (await publicUserService.existsByUsername(username, token)) {
+            setErrors((prev) => ({...prev, username: "Ese nombre de usuario ya está en uso. Prueba con otro."}));
             return false;
         }
 
         if (await publicUserService.existsByDocument(document, values.type, token)) {
-            setErrors((prev) => ({...prev, document: `Ese ${DocumentTypeLabel[values.type]} ya esta registrado.`}));
+            setErrors((prev) => ({...prev, document: "Ese documento ya está registrado."}));
             return false;
         }
 
@@ -176,7 +175,6 @@ export const RegisterInvitationForm = ({token, existingUser}: {
                     ? onlyDigits(values.document)
                     : values.document.trim(),
                 username: values.username.trim(),
-                password: values.password.trim(),
                 token,
             });
 
@@ -308,7 +306,7 @@ export const RegisterInvitationForm = ({token, existingUser}: {
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Genero*
+                    Género*
                 </label>
                 <DropdownSelect
                     text="Seleccionar género"
@@ -338,14 +336,15 @@ export const RegisterInvitationForm = ({token, existingUser}: {
 
             <div className="space-y-1">
                 <PasswordInput
-                    label="Contrasena*"
+                    label="Contraseña*"
                     name="password"
                     placeholder="Define tu contraseña"
                     value={values.password}
-                    maxLength={60}
+                    maxLength={64}
                     error={errors.password}
                     onChange={(event) => setField("password", event.target.value)}
                 />
+                <p className="text-xs" style={{color: "var(--text-tertiary)"}}>{PASSWORD_RULE}</p>
             </div>
 
             <button className="btn btn-primary flex justify-center grow"
@@ -380,7 +379,7 @@ const ExistingUserInvitationForm = ({token, details}: {
         setMessage(undefined);
         try {
             await publicUserService.associateExisting(token);
-            toast.success("Usuario asociado a la organización.");
+            toast.success("Tu cuenta quedó asociada al colegio.");
             navigate("/auth/login", {replace: true});
         } catch (error) {
             setMessage(getApiErrorMessage(error) ?? "No se pudo asociar el usuario.");

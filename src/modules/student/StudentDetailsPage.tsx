@@ -25,6 +25,11 @@ import {StudentFileSummary} from "./file/StudentFileSummary.tsx";
 import {StudentEditModal} from "./file/StudentEditModal.tsx";
 import {EnrollmentActions, EnrollmentNotes} from "./enrollment/EnrollmentActions.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
+import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../utils/apiError.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {CenterModal} from "../../components/shared/CenterModal.tsx";
+import {GuardianForm} from "./guardians/GuardianForm.tsx";
 
 type StudentDetails = Student;
 type Tab = "file" | "guardians" | "enrollments";
@@ -54,6 +59,8 @@ export const StudentDetailsPage = () => {
     ];
     const [tab, setTab] = useState<Tab>("file")
     const [editing, setEditing] = useState(false);
+    const [addingGuardian, setAddingGuardian] = useState(false);
+    const canAddGuardian = hasAuthority(AuthorityKey.GUARDIAN_CREATE) || hasAuthority(AuthorityKey.COLLECTION_CREATE);
     // Las dos listas pueden crecer: se piden de a página
     const [guardiansPage, setGuardiansPage] = useState(0);
     const [enrollmentsPage, setEnrollmentsPage] = useState(0);
@@ -82,7 +89,11 @@ export const StudentDetailsPage = () => {
 
     const student = studentQuery.data;
     if (studentQuery.isPending) return <LoadingContent loading className="min-h-[320px]"><span/></LoadingContent>;
-    if (!student) return <EmptyState title="Estudiante no encontrado" icon="fa-user-graduate" description="Vuelve al listado e intenta de nuevo."/>;
+    if (!student) {
+        return isNotFound(studentQuery.error)
+            ? <EmptyState title="Estudiante no encontrado" icon="fa-user-graduate" description="Vuelve al listado e intenta de nuevo."/>
+            : <LoadError title="No se pudo cargar el estudiante" error={studentQuery.error} onRetry={() => void studentQuery.refetch()}/>;
+    }
 
     const name = [student.firstname, student.lastname].filter(Boolean).join(" ");
     const guardians = guardiansQuery.data?.content ?? [];
@@ -127,8 +138,14 @@ export const StudentDetailsPage = () => {
             {tab === "file" && <StudentFileSummary student={student}/>}
 
             {tab === "guardians" && (
-                <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él.">
+                <DetailSection title="Representantes" description="Todas las personas que representan al estudiante y pueden pagar por él."
+                               actions={canAddGuardian && (
+                                   <Button variant="secondary" size="sm" leadingIcon="fa-user-plus" onClick={() => setAddingGuardian(true)}>
+                                       Agregar representante
+                                   </Button>
+                               )}>
                     {guardiansQuery.isPending ? <LoadingContent loading className="py-8"><span/></LoadingContent>
+                        : guardiansQuery.isError && !guardiansQuery.data ? <LoadError title="No se pudieron cargar los representantes" compact error={guardiansQuery.error} onRetry={() => void guardiansQuery.refetch()}/>
                         : guardians.length === 0 ? (
                             <p className="text-sm" style={{color: "var(--text-tertiary)"}}>Sin representantes registrados.</p>
                         ) : (
@@ -159,12 +176,13 @@ export const StudentDetailsPage = () => {
             {tab === "enrollments" && (
                 <DetailSection title="Inscripciones" description="Cursos en los que ha estado inscrito, del más reciente al más antiguo." flush>
                     {enrollmentsQuery.isPending ? <LoadingContent loading className="py-8"><span/></LoadingContent>
+                        : enrollmentsQuery.isError && !enrollmentsQuery.data ? <LoadError title="No se pudieron cargar las inscripciones" compact error={enrollmentsQuery.error} onRetry={() => void enrollmentsQuery.refetch()}/>
                         : enrollments.length === 0 ? (
                             <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>Sin inscripciones.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="table-shell min-w-[720px]">
-                                    <thead><tr><th>Periodo</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+                                    <thead><tr><th>Año escolar</th><th>Curso</th><th>Fecha</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
                                     <tbody>
                                     {enrollments.map((enrollment) => (
                                         <tr key={enrollment.id} className={enrollment.status === EnrollmentStatus.WITHDRAWN ? "opacity-75" : undefined}>
@@ -183,7 +201,7 @@ export const StudentDetailsPage = () => {
                                             </td>
                                             <td className="whitespace-nowrap">{formatDate(enrollment.date)}</td>
                                             <td>
-                                                <EnrollmentStatusPill status={enrollment.status}/>
+                                                <EnrollmentStatusPill status={enrollment.status} sectionChanged={enrollment.sectionChanged}/>
                                                 <EnrollmentNotes enrollment={enrollment}/>
                                             </td>
                                             <td className="text-right"><EnrollmentActions enrollment={enrollment}/></td>
@@ -200,6 +218,14 @@ export const StudentDetailsPage = () => {
                     )}
                 </DetailSection>
             )}
+            <CenterModal title="Agregar representante" description={name} isOpen={addingGuardian} className="max-w-2xl"
+                         onClose={() => setAddingGuardian(false)}>
+                <GuardianForm studentId={student.id} onCancel={() => setAddingGuardian(false)}
+                              onSaved={() => {
+                                  setAddingGuardian(false);
+                                  setGuardiansPage(0);
+                              }}/>
+            </CenterModal>
             <StudentEditModal open={editing} student={student} canEditHealth={canEditHealth} onClose={() => setEditing(false)}/>
         </div>
     );
