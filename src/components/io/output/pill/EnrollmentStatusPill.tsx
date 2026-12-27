@@ -1,12 +1,14 @@
-import {EnrollmentStatus, EnrollmentStatusColorMap, EnrollmentStatusLabel} from "../../../../domain/student/Enrollment.ts";
+import {EnrollmentStatus, EnrollmentStatusLabel} from "../../../../domain/student/Enrollment.ts";
+import {StatusDot, StatusTone} from "../../../ui/data/StatusDot.tsx";
 
-export const EnrollmentStatusPill = ({status, sectionChanged}: { status: EnrollmentStatus; sectionChanged?: boolean }) => {
-    const color = sectionChanged ? "bg-slate-400" : EnrollmentStatusColorMap[status];
-
-    return (
-        <div className="flex items-center">
-            <div className={`h-2.5 w-2.5 rounded-full ${color} me-2`} />
-            {sectionChanged ? "Cambió de sección" : EnrollmentStatusLabel[status]}
-        </div>
-    );
+const tones: Record<EnrollmentStatus, StatusTone> = {
+    PENDING: "warning",
+    ENROLLED: "success",
+    WITHDRAWN: "danger",
 };
+
+export const EnrollmentStatusPill = ({status, sectionChanged}: { status: EnrollmentStatus; sectionChanged?: boolean }) => (
+    <StatusDot tone={sectionChanged ? "muted" : tones[status]}>
+        {sectionChanged ? "Cambió de sección" : EnrollmentStatusLabel[status]}
+    </StatusDot>
+);

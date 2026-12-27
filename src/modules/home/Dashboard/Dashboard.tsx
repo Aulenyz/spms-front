@@ -52,7 +52,7 @@ export const Dashboard = () => {
                 )}
                 {summary && (
                     <>
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                             <MetricCard title="Cobrado este mes" value={money.format(summary.collectedThisMonth)}
                                         delta={`Hoy: ${money.format(summary.collectedToday)}`} icon="fa-wallet" tone="success"/>
                             <MetricCard title="Por cobrar" value={money.format(summary.outstanding)}

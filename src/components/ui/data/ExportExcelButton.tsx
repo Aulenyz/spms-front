@@ -4,6 +4,7 @@ import {toast} from "react-toastify";
 import {downloadFile} from "../../../utils/Files.ts";
 import {localToday} from "../../../domain/billing/Invoice.ts";
 import {DatePicker} from "../../io/DatePicker.tsx";
+import {Button} from "../Button.tsx";
 
 /** Rango de fechas de una exportación (yyyy-mm-dd). */
 export type ExportRange = {from: string; to: string};
@@ -87,12 +88,11 @@ export const ExportExcelButton = ({fetchFile, fileName, label = "Exportar", disa
     };
 
     const button = (
-        <button type="button" className="btn btn-sm" disabled={disabled || exporting} title="Descargar en Excel"
-                aria-expanded={dateRange ? open : undefined}
+        <Button variant="secondary" size="sm" leadingIcon="fa-file-excel" loading={exporting} disabled={disabled}
+                title="Descargar en Excel" aria-expanded={dateRange ? open : undefined}
                 onClick={() => dateRange ? setOpen((current) => !current) : void run()}>
-            <i className={`fa ${exporting ? "fa-spinner fa-spin" : "fa-file-excel"}`}/>
             {label}
-        </button>
+        </Button>
     );
     if (!dateRange) return button;
 
@@ -105,12 +105,12 @@ export const ExportExcelButton = ({fetchFile, fileName, label = "Exportar", disa
                     <div className="space-y-3 p-3">
                         <div className="space-y-2">
                             <div>
-                                <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Desde</span>
+                                <span className="form-label">Desde</span>
                                 <DatePicker value={range.from} max={range.to}
                                             onChange={(from) => setRange((current) => ({...current, from}))}/>
                             </div>
                             <div>
-                                <span className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>Hasta</span>
+                                <span className="form-label">Hasta</span>
                                 <DatePicker value={range.to} min={range.from}
                                             onChange={(to) => setRange((current) => ({...current, to}))}/>
                             </div>

@@ -135,19 +135,14 @@
         color: var(--text-secondary);
     }
 
-    /* En teléfono se desplaza el contenedor, no la tabla: así encabezados y celdas comparten las mismas columnas. */
-    @media (max-width: 767px) {
-        .table-shell {
-            white-space: nowrap;
-        }
+    /* `position` retiene dentro del contenedor el texto oculto para lectores de pantalla. */
+    :where(div):has(> .table-shell) {
+        position: relative;
+    }
 
-        .table-shell .empty-state {
-            white-space: normal;
-        }
-
-        /* `position` retiene dentro del desplazamiento el texto oculto para lectores de pantalla. */
+    /* Hasta portátil se desplaza el contenedor, no la tabla: así encabezados y celdas comparten las mismas columnas. */
+    @media (max-width: 1279px) {
         :where(div):has(> .table-shell) {
-            position: relative;
             container-type: inline-size;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
@@ -158,19 +153,46 @@
             position: sticky;
             left: 1rem;
             width: calc(100cqw - 2rem);
+            white-space: normal;
         }
 
-        /* La acción de la fila queda fija a la derecha. */
-        .table-shell td:last-child:has(.table-link) {
+        /* La acción de la fila queda fija a la derecha, pegada al borde aunque la tarjeta tenga margen. */
+        .table-shell td:last-child:has(.table-link, .icon-button) {
             position: sticky;
-            right: 0;
+            right: calc(-1 * var(--table-inset, 0px));
             background: var(--surface);
             box-shadow: -10px 0 10px -10px color-mix(in srgb, var(--text-primary) 25%, transparent);
         }
 
-        .table-shell:has(td:last-child .table-link) th:last-child {
+        .table-shell:has(td:last-child :is(.table-link, .icon-button)) th:last-child {
             position: sticky;
-            right: 0;
+            right: calc(-1 * var(--table-inset, 0px));
+        }
+
+        /* Margen lateral de la tarjeta que envuelve la tabla (igual que su `p-3 sm:p-4 lg:p-5`). */
+        .data-table-card-body,
+        .detail-section > div:has(> .table-shell) {
+            --table-inset: 0.75rem;
+        }
+    }
+
+    @media (min-width: 640px) and (max-width: 1279px) {
+        .data-table-card-body,
+        .detail-section > div:has(> .table-shell) {
+            --table-inset: 1rem;
+        }
+    }
+
+    @media (min-width: 1024px) and (max-width: 1279px) {
+        .data-table-card-body,
+        .detail-section > div:has(> .table-shell) {
+            --table-inset: 1.25rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .table-shell {
+            white-space: nowrap;
         }
     }
 
@@ -824,7 +846,7 @@
     }
 
     .metric-card-icon {
-        @apply inline-flex h-12 w-12 items-center justify-center rounded-[14px] text-base text-white;
+        @apply inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-base text-white;
         background: linear-gradient(135deg, var(--tone-bright), var(--accent));
         box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 28%, transparent);
     }
@@ -865,7 +887,8 @@
     }
 
     .detail-title {
-        @apply truncate text-xl font-bold tracking-tight;
+        @apply text-xl font-bold tracking-tight;
+        overflow-wrap: anywhere;
         color: var(--text-primary);
     }
 

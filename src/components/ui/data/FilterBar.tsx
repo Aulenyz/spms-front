@@ -13,7 +13,7 @@ export const FilterBar = ({children}: { children: ReactNode }) => (
  * Desplegable de filtro. `text` es el nombre del filtro (placeholder y nombre accesible); la opción sin valor
  * debe decir qué filtra ("Todos los estados"), porque no hay etiqueta que lo aclare.
  */
-export const FilterDropdown = <T extends string, >({text, value, options, onChange, wide, portal}: {
+export const FilterDropdown = <T extends string, >({text, value, options, onChange, wide, portal = true}: {
     text: string;
     value: T;
     options: { value: T; description: string }[];
@@ -22,7 +22,7 @@ export const FilterDropdown = <T extends string, >({text, value, options, onChan
     wide?: boolean;
     portal?: boolean;
 }) => (
-    <div className={wide ? "w-full sm:w-[200px]" : "w-full sm:w-[160px]"}>
+    <div className={wide ? "w-full sm:w-[230px]" : "w-full sm:w-[185px]"}>
         <DropdownSelect text={text} hasError={false} options={options as SelectOption[]} value={value} portal={portal}
                         onSelect={(selected) => onChange(String(selected ?? "") as T)} className="w-full"/>
     </div>

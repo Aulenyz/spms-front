@@ -27,7 +27,7 @@ export const SendRecoverSchema = () => {
         localStorage.removeItem('token_info');
         recoveryService.send(params)
             .then(() => {
-                toast.success("Correo de recuperación enviado correctamente.");
+                toast.success("Correo de recuperación enviado con éxito.");
                 setSuccess(true);
             }, (error) => {
                 const errorPath = resolveErrorPath(error as {status?: number});

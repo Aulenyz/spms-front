@@ -1,11 +1,13 @@
-import {colorMap, UserStatus, UserStatusLabel} from "../../../../domain/model/user/user.ts";
+import {UserStatus, UserStatusLabel} from "../../../../domain/model/user/user.ts";
+import {StatusDot, StatusTone} from "../../../ui/data/StatusDot.tsx";
 
-export const UserStatusPill = ({status}: { status: UserStatus }) => {
-    const color = colorMap[status] || "bg-gray-500";
-    return (
-        <div className="flex items-center">
-            {<div className={`h-2.5 w-2.5 rounded-full ${color} me-1`}/>}
-            {UserStatusLabel[status]}
-        </div>
-    )
-}
+const tones: Record<UserStatus, StatusTone> = {
+    ACTIVE: "success",
+    INACTIVE: "muted",
+    CANCELLED: "danger",
+};
+
+/** Estado de un usuario; sin estado (filtro «Todos») no muestra nada. */
+export const UserStatusPill = ({status}: { status?: UserStatus }) => status
+    ? <StatusDot tone={tones[status]}>{UserStatusLabel[status] ?? status}</StatusDot>
+    : null;
