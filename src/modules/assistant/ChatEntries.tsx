@@ -22,7 +22,18 @@ const appPath = (target: string): string | null => {
     return /^\/(?!\/)[\w\-/?=&.#%]*$/.test(path) ? path : null;
 };
 
-/** Texto con **negritas**, enlaces [texto](/ruta) a pantallas de la app y listas con guion, sin interpretar HTML. */
+const tableCells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+
+/** La línea de guiones que separa el encabezado de una tabla de sus filas. */
+const isTableDivider = (line = "") => line.includes("|") && tableCells(line).every((cell) => /^:?-+:?$/.test(cell));
+
+const columnAlign = (divider: string) => divider.startsWith(":") && divider.endsWith(":") ? "text-center"
+    : divider.endsWith(":") ? "text-right" : "";
+
+/**
+ * Texto con **negritas**, enlaces [texto](/ruta) a pantallas de la app, listas con guion y tablas con barras,
+ * sin interpretar HTML.
+ */
 const RichText = ({text}: {text: string}) => {
     const inline = (line: string): ReactNode[] => line.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((part, index) => {
         if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -35,17 +46,49 @@ const RichText = ({text}: {text: string}) => {
         }
         return <Fragment key={index}>{part}</Fragment>;
     });
-    return (
-        <div className="space-y-1.5">
-            {text.split("\n").filter((line, index, lines) => line.trim() || (index > 0 && lines[index - 1].trim())).map((line, index) => {
-                const bullet = /^\s*[-•*]\s+/.exec(line);
-                if (!line.trim()) return <div key={index} className="h-1"/>;
-                return bullet
-                    ? <div key={index} className="flex gap-2 ps-1"><span aria-hidden="true">•</span><span>{inline(line.slice(bullet[0].length))}</span></div>
-                    : <p key={index}>{inline(line)}</p>;
-            })}
-        </div>
-    );
+    const lines = text.split("\n").filter((line, index, all) => line.trim() || (index > 0 && all[index - 1].trim()));
+    const blocks: ReactNode[] = [];
+    for (let index = 0; index < lines.length; index++) {
+        const line = lines[index];
+        if (line.includes("|") && isTableDivider(lines[index + 1])) {
+            const head = tableCells(line);
+            const align = tableCells(lines[index + 1]).map(columnAlign);
+            const rows: string[][] = [];
+            let next = index + 2;
+            while (next < lines.length && lines[next].includes("|")) rows.push(tableCells(lines[next++]));
+            blocks.push(
+                <div key={index} className="overflow-x-auto rounded-xl border" tabIndex={0} role="region"
+                     aria-label={`Tabla: ${head.join(", ").replace(/\*\*/g, "")}`}
+                     style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                    <table className="table-shell">
+                        <thead>
+                        <tr>{head.map((cell, column) => <th key={column} scope="col" className={align[column]}>{inline(cell)}</th>)}</tr>
+                        </thead>
+                        <tbody>
+                        {rows.map((row, position) => (
+                            <tr key={position}>
+                                {head.map((_, column) => (
+                                    <td key={column} className={`${align[column] ?? ""} ${(row[column]?.length ?? 0) <= 30 ? "whitespace-nowrap" : "min-w-[16rem]"}`}>
+                                        {inline(row[column] ?? "")}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>,
+            );
+            index = next - 1;
+            continue;
+        }
+        const bullet = /^\s*[-•*]\s+/.exec(line);
+        if (!line.trim()) blocks.push(<div key={index} className="h-1"/>);
+        else if (/^\s*-{3,}\s*$/.test(line)) blocks.push(<hr key={index} style={{borderColor: "var(--border-soft)"}}/>);
+        else blocks.push(bullet
+            ? <div key={index} className="flex gap-2 ps-1"><span aria-hidden="true">•</span><span>{inline(line.slice(bullet[0].length))}</span></div>
+            : <p key={index}>{inline(line)}</p>);
+    }
+    return <div className="space-y-1.5">{blocks}</div>;
 };
 
 /** Los mensajes de una conversación, con sus gráficas y los pagos que Aula dejó por confirmar. */
