@@ -4,6 +4,7 @@ import {cva, VariantProps} from "class-variance-authority";
 import {cn} from "../../lib/cn.ts";
 import {IconButton} from "../ui/Button.tsx";
 import {keepOpenOnSafeTargets} from "./safeTargets.ts";
+import {currentTone} from "./currentTone.ts";
 import {useRestoreFocus} from "./useRestoreFocus.ts";
 
 const panelVariants = cva(
@@ -46,6 +47,7 @@ export const Dialog = ({
                 className="fixed inset-0 z-modal grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm animate-fade-in"
             >
                 <DialogPrimitive.Content
+                    data-tone={currentTone()}
                     {...(description ? {} : {"aria-describedby": undefined})}
                     className={cn(panelVariants({size}), className)}
                     onInteractOutside={(event) => {
