@@ -10,9 +10,8 @@ import {AuthorityService} from "../../../services/user/AuthorityService.ts";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {AuthorityForm} from "./create/AuthorityForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
 import {AuthorityBreadcrumb} from "../../breadcrumb/AuthorityBreadcrumb.tsx";
-import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 import {localizeAuthority} from "../../../domain/model/user/authorityLabels.ts";
 
 const authorityService: AuthorityService = AuthorityService.instance;
@@ -24,13 +23,11 @@ export const AuthorityListPage = () => {
     const [filters, setFilters]: State<KeyValueOf<string>> = useState<KeyValueOf<string>>({});
 
     const queryClient = useQueryClient();
-    const authoritiesQuery = useQuery({
+    const {data: authorities = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.authorities.list({filters, pagination}),
         queryFn: ({signal}) => authorityService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
-    const authorities = authoritiesQuery.data ?? EMPTY_PAGE;
-    const fallback = queryFallback(authoritiesQuery, "No se pudieron cargar los permisos");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -55,7 +52,8 @@ export const AuthorityListPage = () => {
                 filters={<RoleFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={authorities}/>}
             >
-                <table className="table-shell">
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Listado de permisos</caption>
                     <thead>
                     <tr>
                         <th scope="col">Código</th>
@@ -64,23 +62,21 @@ export const AuthorityListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {fallback && <tr><td colSpan={3}>{fallback}</td></tr>}
-                    {!fallback && authorities.content.length === 0 && (
-                        <tr>
-                            <td colSpan={3}>
-                                <EmptyState
-                                    title="No hay permisos registrados"
-                                    description="Agrega un nuevo permiso o cambia los filtros para continuar."
-                                    icon="fa-sliders"
-                                />
-                            </td>
-                        </tr>
-                    )}
+                    <TableState colSpan={3}
+                                loading={isPending}
+                                failed={isError && authorities.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar los permisos"
+                                empty={!isPending && !isError && authorities.content.length === 0}
+                                emptyTitle="No hay permisos registrados"
+                                emptyDescription="Agrega un nuevo permiso o cambia los filtros para continuar."
+                                icon="fa-sliders"/>
                     {authorities.content.map(localizeAuthority).map((authority) => (
                         <tr key={authority.id}>
                             <td><strong>{authority.key}</strong></td>
                             <td>{authority.name}</td>
-                            <td>{authority.description}</td>
+                            <td><p className="line-clamp-2 min-w-[14rem] max-w-xl whitespace-normal">{authority.description}</p></td>
                         </tr>
                     ))}
                     </tbody>
@@ -91,9 +87,9 @@ export const AuthorityListPage = () => {
                 title="Nuevo permiso"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
-                className="w-[400px] h-full z-[9999]"
+                className="w-[min(420px,100vw)] h-full z-[9999]"
             >
-                <AuthorityForm onSubmit={() => {
+                <AuthorityForm onCancel={() => setShowModal(false)} onSubmit={() => {
                     setShowModal(false);
                     void queryClient.invalidateQueries({queryKey: queryKeys.authorities.all});
                 }}/>

@@ -7,15 +7,14 @@ import {CourseTemplate} from "../../../domain/model/course/Course.ts";
 import {Pager} from "../../../components/io/input/Pager.tsx";
 import {CourseTemplateFilter} from "../../../domain/filters/course/CourseTemplateFilter.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
+import {StatusDot} from "../../../components/ui/data/StatusDot.tsx";
 import {GradeTypePill} from "../../../components/io/output/pill/GradeTypePill.tsx";
 import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
 import {CourseTemplateBreadcrumb} from "../../breadcrumb/CourseTemplateBreadcrumb.tsx";
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {CourseTemplateForm} from "./CourseTemplateForm.tsx";
 import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
-import {CourseActivePill} from "../../../components/io/output/pill/CourseActivePill.tsx";
-import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 
 const courseTemplateService: CourseTemplateService = CourseTemplateService.instance;
 const EMPTY_PAGE: Page<CourseTemplate> = Pagination.empty<CourseTemplate>();
@@ -29,13 +28,11 @@ export const ListCourseTemplatePage = () => {
         active: "true",
     });
     const queryClient = useQueryClient();
-    const courseTemplatesQuery = useQuery({
+    const {data: courseTemplates = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.courseTemplates.list({filters, pagination}),
         queryFn: ({signal}) => courseTemplateService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
-    const courseTemplates = courseTemplatesQuery.data ?? EMPTY_PAGE;
-    const fallback = queryFallback(courseTemplatesQuery, "No se pudieron cargar los cursos base");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -53,52 +50,60 @@ export const ListCourseTemplatePage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                eyebrow="Configuración académica"
-                title="Cursos base"
+                title="Listado de cursos base"
                 description="Define cada curso con sus secciones y materias; con ellos se generan los cursos de cada período."
-                actions={<CourseTemplateBreadcrumb onCreate={() => setShowCreate(true)}/>}
             />
 
+            <CourseTemplateBreadcrumb onCreate={() => setShowCreate(true)}/>
+
             <DataTableCard
-                title="Listado"
-                description="Filtra por nombre o tipo para localizar rápidamente un curso base."
+                title="Cursos base"
+                description="Busca un curso base y abre su ficha."
                 filters={<CourseTemplateFilter onFilter={handleFilters}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={courseTemplates}/>}
             >
-                {fallback ?? (courseTemplates.content.length === 0 ? (
-                    <EmptyState
-                        title="No hay cursos base"
-                        description="Crea un curso base o ajusta los filtros para continuar."
-                        icon="fa-layer-group"
-                    />
-                ) : (
-                    <table className="table-shell">
-                        <thead>
-                        <tr>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Tipo</th>
-                            <th scope="col">Secciones</th>
-                            <th scope="col">Área especializada</th>
-                            <th scope="col">Estado</th>
-                            <th scope="col"></th>
+                <table className="table-shell" aria-busy={isPending || undefined}>
+                    <caption className="sr-only">Listado de cursos base</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Secciones</th>
+                        <th scope="col">Área especializada</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col"><span className="sr-only">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <TableState colSpan={6}
+                                loading={isPending}
+                                failed={isError && courseTemplates.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar los cursos base"
+                                empty={!isPending && !isError && courseTemplates.content.length === 0}
+                                emptyTitle="No hay cursos base"
+                                emptyDescription="Crea un curso base o ajusta los filtros para continuar."
+                                icon="fa-layer-group"/>
+
+                    {courseTemplates.content.map((template) => (
+                        <tr key={template.id}>
+                            <td><strong>{template.name ?? "Curso base"}</strong></td>
+                            <td><GradeTypePill type={template.type}/></td>
+                            <td>{template.count}</td>
+                            <td>{template.specialization?.name ?? "Sin área especializada"}</td>
+                            <td>
+                                <StatusDot tone={template.active !== false ? "success" : "muted"}>
+                                    {template.active !== false ? "Activo" : "Inactivo"}
+                                </StatusDot>
+                            </td>
+                            <td className="text-right">
+                                <TableDetailAction to={`/courses/templates/${template.id}`}/>
+                            </td>
                         </tr>
-                        </thead>
-                        <tbody>
-                        {courseTemplates.content.map((template) => (
-                            <tr key={template.id}>
-                                <td><strong>{template.name ?? "Curso base"}</strong></td>
-                                <td><GradeTypePill type={template.type}/></td>
-                                <td>{template.count}</td>
-                                <td>{template.specialization?.name ?? "Sin área especializada"}</td>
-                                <td><CourseActivePill active={template.active !== false}/></td>
-                                <td className="text-right">
-                                    <TableDetailAction to={`/courses/templates/${template.id}`}/>
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                ))}
+                    ))}
+                    </tbody>
+                </table>
             </DataTableCard>
 
             <LeftModal

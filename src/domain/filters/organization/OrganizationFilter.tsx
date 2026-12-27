@@ -1,16 +1,14 @@
 import {useMemo} from "react";
 import {useForm, useWatch} from "react-hook-form";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
-import {UseForm} from "../../types/steoreotype.ts";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 
-const searchOptions: SelectOption[] = [
+const searchOptions: { value: "name" | "document"; description: string }[] = [
     {description: "Nombre", value: "name"},
     {description: "Documento", value: "document"},
 ];
 
-const statusOptions: SelectOption[] = [
+const statusOptions: { value: string; description: string }[] = [
     {description: "Todos los estados", value: ""},
     {description: "Activas", value: "true"},
     {description: "Inactivas", value: "false"},
@@ -19,7 +17,7 @@ const statusOptions: SelectOption[] = [
 type OrganizationFilterValues = {active: string; searchBy: "name" | "document"; criteria: string};
 
 export const OrganizationFilter = ({onFilter}: {onFilter: (filters: Record<string, string>) => void}) => {
-    const {register, control, setValue}: UseForm<OrganizationFilterValues> = useForm<OrganizationFilterValues>({defaultValues: {active: "", searchBy: "name", criteria: ""}});
+    const {register, control, setValue} = useForm<OrganizationFilterValues>({defaultValues: {active: "", searchBy: "name", criteria: ""}});
     const [active, searchBy, criteria] = useWatch({control, name: ["active", "searchBy", "criteria"]});
 
     const filters = useMemo(() => {
@@ -31,9 +29,14 @@ export const OrganizationFilter = ({onFilter}: {onFilter: (filters: Record<strin
 
     useFilterEmitter(filters, onFilter);
 
-    return <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-        <div className="w-full sm:w-[190px]"><DropdownSelect text="Estado" hasError={false} options={statusOptions} value={active} onSelect={(value) => setValue("active", String(value ?? ""))} className="w-full"/></div>
-        <div className="w-full sm:w-[140px]"><DropdownSelect text="Buscar por" hasError={false} options={searchOptions} value={searchBy} onSelect={(value) => setValue("searchBy", String(value ?? "name") as OrganizationFilterValues["searchBy"])} className="w-full"/></div>
-        <label className="input input-sm w-full sm:w-56"><i className={`fa ${searchBy === "name" ? "fa-building" : "fa-id-card"} me-1`}/><input placeholder={searchBy === "name" ? "Escribe el nombre" : "Escribe el documento"} {...register("criteria")}/></label>
-    </form>;
+    return (
+        <FilterBar>
+            <FilterDropdown text="Estado" value={active} options={statusOptions}
+                            onChange={(value) => setValue("active", value)}/>
+            <FilterDropdown text="Buscar por" value={searchBy} options={searchOptions}
+                            onChange={(value) => setValue("searchBy", value || "name")}/>
+            <SearchInput placeholder={searchBy === "name" ? "Escribe el nombre" : "Escribe el documento"}
+                         {...register("criteria")}/>
+        </FilterBar>
+    );
 };

@@ -1,11 +1,11 @@
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
-import clsx from "clsx";
 
 import {Badge} from "../../components/ui/Badge.tsx";
 import {PageHeader} from "../../components/ui/layout/PageHeader.tsx";
 import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {SurfaceCard} from "../../components/ui/surfaces/SurfaceCard.tsx";
+import {Tabs} from "../../components/ui/Tabs.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {EducationLevelCode} from "../../domain/model/academic/Academic.ts";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
@@ -37,7 +37,6 @@ export const EvaluationSchemesPage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                eyebrow="Configuración académica"
                 title="Esquemas de evaluación"
                 description="Las reglas con las que se califica, se recupera y se promueve a los estudiantes. Cada nivel educativo tiene las suyas."
             />
@@ -52,30 +51,31 @@ export const EvaluationSchemesPage = () => {
                 <EmptyState icon="fa-scale-unbalanced" title="No hay esquemas de evaluación"
                             description="Los esquemas se crean con los niveles educativos del colegio."/>
             ) : (
-                <>
-                    <nav className="section-tabs w-fit max-w-full overflow-x-auto" role="tablist" aria-label="Nivel educativo">
-                        {schemes.map((item) => {
-                            const active = item.id === scheme.id;
-                            return (
-                                <button key={item.id} type="button" role="tab" id={`level-tab-${item.id}`} aria-selected={active}
-                                        aria-controls="level-panel" onClick={() => setSelectedId(item.id)}
-                                        className={clsx("section-tab", active && "section-tab-active")}>
-                                    <i className={`fa ${LEVEL_ICON[item.educationLevel.code] ?? "fa-layer-group"}`} aria-hidden="true"/>
-                                    <span>{item.educationLevel.name}</span>
-                                    {!item.validated && <small>Sin validar</small>}
-                                </button>
-                            );
-                        })}
-                    </nav>
+                <Tabs value={String(scheme.id)} onValueChange={(value) => setSelectedId(Number(value))}>
+                    <Tabs.List aria-label="Nivel educativo">
+                        {schemes.map((item) => (
+                            <Tabs.Trigger key={item.id} value={String(item.id)}
+                                          icon={LEVEL_ICON[item.educationLevel.code] ?? "fa-layer-group"}>
+                                {item.educationLevel.name}
+                                {!item.validated && (
+                                    <small className="rounded-full bg-surface px-1.5 py-0.5 text-2xs font-semibold text-fg-muted">
+                                        Sin validar
+                                    </small>
+                                )}
+                            </Tabs.Trigger>
+                        ))}
+                    </Tabs.List>
 
-                    <div role="tabpanel" id="level-panel" aria-labelledby={`level-tab-${scheme.id}`} className="space-y-4">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-xl font-bold" style={{color: "var(--text-primary)"}}>Esquema de {scheme.educationLevel.name}</h2>
-                            <Badge tone={scheme.validated ? "success" : "warning"} dot>{scheme.validated ? "Validado" : "Sin validar"}</Badge>
-                        </div>
-                        <EvaluationSchemeForm key={scheme.id} scheme={scheme} canEdit={canEdit}/>
-                    </div>
-                </>
+                    {schemes.map((item) => (
+                        <Tabs.Content key={item.id} value={String(item.id)} className="space-y-4">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 className="text-xl font-bold" style={{color: "var(--text-primary)"}}>Esquema de {item.educationLevel.name}</h2>
+                                <Badge tone={item.validated ? "success" : "warning"} dot>{item.validated ? "Validado" : "Sin validar"}</Badge>
+                            </div>
+                            <EvaluationSchemeForm scheme={item} canEdit={canEdit}/>
+                        </Tabs.Content>
+                    ))}
+                </Tabs>
             )}
         </div>
     );

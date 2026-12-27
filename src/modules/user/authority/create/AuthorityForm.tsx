@@ -4,10 +4,13 @@ import {toast} from "react-toastify";
 import {AuthorityFormValues} from "../../../../domain/model/user/user.ts";
 import {AuthorityService} from "../../../../services/user/AuthorityService.ts";
 import {apiErrorDetail} from "../../../../utils/apiError.ts";
+import {FormField} from "../../../../components/forms/FormField.tsx";
+import {FormFooter} from "../../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../../components/forms/FormIntro.tsx";
 
 const authorityService = AuthorityService.instance;
 
-export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
+export const AuthorityForm = ({onSubmit, onCancel}: { onSubmit?: () => void; onCancel: () => void }) => {
     const [submitting, setSubmitting] = useState(false);
     const [errors, setErrors] = useState<Partial<Record<keyof AuthorityFormValues, string>>>({});
     const [values, setValues] = useState<AuthorityFormValues>({
@@ -69,85 +72,57 @@ export const AuthorityForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
     return (
         <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
+            noValidate
+            className="flex h-full min-h-0 flex-col"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}
         >
-            <div className="rounded-[22px] border p-4" style={{borderColor: "var(--border-soft)", background: "var(--surface)", boxShadow: "var(--shadow-soft)"}}>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em]" style={{color: "var(--text-tertiary)"}}>
-                    Datos principales
-                </div>
-                <div className="mt-1 text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-sliders">
                     Registra el código técnico, el nombre visible y la descripción del permiso.
-                </div>
-            </div>
+                </FormIntro>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-sliders me-1"/>
+                <FormField label="Nombre" required error={errors.name}>
                     <input
+                        className="input input-sm w-full"
                         placeholder="Nombre del permiso"
                         maxLength={64}
                         value={values.name}
                         onChange={(event) => setField("name", event.target.value)}
                     />
-                </label>
-                {errors.name && <p className="mt-1 text-xs font-semibold text-red-500">{errors.name}</p>}
-            </div>
+                </FormField>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Código*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-key me-1"/>
+                <FormField label="Código" required error={errors.key}>
                     <input
+                        className="input input-sm w-full"
                         placeholder="EJEMPLO_PERMISO"
                         maxLength={64}
                         value={values.key}
                         onChange={(event) => setField("key", event.target.value.toUpperCase().replace(/\s+/g, "_"))}
                     />
-                </label>
-                {errors.key && <p className="mt-1 text-xs font-semibold text-red-500">{errors.key}</p>}
+                </FormField>
+
+                <FormField label="Descripción" required error={errors.description}>
+                    {({id, describedBy, invalid}) => (
+                        <textarea
+                            id={id}
+                            aria-label="Descripción del permiso"
+                            aria-describedby={describedBy}
+                            aria-invalid={invalid || undefined}
+                            aria-required
+                            className="input h-auto min-h-[120px] w-full resize-none py-3 leading-relaxed"
+                            placeholder="Describe cuándo se usa este permiso"
+                            maxLength={255}
+                            value={values.description}
+                            onChange={(event) => setField("description", event.target.value)}
+                        />
+                    )}
+                </FormField>
             </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripción*
-                </label>
-                <textarea aria-label="Descripción del permiso"
-                    className="input min-h-[120px] w-full resize-none py-3"
-                    placeholder="Describe cuándo se usa este permiso"
-                    maxLength={255}
-                    value={values.description}
-                    onChange={(event) => setField("description", event.target.value)}
-                />
-                {errors.description && <p className="mt-1 text-xs font-semibold text-red-500">{errors.description}</p>}
-            </div>
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={onSubmit}
-                    disabled={submitting}
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="submit"
-                    className="btn btn-sm btn-primary"
-                    disabled={submitting || !canSubmit}
-                >
-                    {submitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onCancel} pending={submitting} disabled={!canSubmit}/>
         </form>
     );
 };

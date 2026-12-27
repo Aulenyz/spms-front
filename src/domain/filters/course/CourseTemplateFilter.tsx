@@ -1,101 +1,54 @@
-import {useForm, useWatch} from "react-hook-form";
 import {useEffect, useMemo, useRef} from "react";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
-import {UseForm} from "../../types/steoreotype.ts";
-import {GradeType} from "../../model/course/Course.ts";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {useForm, useWatch} from "react-hook-form";
+import {GradeType, GradeTypeLabel} from "../../model/course/Course.ts";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
 
-const placeholders: Record<string, string> = {
-    name: 'Escribe el nombre',
+export type CourseTemplateFilterFormValue = {
+    type: GradeType | "";
+    active: "" | "true" | "false";
+    name: string;
 }
 
-const useTypeFilter: Array<SelectOption> = [
-    {
-        description: 'Inicial',
-        value: 'INITIAL'
-    },
-    {
-        description: 'Primaria',
-        value: 'PRIMARY'
-    },
-    {
-        description: 'Secundaria',
-        value: 'SECONDARY'
-    },
-    {
-        description: 'Técnico',
-        value: 'TECHNICAL'
-    }
+const statusOptions: { value: CourseTemplateFilterFormValue["active"]; description: string }[] = [
+    {value: "", description: "Todos los estados"},
+    {value: "true", description: "Activos"},
+    {value: "false", description: "Inactivos"},
 ];
 
-export type CourseTemplateFilterFormValue = {
-    type: GradeType;
-    active: "" | "true" | "false";
-    searchBy: string;
-    criteria: string;
-}
+const typeOptions: { value: CourseTemplateFilterFormValue["type"]; description: string }[] = [
+    {value: "", description: "Todos los tipos"},
+    ...Object.values(GradeType).map((type) => ({value: type, description: GradeTypeLabel[type]})),
+];
 
 export const CourseTemplateFilter = (props: { onFilter: (value: Record<string, string>) => void }) => {
-
-    const {register, control, setValue}: UseForm<CourseTemplateFilterFormValue> = useForm<CourseTemplateFilterFormValue>({
-        defaultValues: {
-            searchBy: 'name',
-            active: 'true',
-        },
-        reValidateMode: 'onChange'
+    const {register, control, setValue} = useForm<CourseTemplateFilterFormValue>({
+        defaultValues: {type: "", active: "true", name: ""},
     });
-    const [type, searchBy, criteria, active] = useWatch({control, name: ['type', 'searchBy', 'criteria', 'active']});
+    const [type, active, name] = useWatch({control, name: ["type", "active", "name"]});
 
-    // Al cambiar tipo o campo de búsqueda se limpia el criterio (no en el montaje).
+    // Al cambiar el tipo se limpia la búsqueda (no en el montaje).
     const mounted = useRef(false);
     useEffect(() => {
         if (!mounted.current) {
             mounted.current = true;
             return;
         }
-        setValue('criteria', '');
-    }, [type, searchBy, setValue]);
+        setValue("name", "");
+    }, [type, setValue]);
 
     // Valor inicial = filtros iniciales de la página ({name: "", type: "", active: "true"}).
-    const filters = useMemo(() => {
-        const value: Record<string, string> = {type: type ?? "", active: active ?? "true"};
-        value[searchBy] = criteria ?? "";
-        return value;
-    }, [type, searchBy, criteria, active]);
+    const filters = useMemo(() => ({type, active, name}), [type, active, name]);
 
     useFilterEmitter(filters, props.onFilter);
 
     return (
-        <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Estado"
-                    hasError={false}
-                    value={active}
-                    onSelect={(value) => setValue("active", (value ?? "true") as CourseTemplateFilterFormValue["active"])}
-                    className="w-full"
-                    options={[
-                        {value: "true", description: "Activos"},
-                        {value: "false", description: "Inactivos"},
-                        {value: "", description: "Todos"},
-                    ]}
-                />
-            </div>
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Tipo"
-                    hasError={false}
-                    options={useTypeFilter}
-                    value={type}
-                    onSelect={(value) => setValue("type", value as GradeType)}
-                    className="w-full"
-                />
-            </div>
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-user me-1"/>
-                <input placeholder={placeholders[searchBy]} type="text" {...register('criteria')}/>
-            </label>
-        </form>
+        <FilterBar>
+            <FilterDropdown text="Estado" value={active} options={statusOptions}
+                            onChange={(value) => setValue("active", value)}/>
+            <FilterDropdown text="Tipo" value={type} options={typeOptions}
+                            onChange={(value) => setValue("type", value)}/>
+            <SearchInput placeholder="Buscar por nombre" {...register("name")}/>
+        </FilterBar>
     );
 };

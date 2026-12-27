@@ -1,5 +1,7 @@
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
+import {Button} from "../../components/ui/Button.tsx";
+import {PageToolbar} from "../../components/ui/data/PageToolbar.tsx";
 
 export const SubjectBreadcrumb = ({onCreate}: {onCreate: () => void}) => {
     const {hasAuthority} = useAuthContext();
@@ -7,11 +9,8 @@ export const SubjectBreadcrumb = ({onCreate}: {onCreate: () => void}) => {
     if (!hasAuthority(AuthorityKey.SUBJECT_CREATE)) return null;
 
     return (
-        <div className="flex justify-end">
-            <button onClick={onCreate} className="btn btn-sm btn-primary" type="button">
-                <i className="fa fa-plus me-1"/>
-                Nueva materia
-            </button>
-        </div>
+        <PageToolbar>
+            <Button size="sm" leadingIcon="fa-plus" onClick={onCreate}>Nueva materia</Button>
+        </PageToolbar>
     );
 };

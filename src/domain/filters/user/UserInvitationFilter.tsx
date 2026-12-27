@@ -1,92 +1,54 @@
 import {useForm, useWatch} from "react-hook-form";
 import {useEffect, useMemo, useRef} from "react";
 import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
-import {SelectOption} from "../../../components/io/output/Select.tsx";
-import {UseForm} from "../../types/steoreotype.ts";
 import {InvitationStatus} from "../../model/user/user.ts";
-import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
+import {FilterBar, FilterDropdown, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 
-const placeholders: Record<string, string> = {
-    name: 'Escribe el correo',
-}
-
-const useStatusFilter: Array<SelectOption> = [
-    {
-        description: 'Todos',
-        value: ''
-    },
-    {
-        description: 'Aceptada',
-        value: 'ACCEPTED'
-    },
-    {
-        description: 'Pendiente',
-        value: 'PENDING'
-    },
-    {
-        description: 'Cancelada',
-        value: 'CANCELLED'
-    }
+const statusOptions: { value: InvitationStatus | ""; description: string }[] = [
+    {description: 'Todos los estados', value: ''},
+    {description: 'Aceptada', value: InvitationStatus.ACCEPTED},
+    {description: 'Pendiente', value: InvitationStatus.PENDING},
+    {description: 'Cancelada', value: InvitationStatus.CANCELLED},
 ];
 
 export type UserInvitationFilterFormValue = {
-    status: InvitationStatus;
-    searchBy: string;
-    criteria: string;
+    status: InvitationStatus | "";
+    email: string;
 }
 
 export const UserInvitationFilter = (props: { onFilter: (value: Record<string, string>) => void }) => {
 
-    const {
-        register,
-        control,
-        setValue
-    }: UseForm<UserInvitationFilterFormValue> = useForm<UserInvitationFilterFormValue>({
-        defaultValues: {
-            searchBy: 'name'
-        },
-        reValidateMode: 'onChange'
+    const {register, control, setValue} = useForm<UserInvitationFilterFormValue>({
+        defaultValues: {status: '', email: ''},
     });
 
-    const [status, searchBy, criteria] = useWatch({control, name: ['status', 'searchBy', 'criteria']});
+    const [status, email] = useWatch({control, name: ['status', 'email']});
 
-    // Al cambiar estado o campo de búsqueda se limpia el criterio (no en el montaje).
+    // Al cambiar el estado se limpia la búsqueda (no en el montaje).
     const mounted = useRef(false);
     useEffect(() => {
         if (!mounted.current) {
             mounted.current = true;
             return;
         }
-        setValue('criteria', '');
-    }, [status, searchBy, setValue]);
+        setValue('email', '');
+    }, [status, setValue]);
 
     const filters = useMemo(() => {
         const value: Record<string, string> = {};
         if (status) value.status = status;
         // Criterio vacío no se envía: equivale al filtro inicial de la página.
-        if (criteria) value[searchBy] = criteria;
+        if (email) value.email = email;
         return value;
-    }, [status, searchBy, criteria]);
+    }, [status, email]);
 
     useFilterEmitter(filters, props.onFilter);
 
-
     return (
-        <form onSubmit={(event) => event.preventDefault()} className="flex flex-wrap items-end gap-2.5">
-            <div className="w-full sm:w-[140px]">
-                <DropdownSelect
-                    text="Estado"
-                    hasError={false}
-                    options={useStatusFilter}
-                    value={status}
-                    onSelect={(value) => setValue("status", value as InvitationStatus)}
-                    className="w-full"
-                />
-            </div>
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-user me-1"/>
-                <input placeholder={placeholders[searchBy]} type="text" {...register('criteria')}/>
-            </label>
-        </form>
+        <FilterBar>
+            <FilterDropdown text="Estado" value={status} options={statusOptions}
+                            onChange={(value) => setValue("status", value)}/>
+            <SearchInput placeholder="Buscar por correo" {...register('email')}/>
+        </FilterBar>
     );
 };

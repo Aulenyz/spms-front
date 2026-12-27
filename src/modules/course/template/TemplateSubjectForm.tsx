@@ -12,6 +12,9 @@ import {
 } from "../../../services/course/CourseTemplateService.ts";
 import {DAYS, DayOfWeek, DayShort, hhmm, sortSlots} from "./schedule.ts";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormField} from "../../../components/forms/FormField.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
 
 const service = CourseTemplateService.instance;
 
@@ -51,12 +54,13 @@ const isPlanned = (section?: TemplateSection) => Boolean(section?.teacher && sec
  * Agrega una materia a la plantilla o planifica una de sus secciones: se elige la sección y, para
  * ella, el docente y los días y horas de clase. Las demás secciones conservan lo que tenían.
  */
-export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivision, onSaved}: {
+export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivision, onSaved, onCancel}: {
     templateId: string;
     divisions: string[];
     initial: TemplateSubject | null;
     initialDivision?: string;
     onSaved: (saved: TemplateSubject, division: string) => void;
+    onCancel: () => void;
 }) => {
     const sectionOf = (division?: string) => initial?.sections.find((item) => item.division === division);
     const firstDivision = initialDivision ?? divisions.find((division) => !isPlanned(sectionOf(division))) ?? divisions[0];
@@ -98,17 +102,23 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
     }));
 
     const rows = plan.rows.map(endAfterStart);
-    const problems = [
-        !division && "Elige la sección.",
-        !plan.teacher && "Elige el docente.",
-        plan.rows.some((row) => row.days.length === 0) && "Marca al menos un día en cada horario.",
-        rows.some((row) => !row.startsAt || !row.endsAt || row.startsAt >= row.endsAt) && "La hora de inicio debe ser antes de la de fin.",
-    ].filter(Boolean) as string[];
+    const errors = {
+        subject: submitted && !subjectId ? "Elige la materia." : undefined,
+        division: submitted && !division ? "Elige la sección." : undefined,
+        teacher: submitted && !plan.teacher ? "Elige el docente." : undefined,
+        schedule: !submitted ? undefined
+            : plan.rows.some((row) => row.days.length === 0) ? "Marca al menos un día en cada horario."
+            : rows.some((row) => !row.startsAt || !row.endsAt || row.startsAt >= row.endsAt) ? "La hora de inicio debe ser antes de la de fin."
+            : undefined,
+    };
+    const valid = Boolean(subjectId && division && plan.teacher)
+        && plan.rows.every((row) => row.days.length > 0)
+        && rows.every((row) => row.startsAt && row.endsAt && row.startsAt < row.endsAt);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
         setSubmitted(true);
-        if (!subjectId || !division || problems.length) return;
+        if (!valid || !subjectId || !division) return;
         const request: TemplateSubjectRequest = {
             subjectId,
             sections: [{
@@ -127,56 +137,71 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
         }
     };
 
+    const fieldError = (message?: string) => message
+        ? <p role="alert" className="mt-1 text-xs font-medium text-status-danger">{message}</p>
+        : null;
+    const asterisk = <span aria-hidden="true">*</span>;
+
     return (
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)}>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4 pr-1">
-                <label className="block">
-                    <span className="form-label">Materia *</span>
-                    {initial ? (
-                        <span className="input input-sm flex w-full items-center font-semibold" style={{color: "var(--text-primary)"}}>
+        <form noValidate className="flex h-full min-h-0 flex-col" onSubmit={(event) => void submit(event)}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-book-open">Elige la sección y define quién dicta la materia, qué días y a qué hora.</FormIntro>
+
+                {initial ? (
+                    <div>
+                        <span className="form-label">Materia</span>
+                        <p className="input input-sm flex w-full items-center font-semibold" style={{color: "var(--text-primary)"}}>
                             {initial.name}{initial.code ? ` · ${initial.code}` : ""}
-                        </span>
-                    ) : (
-                        <SearchSelect text="Buscar por nombre o código" hasError={submitted && !subjectId} portal
-                                      value={subjectId ?? undefined}
-                                      options={subjectOptions.map((subject) => ({
-                                          value: subject.id,
-                                          description: `${subject.name}${subject.code ? ` · ${subject.code}` : ""}`,
-                                      }))}
-                                      onSearch={(term) => void searchSubjects(term)}
-                                      onSelect={(value) => setSubjectId(value ? Number(value) : null)}
-                                      className="w-full"/>
-                    )}
-                </label>
+                        </p>
+                    </div>
+                ) : (
+                    <FormField label="Materia" required error={errors.subject}>
+                        {({id, describedBy}) => (
+                            <SearchSelect id={id} describedBy={describedBy}
+                                          text="Buscar por nombre o código" hasError={Boolean(errors.subject)} portal
+                                          value={subjectId ?? undefined}
+                                          options={subjectOptions.map((subject) => ({
+                                              value: subject.id,
+                                              description: `${subject.name}${subject.code ? ` · ${subject.code}` : ""}`,
+                                          }))}
+                                          onSearch={(term) => void searchSubjects(term)}
+                                          onSelect={(value) => setSubjectId(value ? Number(value) : null)}
+                                          className="w-full"/>
+                        )}
+                    </FormField>
+                )}
 
                 {divisions.length === 0 ? (
                     <p className="text-sm" style={{color: "var(--danger)"}}>Este curso base no tiene secciones. Edítalo y define cuántas tiene.</p>
                 ) : <>
                     <div>
-                        <span className="form-label">Sección *</span>
-                        <DropdownSelect text="Elige la sección" hasError={submitted && !division} portal className="w-full"
+                        <span className="form-label">Sección{asterisk}</span>
+                        <DropdownSelect text="Elige la sección" hasError={Boolean(errors.division)} portal className="w-full"
                                         value={division}
                                         options={divisions.map((item) => ({
                                             value: item,
                                             description: `Sección ${item}${isPlanned(sectionOf(item)) ? " · planificada" : ""}`,
                                         }))}
                                         onSelect={(value) => changeDivision(value ? String(value) : undefined)}/>
+                        {fieldError(errors.division)}
                     </div>
 
-                    <div>
-                        <span className="form-label">Docente *</span>
-                        <SearchSelect text="Buscar docente" hasError={submitted && !plan.teacher} portal
-                                      value={plan.teacher?.id}
-                                      options={teachers.map((teacher) => ({value: teacher.id, description: teacher.name || teacher.email}))}
-                                      onSearch={(term) => void searchTeachers(term)}
-                                      onSelect={(value) => setPlan((current) => ({
-                                          ...current, teacher: teachers.find((teacher) => teacher.id === Number(value)) ?? null,
-                                      }))}
-                                      className="w-full"/>
-                    </div>
+                    <FormField label="Docente" required error={errors.teacher}>
+                        {({id, describedBy}) => (
+                            <SearchSelect id={id} describedBy={describedBy}
+                                          text="Buscar docente" hasError={Boolean(errors.teacher)} portal
+                                          value={plan.teacher?.id}
+                                          options={teachers.map((teacher) => ({value: teacher.id, description: teacher.name || teacher.email}))}
+                                          onSearch={(term) => void searchTeachers(term)}
+                                          onSelect={(value) => setPlan((current) => ({
+                                              ...current, teacher: teachers.find((teacher) => teacher.id === Number(value)) ?? null,
+                                          }))}
+                                          className="w-full"/>
+                        )}
+                    </FormField>
 
                     <div>
-                        <span className="form-label">Días y horario *</span>
+                        <span className="form-label">Días y horario{asterisk}</span>
                         <div className="space-y-2">
                             {plan.rows.map((row, index) => (
                                 <div key={index} className="rounded-xl border p-3" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)"}}>
@@ -214,22 +239,15 @@ export const TemplateSubjectForm = ({templateId, divisions, initial, initialDivi
                                 </div>
                             ))}
                         </div>
+                        {fieldError(errors.schedule)}
                         <button type="button" className="mt-2 text-xs font-semibold hover:underline" style={{color: "var(--accent)"}}
                                 onClick={() => setPlan((current) => ({...current, rows: [...current.rows, emptyRow()]}))}>
                             <i className="fa fa-plus me-1"/>Otro horario
                         </button>
                     </div>
-
-                    {submitted && problems.map((problem) => (
-                        <p key={problem} className="text-xs" style={{color: "var(--danger)"}}>{problem}</p>
-                    ))}
                 </>}
             </div>
-            <div className="flex justify-end border-t pt-4" style={{borderColor: "var(--border-soft)"}}>
-                <button type="submit" className="btn btn-sm btn-primary" disabled={saving || divisions.length === 0}>
-                    <i className={saving ? "fa fa-spinner fa-spin" : "fa fa-check"}/>{saving ? "Guardando..." : "Guardar sección"}
-                </button>
-            </div>
+            <FormFooter onCancel={onCancel} pending={saving} disabled={divisions.length === 0}/>
         </form>
     );
 };

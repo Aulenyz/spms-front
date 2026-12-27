@@ -5,7 +5,6 @@ import {GradeType, GradeTypeLabel, Specialization, SpecializationFormValues} fro
 import {yupResolver} from "@hookform/resolvers/yup";
 import {SpecializationSchema} from "../../../schemas/SpecializationSchema.ts";
 import {toast} from "react-toastify";
-import {Form} from "../../../components/io/Form.tsx";
 import {useForm, useWatch} from "react-hook-form";
 import {useState} from "react";
 import {AssistantService} from "../../../services/assistant/AssistantService.ts";
@@ -15,6 +14,9 @@ import {Input} from "../../../components/io/Input.tsx";
 import {TextareaInput} from "../../../components/io/TextareaInput.tsx";
 import {SelectInput} from "../../../components/io/SelectInput.tsx";
 import {apiErrorDetail} from "../../../utils/apiError.ts";
+import {FormFooter} from "../../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../../components/forms/FormIntro.tsx";
+import {PageHeader} from "../../../components/ui/layout/PageHeader.tsx";
 
 const specializationService: SpecializationService = SpecializationService.instance;
 
@@ -70,7 +72,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
     const doCreateSpecialization = (params: SpecializationFormValues) => {
         specializationService.create('', params)
             .then(() => {
-                toast.success('Área especializada creada.');
+                toast.success('Área especializada creada con éxito.');
                 onSubmit?.();
                 navigate('/specializations');
             }, (error) => {
@@ -83,7 +85,7 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
         setSaving(true);
         try {
             await specializationService.update(specialization.id, params);
-            toast.success('Área especializada actualizada.');
+            toast.success('Área especializada actualizada con éxito.');
             onSubmit?.();
         } catch (error) {
             toast.error(apiErrorDetail(error, 'No se pudo actualizar el área especializada.'));
@@ -92,55 +94,66 @@ export const SpecializationForm = ({specialization, onSubmit, onCancel}: { speci
         }
     }
 
-    return (
-        <Form className="py-4" name="Specialization Form" submit={handleSubmit(editing ? doUpdateSpecialization : doCreateSpecialization)}>
-            <Input label="Nombre*"
-                   placeholder="Nombre del área especializada"
-                   error={errors.name?.message}
-                   {...register("name")}
-            />
-            {/* Descripción */}
-            <div className="mt-4 flex items-start gap-2">
-                <TextareaInput className="min-w-0 flex-1"
-                               label="Descripción*"
-                               rows={4}
-                               placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción del área especializada"}
-                               error={errors.description?.message}
-                               {...descriptionField}
+    const form = (
+        <form noValidate className="flex h-full min-h-0 flex-col"
+              onSubmit={handleSubmit(editing ? doUpdateSpecialization : doCreateSpecialization)}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-book-open">Indica el nombre, la descripción y el tipo de curso en que se ofrece.</FormIntro>
+
+                <Input label="Nombre"
+                       required
+                       placeholder="Nombre del área especializada"
+                       error={errors.name?.message}
+                       {...register("name")}
                 />
-                {aiEnabled ? (
-                    <button type="button" className="btn btn-sm btn-square mt-8 shrink-0" disabled={!canSuggest || suggesting}
-                            title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir descripción con IA"
-                            onClick={() => void suggest()}>
-                        <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}}/>
-                    </button>
-                ) : <span/>}
+
+                <div>
+                    <div className="flex items-start gap-2">
+                        <TextareaInput className="min-w-0 flex-1"
+                                       label="Descripción"
+                                       required
+                                       rows={4}
+                                       placeholder={aiEnabled ? "Escríbela o pulsa el botón para que la IA la sugiera" : "Descripción del área especializada"}
+                                       error={errors.description?.message}
+                                       {...descriptionField}
+                        />
+                        {aiEnabled && (
+                            <button type="button" className="btn btn-sm btn-square mt-5 shrink-0" disabled={!canSuggest || suggesting}
+                                    title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir descripción con IA"
+                                    onClick={() => void suggest()}>
+                                <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}} aria-hidden="true"/>
+                            </button>
+                        )}
+                    </div>
+                    {(suggesting || (suggested && !manual)) && (
+                        <p className="mt-1 text-xs" style={{color: "var(--text-tertiary)"}}>
+                            {suggesting ? "La IA está escribiendo la descripción…" : "Sugerida por IA; puedes editarla."}
+                        </p>
+                    )}
+                    <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
+                </div>
+
+                <SelectInput label="Tipo" required error={errors.type?.message} {...register("type")}>
+                    <option value="">Selecciona un tipo</option>
+                    {Object.values(GradeType).filter((type) => type !== GradeType.INITIAL).map((type) => (
+                        <option key={type} value={type}>
+                            {GradeTypeLabel[type]}
+                        </option>
+                    ))}
+                </SelectInput>
             </div>
-            <p className="mt-1 min-h-[1.25rem] text-xs" style={{color: "var(--text-tertiary)"}}>
-                {suggesting
-                    ? "La IA está escribiendo la descripción…"
-                    : suggested && !manual ? "Sugerida por IA; puedes editarla." : ""}
-            </p>
-            <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
-            {/* Tipo */}
-            <SelectInput className="mt-4" label="Tipo*" error={errors.type?.message}{...register("type")}>
-                <option value="">Selecciona un tipo</option>
-                {Object.values(GradeType).filter((type) => type !== GradeType.INITIAL).map((type) => (
-                    <option key={type} value={type}>
-                        {GradeTypeLabel[type]}
-                    </option>
-                ))}
-            </SelectInput>
-            {/* Botón */}
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                {onCancel ? (
-                    <button type="button" className="btn btn-sm" onClick={onCancel} disabled={saving}>Cancelar</button>
-                ) : <span/>}
-                <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
-                    {saving ? "Guardando..." : "Guardar"}
-                    <i className={`fa ${saving ? "fa-spinner fa-spin" : "fa-save"} ms-2`}/>
-                </button>
-            </div>
-        </Form>
+
+            {/* Abierto como página (sin panel), cancelar vuelve a la lista. */}
+            <FormFooter onCancel={onCancel ?? (() => navigate('/specializations'))} pending={saving}/>
+        </form>
+    );
+
+    if (onCancel) return form;
+
+    return (
+        <div className="space-y-6">
+            <PageHeader title="Nueva área" description="Agrega un área especializada del colegio."/>
+            <div className="surface-card mx-auto w-full max-w-xl">{form}</div>
+        </div>
     );
 };

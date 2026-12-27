@@ -127,7 +127,7 @@ export const SpecializationSelect = ({
             event.preventDefault();
             if (items.length > 0) {
                 onChange(items[0]);
-                toast.success("Área especializada seleccionada.");
+                toast.success("Área especializada seleccionada con éxito.");
                 setOpen(false);
             }
         }
@@ -135,7 +135,7 @@ export const SpecializationSelect = ({
 
     return (
         <div ref={containerRef} className="relative">
-            <label htmlFor={inputId} className="mb-1 block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
+            <label htmlFor={inputId} className="form-label">
                 {label}
             </label>
 
@@ -201,7 +201,7 @@ export const SpecializationSelect = ({
                                     type="button"
                                     onClick={() => {
                                         onChange(spec);
-                                        toast.success("Área especializada seleccionada.");
+                                        toast.success("Área especializada seleccionada con éxito.");
                                         setOpen(false);
                                     }}
                                     className={clsx(
@@ -232,7 +232,7 @@ export const SpecializationSelect = ({
                         )}
                         {!loading && !isLoadingMore && hasMore && (
                             <span className="text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                                Desliza para ver mas
+                                Desliza para ver más
                             </span>
                         )}
                     </div>

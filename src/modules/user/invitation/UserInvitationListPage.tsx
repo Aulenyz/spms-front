@@ -11,9 +11,7 @@ import {UserInvitationStatusPill} from "../../../components/io/output/pill/UserI
 import {LeftModal} from "../../../components/shared/LeftModal.tsx";
 import {UserInvitationForm} from "./create/UserInvitationForm.tsx";
 import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
-import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
-import {Button} from "../../../components/ui/Button.tsx";
-import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
+import {TableState} from "../../../components/ui/data/TableState.tsx";
 import {InvitationBreadcrumb} from "../../breadcrumb/InvitationBreadcrumb.tsx";
 import {InvitationRowActions} from "./InvitationRowActions.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
@@ -31,7 +29,7 @@ export const UserInvitationListPage = () => {
     const queryClient = useQueryClient();
     const {hasAuthority} = useAuthContext();
     const canManage = hasAuthority(AuthorityKey.USER_INVITATION_CREATE);
-    const {data: invitations = EMPTY_PAGE, isPending, isError, refetch} = useQuery({
+    const {data: invitations = EMPTY_PAGE, isPending, isError, error, refetch} = useQuery({
         queryKey: queryKeys.invitations.list({filters, pagination}),
         queryFn: ({signal}) => userInvitationService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
@@ -57,7 +55,7 @@ export const UserInvitationListPage = () => {
             <DataTableCard
                 title="Invitaciones"
                 description="Consulta invitaciones enviadas, rol asignado y estado de respuesta."
-                status={<UserInvitationStatusPill status={filters.status as InvitationStatus}/>}
+                status={<UserInvitationStatusPill status={filters.status as InvitationStatus | undefined}/>}
                 filters={<UserInvitationFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={invitations}/>}
             >
@@ -74,34 +72,16 @@ export const UserInvitationListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {isPending && (
-                        <tr>
-                            <td colSpan={6}><SkeletonRows rows={5} className="p-4"/></td>
-                        </tr>
-                    )}
-                    {isError && invitations.content.length === 0 && (
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    variant="error"
-                                    title="No se pudieron cargar las invitaciones"
-                                    description="Revisa tu conexión e inténtalo de nuevo."
-                                    action={<Button size="sm" variant="secondary" leadingIcon="fa-rotate-right" onClick={() => void refetch()}>Reintentar</Button>}
-                                />
-                            </td>
-                        </tr>
-                    )}
-                    {!isPending && !isError && invitations.content.length === 0 && (
-                        <tr>
-                            <td colSpan={6}>
-                                <EmptyState
-                                    title="No hay invitaciones registradas"
-                                    description="Crea una nueva invitación o cambia los filtros para continuar."
-                                    icon="fa-paper-plane"
-                                />
-                            </td>
-                        </tr>
-                    )}
+                    <TableState colSpan={6}
+                                loading={isPending}
+                                failed={isError && invitations.content.length === 0}
+                                error={error}
+                                onRetry={() => void refetch()}
+                                errorTitle="No se pudieron cargar las invitaciones"
+                                empty={!isPending && !isError && invitations.content.length === 0}
+                                emptyTitle="No hay invitaciones registradas"
+                                emptyDescription="Crea una nueva invitación o cambia los filtros para continuar."
+                                icon="fa-paper-plane"/>
                     {invitations.content.map((userInvitation: UserInvitation) => (
                         <tr key={userInvitation.id}>
                             <td><strong>{userInvitation.email}</strong></td>
@@ -127,9 +107,9 @@ export const UserInvitationListPage = () => {
                 title="Invitar usuario"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
-                className="w-[400px] h-full z-[9999]"
+                className="w-[min(420px,100vw)] h-full z-[9999]"
             >
-                <UserInvitationForm onSubmit={() => {
+                <UserInvitationForm onCancel={() => setShowModal(false)} onSubmit={() => {
                     setShowModal(false);
                     void queryClient.invalidateQueries({queryKey: queryKeys.invitations.all});
                 }}/>

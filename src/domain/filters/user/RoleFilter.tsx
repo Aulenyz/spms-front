@@ -1,53 +1,28 @@
+import {useMemo} from "react";
 import {useForm, useWatch} from "react-hook-form";
-import {useEffect, useRef} from "react";
-import {UseForm} from "../../types/steoreotype.ts";
+import {useFilterEmitter} from "../../../hooks/useFilterEmitter.ts";
+import {FilterBar, SearchInput} from "../../../components/ui/data/FilterBar.tsx";
 
-const placeholders: Record<string, string> = {
-    name: 'Escribe el nombre',
+type RoleFilterFormValue = {
+    name: string;
 }
 
-export type UserFilterFormValue = {
-    searchBy: string;
-    criteria: string;
-}
-
+/** Buscador por nombre de las listas de roles y permisos. */
 export const RoleFilter = (props: { onFilter: (value: Record<string, string>) => void }) => {
+    const {register, control} = useForm<RoleFilterFormValue>({defaultValues: {name: ""}});
+    const name = useWatch({control, name: "name"});
 
-    const {register, handleSubmit, control, setValue}: UseForm<UserFilterFormValue> = useForm<UserFilterFormValue>({
-        defaultValues: {
-            searchBy: 'name'
-        },
-        reValidateMode: 'onChange'
-    });
+    const filters = useMemo(() => {
+        const value: Record<string, string> = {};
+        if (name) value.name = name;
+        return value;
+    }, [name]);
 
-    const handleFilter = ({searchBy, criteria}: UserFilterFormValue) => {
-        const filters: Record<string, string> = {}
-        filters[searchBy] = criteria;
-        props.onFilter(filters);
-    }
-
-    const searchBy = useWatch({control, name: 'searchBy'});
-
-    // Al cambiar el campo de búsqueda se limpia el criterio (no en el montaje).
-    const mounted = useRef(false);
-    useEffect(() => {
-        if (!mounted.current) {
-            mounted.current = true;
-            return;
-        }
-        setValue('criteria', '');
-    }, [searchBy, setValue]);
+    useFilterEmitter(filters, props.onFilter);
 
     return (
-        <form onSubmit={handleSubmit(handleFilter)} className="flex flex-wrap items-end gap-2.5">
-            <label className="input input-sm w-full sm:w-56">
-                <i className="fa fa-user me-1"/>
-                <input placeholder={placeholders[searchBy]} type="text" {...register('criteria')}/>
-            </label>
-            <button className="btn btn-sm btn-outline btn-primary">
-                <i className="fa fa-search"/>
-                Filtrar
-            </button>
-        </form>
+        <FilterBar>
+            <SearchInput placeholder="Buscar por nombre" {...register("name")}/>
+        </FilterBar>
     );
 };

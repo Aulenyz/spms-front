@@ -7,6 +7,9 @@ import {AssistantService} from "../../services/assistant/AssistantService.ts";
 import {useAiAssistant} from "../assistant/useAiAssistant.ts";
 import {AiNoticeMessage} from "../assistant/AiNoticeMessage.tsx";
 import {apiErrorDetail} from "../../utils/apiError.ts";
+import {FormField} from "../../components/forms/FormField.tsx";
+import {FormFooter} from "../../components/forms/FormFooter.tsx";
+import {FormIntro} from "../../components/forms/FormIntro.tsx";
 
 const subjectService = SubjectService.instance;
 
@@ -105,10 +108,10 @@ export const SubjectForm = ({
 
             if (isEdit && initial?.id) {
                 await subjectService.updateSubject(initial.id, payload);
-                toast.success("Materia actualizada.");
+                toast.success("Materia actualizada con éxito.");
             } else {
                 await subjectService.createSubject(payload);
-                toast.success("Materia agregada.");
+                toast.success("Materia creada con éxito.");
             }
 
             onSaved?.();
@@ -127,106 +130,72 @@ export const SubjectForm = ({
 
     return (
         <form
-            className="relative flex h-full flex-col gap-4 px-5 pb-24 pt-4"
+            noValidate
+            className="flex h-full min-h-0 flex-col"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
             }}
         >
-            <div className="rounded-[22px] border p-4" style={{
-                borderColor: "var(--border-soft)",
-                background: "var(--surface)",
-                boxShadow: "var(--shadow-soft)"
-            }}>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em]"
-                     style={{color: "var(--text-tertiary)"}}>
-                    Datos principales
-                </div>
-                <div className="mt-1 text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Registra el nombre, código y descripción base de la materia.
-                </div>
-            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
+                <FormIntro icon="fa-book-open">Registra el nombre, código y descripción base de la materia.</FormIntro>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Nombre*
-                </label>
-                <label className="input input-sm w-full">
-                    <i className="fa fa-book-open me-1"/>
+                <FormField label="Nombre" required error={errors.name}>
                     <input
+                        className="input input-sm w-full"
                         placeholder="Nombre de la materia"
                         value={values.name}
                         maxLength={96}
                         onChange={(event) => setField("name", event.target.value)}
                     />
-                </label>
-                {errors.name && <p className="mt-1 text-xs font-semibold text-red-500">{errors.name}</p>}
-            </div>
+                </FormField>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Código*
-                </label>
-                <div className="flex items-center gap-2">
-                    <label className="input input-sm min-w-0 flex-1">
-                        <i className="fa fa-hashtag me-1"/>
-                        <input
-                            placeholder="Código corto"
-                            value={values.code}
-                            maxLength={24}
-                            onChange={(event) => setField("code", event.target.value)}
-                        />
-                    </label>
-                    {aiEnabled && (
-                        <button type="button" className="btn btn-sm btn-square shrink-0" disabled={!canSuggest || suggesting}
-                                title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir código y descripción con IA"
-                                onClick={() => void suggest()}>
-                            <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}}/>
-                        </button>
+                <div className="space-y-1.5">
+                    <FormField label="Código" required error={errors.code}>
+                        {({id, describedBy, invalid}) => (
+                            <div className="flex items-center gap-2">
+                                <input
+                                    id={id}
+                                    aria-describedby={describedBy}
+                                    aria-invalid={invalid || undefined}
+                                    aria-required
+                                    className="input input-sm min-w-0 flex-1"
+                                    placeholder="Código corto"
+                                    value={values.code}
+                                    maxLength={24}
+                                    onChange={(event) => setField("code", event.target.value)}
+                                />
+                                {aiEnabled && (
+                                    <button type="button" className="btn btn-sm btn-square shrink-0" disabled={!canSuggest || suggesting}
+                                            title={suggested ? "Otra sugerencia con IA" : "Sugerir con IA"} aria-label="Sugerir código y descripción con IA"
+                                            onClick={() => void suggest()}>
+                                        <i className={`fa ${suggesting ? "fa-spinner fa-spin" : "fa-wand-magic-sparkles"}`} style={{color: "var(--accent)"}} aria-hidden="true"/>
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </FormField>
+                    {(suggesting || suggested) && (
+                        <p className="text-xs" style={{color: "var(--text-tertiary)"}}>
+                            {suggesting ? "La IA está escribiendo el código y la descripción…" : "Código y descripción sugeridos por IA; puedes editarlos."}
+                        </p>
                     )}
+                    <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
                 </div>
-                {(suggesting || suggested) && (
-                    <p className="text-xs" style={{color: "var(--text-tertiary)"}}>
-                        {suggesting ? "La IA está escribiendo el código y la descripción…" : "Código y descripción sugeridos por IA; puedes editarlos."}
-                    </p>
-                )}
-                <AiNoticeMessage notice={aiNotice} onRetry={() => void suggest()} busy={suggesting}/>
-                {errors.code && <p className="mt-1 text-xs font-semibold text-red-500">{errors.code}</p>}
+
+                <FormField label="Descripción" required error={errors.description}>
+                    <textarea
+                        className="input h-auto min-h-[120px] w-full resize-none py-3 leading-relaxed"
+                        placeholder="Describe la materia"
+                        value={values.description}
+                        maxLength={255}
+                        rows={4}
+                        onChange={(event) => setField("description", event.target.value)}
+                    />
+                </FormField>
             </div>
 
-            <div className="space-y-1">
-                <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Descripción*
-                </label>
-                <textarea aria-label="Descripción"
-                    className="input h-auto min-h-[120px] w-full resize-none py-3 leading-relaxed"
-                    placeholder="Describe la materia"
-                    value={values.description}
-                    maxLength={255}
-                    rows={4}
-                    onChange={(event) => setField("description", event.target.value)}
-                />
-                {errors.description && <p className="mt-1 text-xs font-semibold text-red-500">{errors.description}</p>}
-            </div>
-
-            <div className="absolute bottom-5 left-5 right-5 flex items-center justify-end gap-2">
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={onDone}
-                    disabled={submitting}
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="submit"
-                    className="btn btn-sm btn-primary"
-                    disabled={submitting || !canSubmit}
-                >
-                    {submitting ? "Guardando..." : "Guardar"}
-                    <i className="fa fa-save ms-2"/>
-                </button>
-            </div>
+            <FormFooter onCancel={onDone} pending={submitting} disabled={!canSubmit}/>
         </form>
     );
 };

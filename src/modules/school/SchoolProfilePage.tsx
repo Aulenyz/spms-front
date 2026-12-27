@@ -37,7 +37,6 @@ export const SchoolProfilePage = () => {
     return (
         <div className="space-y-6">
             <PageHeader
-                eyebrow="Configuración académica"
                 title="Perfil del colegio"
                 description="Datos oficiales del centro educativo: logo, código SIGERD, ubicación administrativa, director y jornadas en las que opera."
             />
@@ -66,7 +65,7 @@ export const SchoolProfilePage = () => {
                             <div className="-mt-12 flex min-w-0 flex-col gap-3 sm:-mt-14 sm:flex-row sm:items-end sm:gap-5">
                                 <SchoolLogo src={profile?.logo} name={profile?.name} className="size-24 border-4 border-surface shadow-ds-card sm:size-28"/>
                                 <div className="min-w-0 space-y-1 sm:pb-1">
-                                    <h2 className="truncate text-2xl font-bold text-fg">{profile?.name ?? "Colegio"}</h2>
+                                    <h2 className="break-words text-2xl font-bold text-fg">{profile?.name ?? "Colegio"}</h2>
                                     <p className="text-sm text-fg-secondary">
                                         <i className="fa fa-user-tie me-2 text-fg-muted" aria-hidden="true"/>
                                         {values.directorName ? `Dirección: ${values.directorName}` : "Sin director indicado"}
