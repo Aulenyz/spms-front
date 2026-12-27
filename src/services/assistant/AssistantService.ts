@@ -104,6 +104,11 @@ export class AssistantService extends BaseService<ChatReply> {
         return this.get<AssistantStatus>("/status");
     }
 
+    /** Preguntas para empezar una conversación, escritas por la IA para esta persona; cambian cada día. */
+    suggestions(): Promise<{questions: string[]}> {
+        return this.get<{questions: string[]}>("/suggestions");
+    }
+
     /** Descripción escrita por la IA para un registro que se está creando (p. ej. un área especializada). */
     /** Descripción sugerida por la IA; para materias también un código que no usa otra materia. */
     /** Nota del recibo escrita por la IA a partir de lo que cubre el pago (sin nombres de personas). */

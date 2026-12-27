@@ -1,5 +1,6 @@
 import {FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore} from "react";
 import {createPortal} from "react-dom";
+import {useQuery} from "@tanstack/react-query";
 import {currentTone} from "../../../components/overlay/currentTone.ts";
 import {Drawer} from "../../../components/overlay/Drawer.tsx";
 import {IconButton} from "../../../components/ui/Button.tsx";
@@ -10,7 +11,7 @@ import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {DashboardChart, DashboardTag, DateSpan, defaultPeriod} from "../../../domain/dashboard/Dashboard.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {StorageItem} from "../../../domain/types/StorageItem.ts";
-import {AssistantChart} from "../../../services/assistant/AssistantService.ts";
+import {AssistantChart, AssistantService} from "../../../services/assistant/AssistantService.ts";
 import {LocalStorage} from "../../../utils/LocalStorage.ts";
 import {ChatEntries} from "../../assistant/ChatEntries.tsx";
 import {ConversationHistory} from "../../assistant/ConversationHistory.tsx";
@@ -20,6 +21,9 @@ import {TOPBAR_ACTIONS_ID} from "../../shared/main/topbarActions.ts";
 import {ChartCard} from "./ChartCard.tsx";
 import {useDashboardFilters} from "./useDashboard.ts";
 
+const SUGGESTION_COUNT = 3;
+
+/** Las preguntas que se ofrecen cuando la IA no puede proponer las suyas. */
 const SUGGESTIONS: {tag?: DashboardTag; text: string}[] = [
     {tag: "finance", text: "Compara lo cobrado en este período con el anterior"},
     {tag: "finance", text: "Gráfica de lo facturado contra lo cobrado del año escolar"},
@@ -85,6 +89,18 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     const listRef = useRef<HTMLDivElement>(null);
     const count = chat.entries.length;
 
+    const suggested = useQuery({
+        queryKey: ["assistant", "suggestions"],
+        queryFn: ({signal}) => AssistantService.instance.withSignal(signal).suggestions(),
+        enabled: count === 0,
+        staleTime: 60 * 60 * 1000,
+        retry: false,
+        meta: {silent: true},
+    });
+    const questions = suggested.data?.questions?.length ? suggested.data.questions.slice(0, SUGGESTION_COUNT)
+        : SUGGESTIONS.filter((suggestion) => !suggestion.tag || !tags || tags.includes(suggestion.tag))
+            .slice(0, SUGGESTION_COUNT).map((suggestion) => suggestion.text);
+
     // La última pregunta queda arriba, con su respuesta y sus gráficas debajo
     useEffect(() => {
         const questions = listRef.current?.querySelectorAll('[data-role="user"]');
@@ -145,17 +161,19 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                             <p className="font-semibold">{firstName ? `${firstName}, ¿qué` : "¿Qué"} quieres comparar hoy?</p>
                             <p>Por ejemplo, puedes preguntarme:</p>
                         </div>
-                        <ul className="flex flex-col items-start gap-2" aria-label="Preguntas sugeridas">
-                            {SUGGESTIONS.filter((suggestion) => !suggestion.tag || !tags || tags.includes(suggestion.tag)).map((suggestion) => (
-                                <li key={suggestion.text}>
-                                    <button type="button" onClick={() => ask(suggestion.text)}
-                                            className="rounded-2xl border border-line bg-surface px-3.5 py-2 text-start font-semibold hover:bg-surface-soft"
-                                            style={{color: "var(--accent)"}}>
-                                        {suggestion.text}
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        {suggested.isLoading ? <div className="w-full max-w-md"><SkeletonRows rows={SUGGESTION_COUNT}/></div> : (
+                            <ul className="flex flex-col items-start gap-2" aria-label="Preguntas sugeridas">
+                                {questions.map((question) => (
+                                    <li key={question}>
+                                        <button type="button" onClick={() => ask(question)}
+                                                className="rounded-2xl border border-line bg-surface px-3.5 py-2 text-start font-semibold hover:bg-surface-soft"
+                                                style={{color: "var(--accent)"}}>
+                                            {question}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
                 )}
 
