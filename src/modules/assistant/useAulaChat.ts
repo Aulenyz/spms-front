@@ -1,20 +1,27 @@
 import {useIsMutating, useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {AssistantChart, AssistantService, AssistantStatus, ChatMessage, PaymentDraft} from "../../services/assistant/AssistantService.ts";
+import {AssistantChart, AssistantService, AssistantStatus, ChatMessage, Conversation, PaymentDraft} from "../../services/assistant/AssistantService.ts";
 import {ReceiptService} from "../../services/billing/BillingService.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useCompany} from "../../contexts/CompanyContext.tsx";
 import {describeAiError} from "./aiErrors.ts";
+import {refreshHistory} from "./historyCache.ts";
 import {ASSISTANT_STATUS_KEY} from "./useAiAssistant.ts";
 
 export type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
-export type Entry = ChatMessage & {id: number; drafts?: PaymentDraft[]; charts?: AssistantChart[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean};
+export type Entry = ChatMessage & {
+    id: number; drafts?: PaymentDraft[]; charts?: AssistantChart[]; draftStates?: DraftState[]; failed?: boolean; retryable?: boolean;
+    conversationId?: number;
+    /** Venía del historial y había dejado un pago por confirmar, que no se guarda. */
+    unkeptDraft?: boolean;
+};
 
 const MAX_HISTORY = 30;
 const MAX_LENGTH = 4000;
 
 /**
- * Una conversación con Aula. Se guarda en la caché de consultas, por organización: sigue ahí al volver a la pantalla
- * y se borra con la sesión. `range` son las fechas elegidas en pantalla, para las preguntas que no las digan.
+ * Una conversación con Aula. Vive en la caché de consultas, por organización: sigue ahí al volver a la pantalla
+ * y se borra con la sesión; la de Aula IA además queda una semana en el historial. `range` son las fechas que muestra
+ * la pantalla, para las preguntas que no las digan.
  */
 export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string; to: string}) => {
     const {rnc} = useCompany();
@@ -28,6 +35,9 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         gcTime: Infinity,
     });
     const setEntries = (update: (current: Entry[]) => Entry[]) => queryClient.setQueryData<Entry[]>(key, (current) => update(current ?? []));
+    // El asistente flotante no guarda historial
+    const kept = name === "dashboard";
+    const conversationId = entries.reduce<number | undefined>((id, entry) => entry.conversationId ?? id, undefined);
 
     // Una respuesta tardía solo entra si su pregunta sigue en la conversación: no tras borrarla, salir o cambiar de colegio
     const answer = (history: Entry[], entry: Entry) => setEntries((current) =>
@@ -35,12 +45,17 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
 
     const send = useMutation({
         mutationKey: key,
-        mutationFn: ({history, range}: {history: Entry[]; range?: {from: string; to: string}}) => AssistantService.instance.chat(
-            history.filter((entry) => !entry.failed).slice(-MAX_HISTORY).map(({role, content}) => ({role, content: content.slice(0, MAX_LENGTH)})), range),
-        onSuccess: (reply, {history}) => answer(history, {
-            id: Date.now(), role: "assistant", content: reply.reply,
-            drafts: reply.drafts, charts: reply.charts, draftStates: reply.drafts.map(() => ({status: "pending"})),
-        }),
+        mutationFn: ({history, range, conversationId}: {history: Entry[]; range?: {from: string; to: string}; conversationId?: number}) =>
+            AssistantService.instance.chat(
+                history.filter((entry) => !entry.failed).slice(-MAX_HISTORY).map(({role, content}) => ({role, content: content.slice(0, MAX_LENGTH)})),
+                range, kept ? {conversationId} : undefined),
+        onSuccess: (reply, {history}) => {
+            answer(history, {
+                id: Date.now(), role: "assistant", content: reply.reply, conversationId: reply.conversationId,
+                drafts: reply.drafts, charts: reply.charts, draftStates: reply.drafts.map(() => ({status: "pending"})),
+            });
+            if (kept) void refreshHistory(queryClient, rnc);
+        },
         onError: (error, {history}) => {
             const notice = describeAiError(error, "No pude responder. Intenta de nuevo.");
             // Con la IA apagada el asistente desaparece sin esperar a recargar la página.
@@ -59,7 +74,7 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         if (!content || pending) return false;
         const next: Entry[] = [...entries, {id: Date.now(), role: "user", content}];
         setEntries(() => next);
-        send.mutate({history: next, range});
+        send.mutate({history: next, range, conversationId});
         return true;
     };
 
@@ -68,10 +83,23 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         if (pending) return;
         const history = entries.filter((entry) => !entry.failed);
         setEntries(() => history);
-        send.mutate({history, range});
+        send.mutate({history, range, conversationId});
     };
 
     const reset = () => setEntries(() => []);
+
+    /**
+     * Muestra una conversación del historial para seguirla. `seen` es lo último que había a la vista al pedirla: si ya
+     * hay otra cosa (una pregunta nueva mientras cargaba), no se pisa.
+     */
+    const open = (conversation: Conversation, seen?: Entry) => setEntries((current) => current[current.length - 1]?.id !== seen?.id
+        ? current
+        : conversation.entries.map((entry, index) => ({
+            id: -(conversation.id * 1000 + index), role: entry.role, content: entry.content, charts: entry.charts ?? undefined,
+            unkeptDraft: entry.draft, conversationId: conversation.id,
+        })));
+    // Con un pago registrándose no se cambia de conversación: su resultado se perdería de vista
+    const saving = entries.some((entry) => entry.draftStates?.some((state) => state.status === "saving"));
 
     const updateDraft = (entryId: number, index: number, state: DraftState) => setEntries((current) => current.map((entry) =>
         entry.id === entryId ? {...entry, draftStates: entry.draftStates?.map((value, position) => position === index ? state : value)} : entry));
@@ -91,5 +119,5 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         }
     };
 
-    return {entries, pending, ask, retry, reset, updateDraft, confirmDraft};
+    return {entries, conversationId, pending, saving, ask, retry, reset, open, updateDraft, confirmDraft};
 };

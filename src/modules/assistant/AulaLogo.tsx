@@ -2,12 +2,13 @@ import {useId} from "react";
 
 /**
  * Logo de Aula: hermano del logo de la app (la «A» con birrete y circuito) con una chispa de IA en lugar del birrete.
- * Se dibuja en SVG para escalar sin pérdida y heredar la paleta azul-violeta de la marca.
+ * Se dibuja en SVG para escalar sin pérdida y heredar la paleta azul-violeta de la marca. Con `label` vacío es decorativo.
  */
 export const AulaLogo = ({size = 40, label = "Aula"}: {size?: number; label?: string}) => {
     const gradient = useId();
     return (
-        <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={label} className="shrink-0">
+        <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={label || undefined} aria-hidden={label ? undefined : true}
+             className="shrink-0">
             <defs>
                 <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stopColor="#1e3a8a"/>
