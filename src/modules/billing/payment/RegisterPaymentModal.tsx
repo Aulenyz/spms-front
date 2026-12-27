@@ -806,6 +806,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             {step === "GUARDIAN" && !payer && (
                                 <span className="me-auto text-xs" style={{color: "var(--text-tertiary)"}}>Agrega o elige el representante que paga para continuar.</span>
                             )}
+                            {currentIndex > 0 && (
+                                <button type="button" className="btn btn-sm" disabled={checkout.isPending} onClick={() => setStep(STEPS[currentIndex - 1].id)}>
+                                    <i className="fa fa-arrow-left"/>Atrás
+                                </button>
+                            )}
                             {next ? (
                                 <button type="button" className="btn btn-sm btn-primary" disabled={!canContinue(next)} onClick={() => setStep(next)}>
                                     Continuar<i className="fa fa-arrow-right"/>
