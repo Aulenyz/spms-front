@@ -1,6 +1,6 @@
 import {useMemo} from "react";
 
-import {CompetencySheet, SheetCell} from "../../../domain/model/course/CompetencyGrades.ts";
+import {CompetencySheet, QualitativeLevelLabel, SheetCell} from "../../../domain/model/course/CompetencyGrades.ts";
 import {cellResult, effectiveScore, formatScore, studentFullName} from "./gradeUtils.ts";
 import {ROW_HEIGHT, TABLE, TD, TD_STICKY, TH, TH_STICKY, VIEWPORT_HEIGHT} from "./gradeStyles.ts";
 import {useVirtualRows} from "./useVirtualRows.ts";
@@ -17,11 +17,18 @@ const ResultMark = ({result}: { result: ReturnType<typeof cellResult> }) => {
 };
 
 const Cell = ({cell, scheme}: { cell?: SheetCell; scheme: CompetencySheet["scheme"] }) => {
-    if (!cell || (cell.score == null && !cell.notEvaluated)) {
+    if (!cell || (cell.score == null && !cell.level && !cell.notEvaluated)) {
         return <span className="text-fg-muted" aria-label="Sin nota">-</span>;
     }
     if (cell.notEvaluated) {
         return <span className="detail-badge" title="No evaluado">NE</span>;
+    }
+    if (cell.level) {
+        return (
+            <span className="font-semibold text-fg" title={QualitativeLevelLabel[cell.level]}>
+                <span aria-hidden="true">{cell.level}</span><span className="sr-only">{QualitativeLevelLabel[cell.level]}</span>
+            </span>
+        );
     }
     const effective = effectiveScore(cell, scheme);
     const result = cellResult(effective, scheme.minPassing);
@@ -46,7 +53,8 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
         [student.enrollmentId, new Map(student.grades.map((cell) => [cell.competencyId, cell]))])), [students]);
     const windowing = useVirtualRows(students.length, {rowHeight: ROW_HEIGHT, viewportHeight: VIEWPORT_HEIGHT});
     const visible = students.slice(windowing.start, windowing.end);
-    const columns = competencies.length + 2;
+    const qualitative = scheme.formulaType === "QUALITATIVE";
+    const columns = competencies.length + (qualitative ? 1 : 2);
 
     return (
         <div className="overflow-auto rounded-lg border border-line" style={{maxHeight: VIEWPORT_HEIGHT}}
@@ -54,7 +62,7 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
              onScroll={windowing.onScroll}>
             <table className={TABLE} aria-rowcount={students.length + 1}>
                 <caption className="sr-only">
-                    Notas por competencia de {sheet.subject.name} en {sheet.period.name}. Nota mínima para aprobar: {formatScore(scheme.minPassing) || "no definida"}.
+                    Notas por competencia de {sheet.subject.name} en {sheet.period.name}.{!qualitative && ` Nota mínima para aprobar: ${formatScore(scheme.minPassing) || "no definida"}.`}
                 </caption>
                 <thead>
                 <tr aria-rowindex={1}>
@@ -62,12 +70,12 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                     {competencies.map((competency) => (
                         <th key={competency.id} scope="col" className={`${TH} text-center`} title={competency.description}>
                             {competency.isDefault ? "General" : competency.code}
-                            {!competency.isDefault && competency.weightGroup != null && (
+                            {!qualitative && !competency.isDefault && competency.weightGroup != null && (
                                 <span className="block font-normal">Grupo {competency.weightGroup}</span>
                             )}
                         </th>
                     ))}
-                    <th scope="col" className={`${TH} text-center`}>Resultado</th>
+                    {!qualitative && <th scope="col" className={`${TH} text-center`}>Resultado</th>}
                 </tr>
                 </thead>
                 <tbody>
@@ -89,11 +97,13 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                                     <Cell cell={cells?.get(competency.id)} scheme={scheme}/>
                                 </td>
                             ))}
-                            <td className={`${TD} text-center text-xs`}>
-                                {scheme.minPassing == null ? "-" : failed > 0
-                                    ? <span className="font-semibold text-status-danger">{failed} {failed === 1 ? "CE reprobada" : "CE reprobadas"}</span>
-                                    : <span className="text-status-success">Sin reprobadas</span>}
-                            </td>
+                            {!qualitative && (
+                                <td className={`${TD} text-center text-xs`}>
+                                    {scheme.minPassing == null ? "-" : failed > 0
+                                        ? <span className="font-semibold text-status-danger">{failed} {failed === 1 ? "CE reprobada" : "CE reprobadas"}</span>
+                                        : <span className="text-status-success">Sin reprobadas</span>}
+                                </td>
+                            )}
                         </tr>
                     );
                 })}

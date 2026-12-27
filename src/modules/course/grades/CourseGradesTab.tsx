@@ -4,7 +4,7 @@ import {toast} from "react-toastify";
 
 import {CourseAcademicAssignment} from "../../../domain/model/course/Course.ts";
 import {EvaluationPeriod} from "../../../domain/model/course/EvaluationPeriod.ts";
-import {CompetencySheet, SheetStatus, SheetStatusLabel} from "../../../domain/model/course/CompetencyGrades.ts";
+import {CompetencySheet, QualitativeLevelLabel, SheetStatus, SheetStatusLabel} from "../../../domain/model/course/CompetencyGrades.ts";
 import {CourseService} from "../../../services/course/CourseService.ts";
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
@@ -99,6 +99,7 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
                 const cell = cells.get(competency.id);
                 if (!cell) return "";
                 if (cell.notEvaluated) return "NE";
+                if (cell.level) return cell.level;
                 const score = formatScore(effectiveScore(cell, sheet.scheme));
                 return cell.recoveryScore != null ? `${formatScore(cell.score)} (RP ${formatScore(cell.recoveryScore)})` : score;
             })];
@@ -152,7 +153,9 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
                                     <span className="text-fg-secondary">Publicada el {formatDate(sheet.publishedAt)}{sheet.publishedBy ? ` por ${sheet.publishedBy}` : ""}</span>
                                 )}
                                 <span className="text-fg-secondary">
-                                    Escala {formatScore(sheet.scheme.scaleMin)}-{formatScore(sheet.scheme.scaleMax)} · Mínimo para aprobar: <strong className="text-fg">{formatScore(sheet.scheme.minPassing) || "sin definir"}</strong>
+                                    {sheet.scheme.formulaType === "QUALITATIVE" ? "Evaluación cualitativa, sin nota numérica" : <>
+                                        Escala {formatScore(sheet.scheme.scaleMin)}-{formatScore(sheet.scheme.scaleMax)} · Mínimo para aprobar: <strong className="text-fg">{formatScore(sheet.scheme.minPassing) || "sin definir"}</strong>
+                                    </>}
                                 </span>
                             </div>
                             <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -178,16 +181,15 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
                                 </div>
                             )}
 
-                            {sheet.scheme.formulaType === "QUALITATIVE" ? (
-                                <EmptyState icon="fa-list-check" title="Nivel cualitativo" description="Este nivel no usa notas por competencia."/>
-                            ) : sheet.students.length === 0 ? (
+                            {sheet.students.length === 0 ? (
                                 <EmptyState icon="fa-user-graduate" title="No hay estudiantes activos" description="El curso no tiene estudiantes inscritos para este período."/>
                             ) : (
                                 <>
                                     <GradeMatrix sheet={sheet}/>
                                     <p className="text-xs text-fg-muted">
-                                        NE: no evaluado. RP: nota de recuperación{sheet.scheme.recoveryMode === "ADD" ? " (se suma a la nota hasta el máximo de la escala)" : " (reemplaza la nota)"}.
-                                        Las notas que no llegan al mínimo se marcan como reprobadas.
+                                        {sheet.scheme.formulaType === "QUALITATIVE"
+                                            ? `NE: no evaluado. ${(sheet.scheme.levels ?? []).map((level) => `${level}: ${QualitativeLevelLabel[level].toLowerCase()}`).join(" · ")}.`
+                                            : `NE: no evaluado. RP: nota de recuperación ${sheet.scheme.recoveryMode === "ADD" ? "(se suma a la nota hasta el máximo de la escala)" : "(reemplaza la nota)"}. Las notas que no llegan al mínimo se marcan como reprobadas.`}
                                     </p>
                                 </>
                             )}

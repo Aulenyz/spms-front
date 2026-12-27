@@ -2,7 +2,7 @@ import {useMemo} from "react";
 import {useQuery} from "@tanstack/react-query";
 
 import {CourseGradesService} from "../../../services/course/CourseGradesService.ts";
-import {FinalAreaResult, FinalGrades} from "../../../domain/model/course/CompetencyGrades.ts";
+import {AreaOutcomeLabel, FinalAreaResult, FinalGrades} from "../../../domain/model/course/CompetencyGrades.ts";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {apiErrorMessage} from "../../../utils/apiError.ts";
@@ -13,12 +13,26 @@ import {useVirtualRows} from "./useVirtualRows.ts";
 
 const service = CourseGradesService.instance;
 
+const outcomeNote = (result: FinalAreaResult) =>
+    result.attendanceFailed ? "Por asistencia" : result.outcome ? AreaOutcomeLabel[result.outcome] : undefined;
+
+/** De dónde sale la nota que se muestra. */
+const gradeDetail = (result: FinalAreaResult) => [
+    result.finalScore != null && result.finalScore !== result.score && `Nota de los períodos: ${formatScore(result.finalScore)}`,
+    result.completivaScore != null && `Completiva: ${formatScore(result.completivaScore)}`,
+    result.extraordinaryScore != null && `Extraordinaria: ${formatScore(result.extraordinaryScore)}`,
+    result.attendancePct != null && `Asistencia: ${formatScore(result.attendancePct)} %`,
+].filter(Boolean).join(" · ");
+
 const AreaCell = ({result}: { result?: FinalAreaResult }) => {
     if (!result || (result.score == null && !result.partial)) return <span className="text-fg-muted">-</span>;
     const failed = result.status === "FAILED";
     const passed = result.status === "PASSED";
+    const note = outcomeNote(result);
+    const detail = gradeDetail(result);
     return (
-        <span className="inline-flex items-center gap-2 tabular-nums" title={result.partial ? result.reasons.join(". ") : undefined}>
+        <span className="inline-flex items-center gap-2 tabular-nums"
+              title={[detail, ...(result.partial ? result.reasons : [])].filter(Boolean).join(". ") || undefined}>
             {result.score != null
                 ? <span className={`font-semibold ${failed ? "text-status-danger" : ""}`}>{formatScore(result.score)}</span>
                 : <span className="text-fg-muted">Sin nota</span>}
@@ -28,7 +42,9 @@ const AreaCell = ({result}: { result?: FinalAreaResult }) => {
                     <span className="sr-only">{passed ? "Aprobada" : "Reprobada"}</span>
                 </span>
             )}
+            {note && <span className="rounded-full bg-status-info-soft px-2 text-xs font-semibold text-fg">{note}</span>}
             {result.partial && <span className="rounded-full bg-status-partial-soft px-2 text-xs font-semibold text-status-partial">Parcial</span>}
+            {detail && <span className="sr-only">{detail}</span>}
         </span>
     );
 };
@@ -99,7 +115,8 @@ export const CourseFinalGradesTab = ({courseId}: { courseId: string }) => {
             const result = student.areas.find((item) => item.assignmentId === area.assignmentId);
             if (!result || result.score == null) return result?.partial ? "Sin nota (parcial)" : "";
             const status = result.status === "FAILED" ? "Reprobada" : result.status === "PASSED" ? "Aprobada" : "";
-            return `${formatScore(result.score)} ${status}${result.partial ? " (parcial)" : ""}`.trim();
+            const note = outcomeNote(result);
+            return `${formatScore(result.score)} ${status}${note ? ` (${note.toLowerCase()})` : ""}${result.partial ? " (parcial)" : ""}`.trim();
         }), student.failedAreas]);
         downloadCsv([["Matrícula", "Estudiante", ...grades.areas.map((area) => area.subjectName), "Materias reprobadas"], ...rows],
             `notas-finales-${grades.course.name}${grades.course.division ? `-${grades.course.division}` : ""}.csv`);
