@@ -13,7 +13,8 @@ export const formatShortDate = (value?: string) => {
 
 export const resolveLogo = (value?: string | null) => {
     const raw = (value ?? "").toString().trim();
-    if (!raw) return null;
+    // La API guarda una imagen de terceros que no se deja enlazar cuando el colegio no tiene logo.
+    if (!raw || raw.includes("//static.vecteezy.com/")) return null;
     if (/^data:/i.test(raw)) return raw;
     if (/^https?:\/\//i.test(raw)) return raw;
     // Backend may return relative paths; normalize against api URL.
