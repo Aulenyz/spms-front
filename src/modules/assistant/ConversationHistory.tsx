@@ -104,7 +104,6 @@ export const ConversationHistory = ({currentId, disabled, onNew, onOpen, onDelet
                             )}
                         </ul>
                     )}
-            <p className="mt-auto px-3 pt-1 text-xs" style={{color: "var(--text-tertiary)"}}>Se guardan 7 días y solo tú las ves.</p>
             <ConfirmDialog isOpen={removing !== null} title="Borrar conversación" confirmLabel="Borrar" loading={remove.isPending}
                            description={removing ? `Se borrará «${removing.title}» y no se puede recuperar.` : ""}
                            onConfirm={() => removing && remove.mutate(removing)} onCancel={() => setRemoving(null)}/>
