@@ -1,5 +1,6 @@
-import {FormEvent, KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore} from "react";
 import {createPortal} from "react-dom";
+import {useQuery} from "@tanstack/react-query";
 import {currentTone} from "../../../components/overlay/currentTone.ts";
 import {Drawer} from "../../../components/overlay/Drawer.tsx";
 import {IconButton} from "../../../components/ui/Button.tsx";
@@ -7,26 +8,29 @@ import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
-import {DashboardChart, DashboardTag, DateSpan, defaultPeriod, spanText} from "../../../domain/dashboard/Dashboard.ts";
+import {DashboardChart, DashboardTag, DateSpan, defaultPeriod} from "../../../domain/dashboard/Dashboard.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {StorageItem} from "../../../domain/types/StorageItem.ts";
-import {AssistantChart} from "../../../services/assistant/AssistantService.ts";
+import {AssistantChart, AssistantService} from "../../../services/assistant/AssistantService.ts";
 import {LocalStorage} from "../../../utils/LocalStorage.ts";
-import {AulaLogo} from "../../assistant/AulaLogo.tsx";
 import {ChatEntries} from "../../assistant/ChatEntries.tsx";
 import {ConversationHistory} from "../../assistant/ConversationHistory.tsx";
 import {useAssistantStatus} from "../../assistant/useAiAssistant.ts";
 import {useAulaChat} from "../../assistant/useAulaChat.ts";
+import {TOPBAR_ACTIONS_ID} from "../../shared/main/topbarActions.ts";
 import {ChartCard} from "./ChartCard.tsx";
 import {useDashboardFilters} from "./useDashboard.ts";
 
-const SUGGESTIONS: {icon: string; tag?: DashboardTag; text: string}[] = [
-    {icon: "fa-scale-balanced", tag: "finance", text: "Compara lo cobrado en este período con el anterior"},
-    {icon: "fa-chart-column", tag: "finance", text: "Gráfica de lo facturado contra lo cobrado del año escolar"},
-    {icon: "fa-user-check", tag: "attendance", text: "Compara la asistencia de esta semana con la semana pasada"},
-    {icon: "fa-graduation-cap", tag: "academic", text: "¿Qué cursos tienen el promedio más bajo? Hazme la gráfica"},
-    {icon: "fa-user-plus", tag: "enrollment", text: "¿Cuántas inscripciones y retiros hay frente al período anterior?"},
-    {icon: "fa-envelope-open-text", text: "Redacta un recordatorio de pago amable para las familias"},
+const SUGGESTION_COUNT = 3;
+
+/** Las preguntas que se ofrecen cuando la IA no puede proponer las suyas. */
+const SUGGESTIONS: {tag?: DashboardTag; text: string}[] = [
+    {tag: "finance", text: "Compara lo cobrado en este período con el anterior"},
+    {tag: "finance", text: "Gráfica de lo facturado contra lo cobrado del año escolar"},
+    {tag: "attendance", text: "Compara la asistencia de esta semana con la semana pasada"},
+    {tag: "academic", text: "¿Qué cursos tienen el promedio más bajo? Hazme la gráfica"},
+    {tag: "enrollment", text: "¿Cuántas inscripciones y retiros hay frente al período anterior?"},
+    {text: "Redacta un recordatorio de pago amable para las familias"},
 ];
 
 const MAX_SLICES = 6;
@@ -66,14 +70,36 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     const [docked, setDocked] = useState(() => !LocalStorage.getOr(StorageItem.AssistantHistoryClosed, false));
     const [showDrawer, setShowDrawer] = useState(false);
     const historyOpen = wide ? docked : showDrawer;
+    const [topbar, setTopbar] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => setTopbar(document.getElementById(TOPBAR_ACTIONS_ID)), []);
+    // Al abrir o cerrar el menú al lado, el botón usado desaparece: el foco pasa al que queda
+    const moveFocus = useRef(false);
+    const takeFocus = useCallback((button: HTMLButtonElement | null) => {
+        if (!button || !moveFocus.current) return;
+        moveFocus.current = false;
+        button.focus();
+    }, []);
     const showHistory = (open: boolean) => {
         if (!wide) return setShowDrawer(open);
+        moveFocus.current = true;
         setDocked(open);
         LocalStorage.set(StorageItem.AssistantHistoryClosed, !open);
     };
     const [input, setInput] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
     const count = chat.entries.length;
+
+    const suggested = useQuery({
+        queryKey: ["assistant", "suggestions"],
+        queryFn: ({signal}) => AssistantService.instance.withSignal(signal).suggestions(),
+        enabled: count === 0,
+        staleTime: 60 * 60 * 1000,
+        retry: false,
+        meta: {silent: true},
+    });
+    const questions = suggested.data?.questions?.length ? suggested.data.questions.slice(0, SUGGESTION_COUNT)
+        : SUGGESTIONS.filter((suggestion) => !suggestion.tag || !tags || tags.includes(suggestion.tag))
+            .slice(0, SUGGESTION_COUNT).map((suggestion) => suggestion.text);
 
     // La última pregunta queda arriba, con su respuesta y sus gráficas debajo
     useEffect(() => {
@@ -113,59 +139,51 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
 
     return (
         <>
+            {/* El menú abierto trae su propio botón; cerrado, se abre desde la barra superior */}
+            {topbar && !(wide && docked) && createPortal(
+                <button ref={takeFocus} type="button" className="icon-button" aria-label="Historial" title="Historial"
+                        aria-expanded={historyOpen} onClick={() => showHistory(!historyOpen)}>
+                    <i className="fa fa-table-columns" aria-hidden="true"/>
+                </button>,
+                topbar,
+            )}
             <div className="mx-auto flex min-h-[calc(100vh-200px)] w-full max-w-4xl flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
-                        {period && <>Período actual: {spanText(period)}</>}
-                    </p>
-                    <div className="ms-auto flex flex-wrap items-center gap-2">
-                        {/* Con el menú a la vista, «Chat nuevo» está dentro */}
-                        {count > 0 && !historyOpen && (
-                            <button type="button" className="btn btn-sm" onClick={chat.reset} disabled={chat.busy}>
-                                <i className="fa fa-pen-to-square" aria-hidden="true"/>Chat nuevo
-                            </button>
-                        )}
-                        <button type="button" className="btn btn-sm" aria-expanded={historyOpen} onClick={() => showHistory(!historyOpen)}>
-                            <i className="fa fa-table-columns" aria-hidden="true"/>Historial
-                        </button>
-                    </div>
-                </div>
+                {/* Con el menú a la vista, «Chat nuevo» está dentro */}
+                {count > 0 && !historyOpen && (
+                    <button type="button" className="btn btn-sm self-end" onClick={chat.reset} disabled={chat.busy}>
+                        <i className="fa fa-pen-to-square" aria-hidden="true"/>Chat nuevo
+                    </button>
+                )}
 
                 {count === 0 && (
-                    <>
-                        <section data-tone="violet" className="flex flex-col items-center gap-3 rounded-[24px] p-6 text-center text-white sm:p-9"
-                                 style={{background: "linear-gradient(135deg, var(--hero-from), var(--hero-to))"}}>
-                            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white">
-                                <AulaLogo size={56}/>
-                            </span>
-                            <h2 className="text-xl font-extrabold sm:text-2xl" style={{color: "inherit"}}>
-                                {firstName ? `${firstName}, ¿qué` : "¿Qué"} quieres comparar hoy?
-                            </h2>
-                            <p className="max-w-xl text-sm">
-                                Pregunta por cobros, inscripciones, asistencia o notas y la gráfica aparece aquí mismo.
-                                También explico cifras y redacto mensajes.
-                            </p>
-                        </section>
-                        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Preguntas sugeridas">
-                            {SUGGESTIONS.filter((suggestion) => !suggestion.tag || !tags || tags.includes(suggestion.tag)).map((suggestion) => (
-                                <li key={suggestion.text} className="flex">
-                                    <button type="button" onClick={() => ask(suggestion.text)}
-                                            className="surface-card flex w-full items-center gap-3 p-4 text-start transition-transform duration-200 hover:-translate-y-0.5">
-                                        <span className="dash-icon" aria-hidden="true"><i className={`fa ${suggestion.icon}`}/></span>
-                                        <span className="text-sm font-semibold" style={{color: "var(--text-primary)"}}>{suggestion.text}</span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    </>
+                    <div className="flex max-w-[95%] flex-col items-start gap-2 text-sm leading-6" style={{color: "var(--text-primary)"}}>
+                        <div className="space-y-1.5 rounded-2xl rounded-bl-md border border-line bg-surface px-3.5 py-2">
+                            <p className="font-semibold">{firstName ? `${firstName}, ¿qué` : "¿Qué"} quieres comparar hoy?</p>
+                            <p>Por ejemplo, puedes preguntarme:</p>
+                        </div>
+                        {suggested.isLoading ? <div className="w-full max-w-md"><SkeletonRows rows={SUGGESTION_COUNT}/></div> : (
+                            <ul className="flex flex-col items-start gap-2" aria-label="Preguntas sugeridas">
+                                {questions.map((question) => (
+                                    <li key={question}>
+                                        <button type="button" onClick={() => ask(question)}
+                                                className="rounded-2xl border border-line bg-surface px-3.5 py-2 text-start font-semibold hover:bg-surface-soft"
+                                                style={{color: "var(--accent)"}}>
+                                            {question}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
                 )}
 
                 <div ref={listRef} className="space-y-4 text-sm leading-6 [&_[data-role=user]]:scroll-mt-24" aria-live="polite">
                     <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
                 </div>
 
-                <div className="sticky bottom-3 z-10 mt-auto rounded-[22px] border border-line bg-surface p-2 shadow-soft">
-                    <form onSubmit={onSubmit} className="flex items-end gap-2">
+                {/* El fondo de la página evita que la conversación se lea detrás del aviso al desplazarse */}
+                <div className="sticky bottom-0 z-10 mt-auto space-y-2 pb-3" style={{background: "var(--app-bg)"}}>
+                    <form onSubmit={onSubmit} className="flex items-end gap-2 rounded-[22px] border border-line bg-surface p-2 shadow-soft">
                         <textarea rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
                                   onChange={(event) => setInput(event.target.value)} placeholder="Pregunta o pide una comparación…"
                                   className="textarea max-h-40 min-h-[44px] flex-1 resize-none border-0 bg-transparent text-sm" aria-label="Mensaje"/>
@@ -184,7 +202,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                 <aside aria-label="Historial" data-tone={currentTone()} className="app-side-panel">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-extrabold" style={{color: "var(--text-primary)"}}>Historial</h2>
-                        <IconButton icon="fa-xmark" size="sm" label="Cerrar historial" onClick={() => showHistory(false)}/>
+                        <IconButton ref={takeFocus} icon="fa-table-columns" size="sm" label="Cerrar historial" onClick={() => showHistory(false)}/>
                     </div>
                     {history}
                 </aside>,
