@@ -103,7 +103,7 @@ export const ListReceiptPage = () => {
                         <EmptyState title="No hay pagos para mostrar" icon="fa-hand-holding-dollar"
                                     description="Registra un pago con el botón «Registrar pago»."/>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto [container-type:inline-size]">
                         <div className="min-w-[600px]">
                         <ReceiptListHeader/>
                         <ul>

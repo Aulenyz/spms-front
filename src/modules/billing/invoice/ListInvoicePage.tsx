@@ -95,7 +95,7 @@ export const ListInvoicePage = () => {
                         <EmptyState title="No hay facturas para mostrar" icon="fa-file-invoice-dollar"
                                     description="Las facturas se crean al inscribir, con los cobros automáticos o con «Nueva factura»."/>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto [container-type:inline-size]">
                             <div className="min-w-[600px]">
                                 <InvoiceListHeader/>
                                 <ul>

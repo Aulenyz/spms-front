@@ -109,7 +109,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
             </div>
 
             {open && (
-                <div className="px-3 pb-4">
+                <div className="sticky left-0 w-[100cqw] px-3 pb-4">
                     <div className="rounded-2xl p-4" style={{background: "var(--surface-muted)"}}>
                         {detailsQuery.isPending ? (
                             <p className="text-sm" style={{color: "var(--text-secondary)"}}><i className="fa fa-spinner fa-spin me-2"/>Cargando…</p>
@@ -130,7 +130,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                 <Field label="Fecha de registro">{formatDate(receipt.createdAt)}</Field>
                                 <div className="sm:col-span-3 xl:col-span-4">
                                     <dt className="mb-1 text-xs" style={{color: "var(--text-tertiary)"}}>Conceptos pagados</dt>
-                                    <dd className="overflow-hidden rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                                    <dd className="overflow-x-auto rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                                         <table className="w-full text-sm">
                                             <thead>
                                             <tr className="text-xs" style={{color: "var(--text-tertiary)"}}>

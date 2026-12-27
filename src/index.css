@@ -135,20 +135,19 @@
         color: var(--text-secondary);
     }
 
+    /* En teléfono se desplaza el contenedor, no la tabla: así encabezados y celdas comparten las mismas columnas. */
     @media (max-width: 767px) {
         .table-shell {
-            display: block;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
             white-space: nowrap;
         }
 
-        .table-shell thead,
-        .table-shell tbody {
-            display: table;
-            width: 100%;
-            min-width: 680px;
-            table-layout: auto;
+        .table-shell .empty-state {
+            white-space: normal;
+        }
+
+        :where(div):has(> .table-shell) {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
     }
 
