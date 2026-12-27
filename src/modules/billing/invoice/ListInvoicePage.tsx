@@ -97,7 +97,7 @@ export const ListInvoicePage = () => {
                         <LoadError title="No se pudieron cargar las facturas" error={invoicesQuery.error} onRetry={() => void invoicesQuery.refetch()}/>
                     ) : invoices.content.length === 0 ? (
                         <EmptyState title="No hay facturas para mostrar" icon="fa-file-invoice-dollar"
-                                    description="Las facturas se crean al inscribir, con los cobros automáticos o con «Nueva factura»."/>
+                                    description="Las facturas se crean al inscribir, al registrar un pago y con los cobros automáticos."/>
                     ) : (
                         <div className="overflow-x-auto [container-type:inline-size]">
                             <div className="min-w-[600px]">
