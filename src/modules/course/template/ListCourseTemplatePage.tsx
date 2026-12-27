@@ -56,9 +56,8 @@ export const ListCourseTemplatePage = () => {
                 eyebrow="Configuración académica"
                 title="Cursos base"
                 description="Define cada curso con sus secciones y materias; con ellos se generan los cursos de cada período."
+                actions={<CourseTemplateBreadcrumb onCreate={() => setShowCreate(true)}/>}
             />
-
-            <CourseTemplateBreadcrumb onCreate={() => setShowCreate(true)}/>
 
             <DataTableCard
                 title="Listado"

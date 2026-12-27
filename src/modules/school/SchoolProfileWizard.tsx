@@ -1,3 +1,4 @@
+import {queryKeys} from "../../app/query/queryKeys.ts";
 import {ChangeEvent, useEffect, useRef, useState} from "react";
 import {FieldErrors, useForm} from "react-hook-form";
 import {yupResolver} from "@hookform/resolvers/yup";
@@ -7,6 +8,7 @@ import {toast} from "react-toastify";
 import {Button} from "../../components/ui/Button.tsx";
 import {Stepper} from "../../components/ui/Stepper.tsx";
 import {LeftModal} from "../../components/shared/LeftModal.tsx";
+import {DiscardChangesDialog} from "../../components/overlay/DiscardChangesDialog.tsx";
 import {SchoolProfile, SchoolSectorLabel, SchoolZoneLabel} from "../../domain/model/organization/SchoolProfile.ts";
 import {Shift} from "../../domain/model/academic/Academic.ts";
 import {SchoolProfileService} from "../../services/organization/SchoolProfileService.ts";
@@ -81,11 +83,16 @@ export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPendi
         setFormError(null);
     };
 
-    const close = () => {
-        if (busy) return;
-        if (isDirty && !window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
+    const [confirmingClose, setConfirmingClose] = useState(false);
+    const leave = () => {
+        setConfirmingClose(false);
         discard();
         onClose();
+    };
+    const close = () => {
+        if (busy) return;
+        if (isDirty) setConfirmingClose(true);
+        else leave();
     };
 
     /** Avanza solo si los campos del paso actual son válidos. */
@@ -131,6 +138,8 @@ export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPendi
         try {
             const saved = await service.save(toRequest(formValues, profile));
             queryClient.setQueryData(SCHOOL_PROFILE_KEY, saved);
+            // El logo también se ve en el selector de colegios de la barra superior.
+            void queryClient.invalidateQueries({queryKey: queryKeys.organizations.all});
             reset(toFormValues(saved));
             toast.success("Perfil del colegio guardado.");
             onClose();
@@ -263,6 +272,7 @@ export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPendi
                     </div>
                 </div>
             </form>
+            <DiscardChangesDialog isOpen={confirmingClose} onKeep={() => setConfirmingClose(false)} onDiscard={leave}/>
         </LeftModal>
     );
 };

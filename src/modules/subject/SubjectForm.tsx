@@ -198,7 +198,7 @@ export const SubjectForm = ({
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                     Descripción*
                 </label>
-                <textarea
+                <textarea aria-label="Descripción"
                     className="input h-auto min-h-[120px] w-full resize-none py-3 leading-relaxed"
                     placeholder="Describe la materia"
                     value={values.description}

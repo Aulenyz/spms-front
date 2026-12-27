@@ -13,6 +13,7 @@ import {VoidDialog} from "../components/VoidDialog.tsx";
 import {invoiceHtml, printHtml} from "../print/printDocuments.ts";
 import {useBillingSettings} from "../useBillingSettings.ts";
 import {RegisterPaymentModal} from "../payment/RegisterPaymentModal.tsx";
+import {resolveLogo} from "../../shared/main/navbarUtils.ts";
 
 const OPEN = [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL, InvoiceStatus.OVERDUE];
 
@@ -66,7 +67,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                 queryKey: queryKeys.invoices.details(invoice.id),
                 queryFn: () => InvoiceService.instance.details(invoice.id),
             });
-            printHtml(invoiceHtml(loaded, taxesEnabled, {name: organization?.name ?? "", document: organization?.document, logo: organization?.logo}));
+            printHtml(invoiceHtml(loaded, taxesEnabled, {name: organization?.name ?? "", document: organization?.document, logo: resolveLogo(organization?.logo) ?? undefined}));
         } catch {
             toast.error("No se pudo preparar la factura para imprimir.");
         } finally {
@@ -122,7 +123,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
             </div>
 
             {open && (
-                <div className="px-3 pb-4">
+                <div className="sticky left-0 w-[100cqw] px-3 pb-4">
                     <div className="rounded-2xl p-4" style={{background: "var(--surface-muted)"}}>
                         {detailsQuery.isPending ? (
                             <p className="text-sm" style={{color: "var(--text-secondary)"}}><i className="fa fa-spinner fa-spin me-2"/>Cargando…</p>
@@ -140,7 +141,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
 
                                 <div className="sm:col-span-3 xl:col-span-4">
                                     <dt className="mb-1 text-xs" style={{color: "var(--text-tertiary)"}}>Conceptos</dt>
-                                    <dd className="overflow-hidden rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                                    <dd className="overflow-x-auto rounded-xl border" style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
                                         <table className="w-full text-sm">
                                             <thead>
                                             <tr className="text-xs" style={{color: "var(--text-tertiary)"}}>
@@ -201,7 +202,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                 {isOpen && (
                                     <div className="flex flex-wrap items-end justify-end gap-2 sm:col-span-3 xl:col-span-4">
                                         {hasAuthority(AuthorityKey.INVOICE_VOID) && !hasPayments && (
-                                            <button type="button" className="btn btn-sm" onClick={() => setVoiding(true)}>
+                                            <button type="button" className="btn btn-sm text-[var(--danger)]" onClick={() => setVoiding(true)}>
                                                 <i className="fa fa-ban"/>Anular factura
                                             </button>
                                         )}

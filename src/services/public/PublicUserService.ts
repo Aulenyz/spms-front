@@ -1,6 +1,7 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
 import {DocumentType, PublicRegisterUserFormValues} from "../../domain/model/user/user.ts";
 import {pathSegment} from "../../utils/URIs.ts";
+import {responseError} from "./responseError.ts";
 
 const jsonHeaders = {
     "Content-Type": "application/json",
@@ -12,20 +13,10 @@ const normalizeFetchError = (error: unknown) => {
     return {status: 503, message: "No fue posible conectar con el sistema."};
 };
 
-/** El error con el mensaje y el código que envía la API, como los que rechaza BaseService. */
-const responseError = async (response: Response) => {
-    const text = await response.text();
-    let payload: {message?: string; errorCode?: string};
-    try {
-        payload = JSON.parse(text);
-    } catch {
-        payload = {message: text || response.statusText};
-    }
-    return {...payload, status: response.status};
-};
-
 const parseJson = async <T>(response: Response): Promise<T> => {
-    if (!response.ok) throw await responseError(response);
+    if (!response.ok) {
+        throw await responseError(response);
+    }
     return response.json() as Promise<T>;
 };
 

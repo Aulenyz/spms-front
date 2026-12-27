@@ -145,7 +145,7 @@ export const OrganizationSwitcher = memo(() => {
             </button>
 
             {organizations.length > 1 && showOrgMenu && (
-                <div className="floating-panel left-0 mt-3 w-[340px]">
+                <div className="floating-panel left-0 mt-3 w-[340px] max-lg:fixed max-lg:inset-x-3 max-lg:top-[68px] max-lg:mt-0 max-lg:w-auto">
                     <div className="floating-panel-header">
                         {orgLoading ? "Cargando..." : "Colegios"}
                     </div>

@@ -3,6 +3,7 @@ import {Dialog as DialogPrimitive} from "radix-ui";
 import {cn} from "../../lib/cn.ts";
 import {IconButton} from "../ui/Button.tsx";
 import {keepOpenOnSafeTargets} from "./safeTargets.ts";
+import {currentTone} from "./currentTone.ts";
 import {useRestoreFocus} from "./useRestoreFocus.ts";
 
 export type DrawerProps = {
@@ -31,6 +32,7 @@ export const Drawer = ({
                 className={cn("fixed inset-0 z-overlay", backdrop && "bg-black/50 data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out")}
             />
             <DialogPrimitive.Content
+                data-tone={currentTone()}
                 {...(description ? {} : {"aria-describedby": undefined})}
                 className={cn(
                     "fixed top-0 z-modal flex h-full max-w-full flex-col bg-surface-overlay text-fg shadow-modal focus:outline-none",

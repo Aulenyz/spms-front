@@ -58,9 +58,8 @@ export const ListSpecializationPage = () => {
             <PageHeader
                 title="Áreas especializadas"
                 description="Administra las áreas especializadas disponibles."
+                actions={<SpecializationBreadcrumb onCreate={() => setShowModal(true)}/>}
             />
-
-            <SpecializationBreadcrumb onCreate={() => setShowModal(true)}/>
 
             <DataTableCard
                 title="Áreas especializadas"

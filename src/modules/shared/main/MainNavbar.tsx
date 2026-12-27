@@ -1,7 +1,6 @@
 import {memo} from "react";
 import {OrganizationSwitcher} from "./OrganizationSwitcher.tsx";
 import {SchoolCalendarControls} from "./SchoolCalendarControls.tsx";
-import {NotificationsMenu} from "./NotificationsMenu.tsx";
 import {ProfileMenu} from "./ProfileMenu.tsx";
 
 type Breadcrumb = {
@@ -72,12 +71,11 @@ export const MainNavbar = ({subtitle, onOpenSidebar, breadcrumbs = []}: MainNavb
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3">
+                    <OrganizationSwitcher/>
                     <div className="hidden lg:flex items-center gap-2">
-                        <OrganizationSwitcher/>
                         <SchoolCalendarControls/>
                     </div>
 
-                    <NotificationsMenu/>
                     <ProfileMenu/>
                 </div>
             </div>

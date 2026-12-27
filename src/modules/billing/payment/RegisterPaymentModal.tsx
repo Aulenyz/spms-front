@@ -545,9 +545,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                 ) : (
                     <>
                         <div className="flex-1 overflow-y-auto px-5 py-5 lg:px-6">
-                            <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-                                <div className="space-y-4">
-                                    <ol className="flex gap-3 overflow-x-auto pb-1">
+                            <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+                                <div className="min-w-0 space-y-4">
+                                    <ol className="flex flex-wrap gap-3 pb-1">
                                         {STEPS.map((item, index) => {
                                             const active = item.id === step;
                                             const done = index < currentIndex;
@@ -861,7 +861,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 <div>
                                                     <Label>Nota del recibo</Label>
                                                     <div className="flex items-start gap-2">
-                                                        <textarea className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
+                                                        <textarea aria-label="Nota del recibo" className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
                                                                   value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
                                                                   onChange={(event) => {
                                                                       setNotes(event.target.value);
@@ -897,6 +897,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             )}
                             {step === "GUARDIAN" && !payer && (
                                 <span className="me-auto text-xs" style={{color: "var(--text-tertiary)"}}>Agrega o elige el representante que paga para continuar.</span>
+                            )}
+                            {currentIndex > 0 && (
+                                <button type="button" className="btn btn-sm" disabled={checkout.isPending} onClick={() => setStep(STEPS[currentIndex - 1].id)}>
+                                    <i className="fa fa-arrow-left"/>Atrás
+                                </button>
                             )}
                             {next ? (
                                 <button type="button" className="btn btn-sm btn-primary" disabled={!canContinue(next)} onClick={() => setStep(next)}>

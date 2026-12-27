@@ -55,13 +55,13 @@ export const ListGuardianPage = () => {
             <PageHeader
                 title="Representantes"
                 description="Consulta representantes registrados por documento, nombre o apellido desde una sola vista."
+                actions={hasAuthority(AuthorityKey.GUARDIAN_CREATE) && (
+                    <Button size="sm" leadingIcon="fa-user-plus" onClick={() => setAdding(true)}>Nuevo representante</Button>
+                )}
             />
 
             <DataTableCard
                 title="Listado de representantes"
-                actions={hasAuthority(AuthorityKey.GUARDIAN_CREATE) && (
-                    <Button size="sm" leadingIcon="fa-user-plus" onClick={() => setAdding(true)}>Nuevo representante</Button>
-                )}
                 description="Busca por documento, nombre o apellido."
                 filters={<GuardianFilter onFilter={handleUpdateFilter}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={guardians}/>}

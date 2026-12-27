@@ -15,6 +15,7 @@ import {EmptyState} from "../../components/ui/feedback/EmptyState.tsx";
 import {CourseFilter, CourseFilterValues} from "../../domain/filters/course/CourseFilter.tsx";
 import {GradeTypePill} from "../../components/io/output/pill/GradeTypePill.tsx";
 import {queryFallback} from "../../components/ui/feedback/queryFallback.tsx";
+import {StatusBadge} from "../../components/ui/detail/StatusBadge.tsx";
 
 const courseService = CourseService.instance;
 const EMPTY_PAGE: Page<Course> = Pagination.empty<Course>();
@@ -93,10 +94,7 @@ export const ListCoursePage = () => {
                                           style={{background: "var(--accent-soft)", color: "var(--accent)"}}>
                                         Sección {course.division ?? "-"}
                                     </span>
-                                    <span
-                                        className={`h-2.5 w-2.5 rounded-full ${course.active ? "bg-green-500" : "bg-red-500"}`}
-                                        title={course.active ? "Activo" : "Inactivo"}
-                                    />
+                                    <StatusBadge active={course.active}/>
                                 </div>
 
                                 <div className="mt-4 min-h-0 flex-1">

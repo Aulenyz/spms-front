@@ -20,6 +20,7 @@ import {OrganizationRolesPanel} from "./OrganizationRolesPanel.tsx";
 import {OrganizationInvitationsPanel} from "./OrganizationInvitationsPanel.tsx";
 import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
 import {isNotFound} from "../../utils/apiError.ts";
+import {resolveLogo} from "../shared/main/navbarUtils.ts";
 
 const service = OrganizationAdminService.instance;
 
@@ -70,7 +71,7 @@ export const OrganizationDetailsPage = () => {
 
     return <div className="space-y-4">
         <DetailHeader
-            image={organization.logo}
+            image={resolveLogo(organization.logo)}
             avatar={name}
             title={name}
             subtitle={organization.document ? `Documento ${organization.document}` : undefined}

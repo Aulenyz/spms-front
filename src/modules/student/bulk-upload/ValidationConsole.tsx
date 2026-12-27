@@ -16,15 +16,15 @@ export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: P
 
 
     return (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
 
             {/* HEADER */}
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white shadow-sm">
-                        <i className="fa fa-terminal text-slate-600 text-xs" />
+                    <div className="flex h-7 w-7 items-center justify-center rounded-md border border-line-strong bg-surface shadow-sm">
+                        <i className="fa fa-terminal text-fg-secondary text-xs" />
                     </div>
-                    <span className="text-base font-semibold text-slate-800 tracking-tight">{title}</span>
+                    <span className="text-base font-semibold text-fg tracking-tight">{title}</span>
                 </div>
                 
                 <div className="flex items-center gap-3">
@@ -49,33 +49,33 @@ export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: P
             {/* CONTENIDO PRINCIPAL: CONDICIONAL SEGÚN ESTADO */}
             {isClean ? (
                 /* ESTADO VACÍO / ÉXITO (ARCHIVO LIMPIO) */
-                <div className="flex flex-col items-center justify-center text-center rounded-xl border border-slate-200/70 bg-slate-50/30 py-12 px-4 shadow-2xs">
+                <div className="flex flex-col items-center justify-center text-center rounded-xl border border-line bg-surface-soft py-12 px-4 shadow-2xs">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-50 mb-3">
                         <i className="fa fa-check-circle text-4xl text-green-500" />
                     </div>
-                    <h3 className="text-base font-semibold text-slate-800 mb-1">¡Todo listo!</h3>
-                    <p className="text-sm text-slate-500 max-w-sm">
+                    <h3 className="text-base font-semibold text-fg mb-1">¡Todo listo!</h3>
+                    <p className="text-sm text-fg-secondary max-w-sm">
                         El archivo no tiene errores.
                     </p>
                 </div>
             ) : (
                 /* TABLA CON ALTO FIJO Y SCROLL VERTICAL */
-                <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-2xs">
+                <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
                     <div className="overflow-y-auto max-h-[350px] overflow-x-auto custom-scrollbar">
                         <table className="w-full text-left border-collapse table-fixed min-w-[700px]">
                             {/* Header estático gracias al scroll del contenedor */}
-                            <thead className="sticky top-0 bg-white z-10 shadow-[0_1px_0_0_rgba(226,232,240,0.8)]">
-                                <tr className="text-xs font-medium text-slate-500">
-                                    <th className="p-3 font-semibold text-slate-500 w-14 text-center bg-white">Tipo</th>
-                                    <th className="p-3 font-semibold text-slate-500 border-l border-slate-100 w-[40%] bg-white">Mensaje</th>
-                                    <th className="p-3 font-semibold text-slate-500 border-l border-slate-100 w-[20%] bg-white">Columna</th>
-                                    <th className="p-3 font-semibold text-slate-500 border-l border-slate-100 w-16 text-center bg-white">Fila</th>
-                                    <th className="p-3 font-semibold text-slate-500 border-l border-slate-100 w-[30%] bg-white">Valor encontrado</th>
+                            <thead className="sticky top-0 bg-surface z-10 shadow-[0_1px_0_0_rgba(226,232,240,0.8)]">
+                                <tr className="text-xs font-medium text-fg-secondary">
+                                    <th className="p-3 font-semibold text-fg-secondary w-14 text-center bg-surface">Tipo</th>
+                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[40%] bg-surface">Mensaje</th>
+                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[20%] bg-surface">Columna</th>
+                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-16 text-center bg-surface">Fila</th>
+                                    <th className="p-3 font-semibold text-fg-secondary border-l border-line w-[30%] bg-surface">Valor encontrado</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-line">
                                 {rows.map((item, index) => (
-                                    <tr key={index} className="hover:bg-slate-50/40 transition-colors duration-100">
+                                    <tr key={index} className="hover:bg-surface-soft transition-colors duration-100">
                                         {/* Tipo */}
                                         <td className="p-3 text-center vertical-middle">
                                             {item.type === 'ERROR' ? (
@@ -85,22 +85,22 @@ export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: P
                                             )}
                                         </td>
                                         {/* Mensaje */}
-                                        <td className={`p-3 border-l border-slate-100/70 text-sm font-normal break-words ${
+                                        <td className={`p-3 border-l border-line text-sm font-normal break-words ${
                                             item.type === 'ERROR' ? 'text-red-600/90' : 'text-amber-600/90'
                                         }`}>
                                             {item.message}
                                         </td>
                                         {/* Columna */}
-                                        <td className="p-3 border-l border-slate-100/70 text-sm text-slate-700 font-normal truncate">
+                                        <td className="p-3 border-l border-line text-sm text-fg font-normal truncate">
                                             {item.column}
                                         </td>
                                         {/* Fila */}
-                                        <td className="p-3 border-l border-slate-100/70 text-sm text-slate-600 text-center font-normal">
+                                        <td className="p-3 border-l border-line text-sm text-fg-secondary text-center font-normal">
                                             {item.row}
                                         </td>
                                         {/* Valor Encontrado */}
-                                        <td className="p-3 border-l border-slate-100/70 text-sm text-slate-700 font-normal break-all">
-                                            {item.foundValue || <span className="text-slate-400 italic">(vacío)</span>}
+                                        <td className="p-3 border-l border-line text-sm text-fg font-normal break-all">
+                                            {item.foundValue || <span className="text-fg-muted italic">(vacío)</span>}
                                         </td>
                                     </tr>
                                 ))}
@@ -111,9 +111,9 @@ export const ValidationConsole = ({ result, title = 'Revisión del archivo' }: P
             )}
 
             {/* FOOTER */}
-            <div className="flex items-center justify-between pt-4 text-xs text-slate-400 font-normal">
+            <div className="flex items-center justify-between pt-4 text-xs text-fg-muted font-normal">
                 <span>
-                    Total de filas en el archivo: <span className="text-slate-600">{totalRows}</span>
+                    Total de filas en el archivo: <span className="text-fg-secondary">{totalRows}</span>
                 </span>
 
             </div>

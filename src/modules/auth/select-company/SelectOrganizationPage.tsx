@@ -8,10 +8,9 @@ import {APPVersion} from "../../../components/io/output/shared/APPVersion.tsx";
 import {UserOrganizationDTO} from "../../../domain/model/user/UserOrganizationDTO.tsx";
 import {AuthContextValue, useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {UserOrganizationService} from "../../../services/user/UserOrganizationService.ts";
-import {environment} from "../../../environment/environment.ts";
-import {joinURLParts} from "../../../utils/URIs.ts";
 import {resolveErrorPath} from "../../errors/resolveErrorPath.ts";
 import {takeReturnTo} from "../returnTo.ts";
+import {resolveLogo} from "../../shared/main/navbarUtils.ts";
 
 const afterLogin = () => takeReturnTo() ?? "/";
 
@@ -25,14 +24,6 @@ const SPACE_GRADIENTS = [
 const resolveSpaceGradient = (name: string) => {
     const hash = name.split("").reduce((total, char) => total + char.charCodeAt(0), 0);
     return SPACE_GRADIENTS[hash % SPACE_GRADIENTS.length];
-};
-
-const resolveLogo = (value?: string | null) => {
-    const raw = (value ?? "").toString().trim();
-    if (!raw) return null;
-    if (/^data:/i.test(raw)) return raw;
-    if (/^https?:\/\//i.test(raw)) return raw;
-    return joinURLParts(environment.apiURL, raw.startsWith("/") ? raw : `/${raw}`);
 };
 
 export const SelectOrganizationPage = () => {

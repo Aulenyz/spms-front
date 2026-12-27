@@ -121,8 +121,8 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const updateIntegerSetting = async (configuration: OrganizationConfiguration, value: string) => {
         setDaysDraft(null);
         const days = Number(value);
-        if (value.trim() === "" || !Number.isInteger(days) || String(days) === configuration.value) return;
-        if (days < 0 || days > 120) {
+        if (String(days) === configuration.value) return;
+        if (value.trim() === "" || !Number.isInteger(days) || days < 0 || days > 120) {
             toast.error("Los días para pagar deben estar entre 0 y 120.");
             return;
         }
@@ -132,6 +132,7 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
     const updateTextSetting = async (configuration: OrganizationConfiguration, value: string) => {
         setPrefixDraft(null);
         const next = value.trim().toUpperCase();
+        if (!next) toast.error("El prefijo necesita al menos una letra; se mantiene el anterior.");
         if (!next || next === configuration.value) return;
         await saveSetting(configuration, next, "Prefijo de factura actualizado.", "No se pudo guardar el prefijo.");
     };
@@ -163,7 +164,9 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                 </span>
                 <div>
                     <strong className="block text-sm" style={{color: "var(--text-primary)"}}>{settingPresentation(configuration).label}</strong>
-                    <p className="mt-1 max-w-xl text-sm leading-5" style={{color: "var(--text-secondary)"}}>{configuration.description}</p>
+                    {/* La descripción de las fechas que envía la API habla del año actual; estas son del próximo. */}
+                    {configuration.dataType !== "DATE" &&
+                        <p className="mt-1 max-w-xl text-sm leading-5" style={{color: "var(--text-secondary)"}}>{configuration.description}</p>}
                     <p className="mt-2 text-xs" style={{color: "var(--text-tertiary)"}}>{settingPresentation(configuration).help}</p>
                 </div>
             </div>
@@ -203,7 +206,10 @@ export const SettingsModal = memo(({isOpen, onClose}: SettingsModalProps) => {
                     maxLength={6}
                     value={prefixDraft ?? configuration.value ?? ""}
                     disabled={settingsLoading || !canConfigure}
-                    onChange={(event) => setPrefixDraft(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase())}
+                    onChange={(event) => {
+                        if (/[^a-zA-Z]/.test(event.target.value)) toast.info("El prefijo solo admite letras, sin espacios ni números.", {toastId: "invoice-prefix"});
+                        setPrefixDraft(event.target.value.replace(/[^a-zA-Z]/g, "").toUpperCase());
+                    }}
                     onBlur={(event) => void updateTextSetting(configuration, event.target.value)}
                     onKeyDown={(event) => {
                         if (event.key === "Enter") event.currentTarget.blur();

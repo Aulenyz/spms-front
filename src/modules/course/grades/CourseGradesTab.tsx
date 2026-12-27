@@ -36,8 +36,9 @@ const STATUS_CLASS: Record<SheetStatus, string> = {
 
 const formatDate = (value?: string | null): string => {
     if (!value) return "Sin definir";
-    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString("es", {day: "numeric", month: "short", year: "numeric"});
+    // Una fecha sola se lee como día local; un instante (con hora y zona) se convierte a la hora local.
+    const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+    return date.toLocaleDateString("es", {day: "numeric", month: "short", year: "numeric"});
 };
 
 const defaultPeriod = (periods: EvaluationPeriod[]): EvaluationPeriod | undefined =>

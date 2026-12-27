@@ -50,6 +50,7 @@ type ModalProps = {
     title: string;
     description: string;
     confirmLabel: string;
+    danger?: boolean;
     request: () => Promise<unknown>;
     /** Validación previa; devuelve el mensaje de error o null. */
     validate?: () => string | null;
@@ -59,7 +60,7 @@ type ModalProps = {
 };
 
 /** Marco común de los modales: envío, carga, error de la API y refresco de listas. */
-const ActionModal = ({title, description, confirmLabel, request, validate, successMessage, children, onClose, disabled}: ModalProps) => {
+const ActionModal = ({title, description, confirmLabel, danger, request, validate, successMessage, children, onClose, disabled}: ModalProps) => {
     const queryClient = useQueryClient();
     const [error, setError] = useState<string | null>(null);
     const mutation = useMutation({
@@ -90,7 +91,7 @@ const ActionModal = ({title, description, confirmLabel, request, validate, succe
                 {children}
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn btn-sm" disabled={mutation.isPending} onClick={close}>Cancelar</button>
-                    <button type="submit" className="btn btn-sm btn-primary" disabled={mutation.isPending || disabled} aria-busy={mutation.isPending}>
+                    <button type="submit" className={`btn btn-sm ${danger ? "btn-danger" : "btn-primary"}`} disabled={mutation.isPending || disabled} aria-busy={mutation.isPending}>
                         {mutation.isPending ? "Procesando..." : confirmLabel}
                     </button>
                 </div>
@@ -109,6 +110,7 @@ const WithdrawModal = ({enrollment, onClose}: {enrollment: Enrollment; onClose: 
             title="Retirar estudiante"
             description={`${studentName(enrollment)} sale de ${enrollment.course.name} ${enrollment.course.division ?? ""}. Podrás reintegrarlo después.`}
             confirmLabel="Retirar"
+            danger
             successMessage="Estudiante retirado del curso."
             validate={() => !date ? "La fecha de retiro es obligatoria." : !trimmed ? "El motivo del retiro es obligatorio." : null}
             request={() => service.withdraw(enrollment.id, {date, reason: trimmed})}
@@ -238,7 +240,7 @@ export const EnrollmentActions = ({enrollment}: {enrollment: Enrollment}) => {
     return (
         <div className="flex flex-wrap justify-end gap-1">
             {canWithdraw && !withdrawn && (
-                <button type="button" className="btn btn-xs" onClick={() => setAction("withdraw")}>
+                <button type="button" className="btn btn-xs text-[var(--danger)]" onClick={() => setAction("withdraw")}>
                     <i className="fa fa-user-minus me-1" aria-hidden="true"/>Retirar
                 </button>
             )}

@@ -1,3 +1,4 @@
+import {resolveLogo} from "../../shared/main/navbarUtils.ts";
 import {
     formatDate,
     InvoiceDetails,
@@ -41,7 +42,7 @@ const STYLES = `
 const header = (organization: OrganizationRef, kind: string, number: string, date: string) => `
   <header>
     <div class="org">
-      ${organization.logo ? `<img src="${escape(organization.logo)}" alt="">` : ""}
+      ${resolveLogo(organization.logo) ? `<img src="${escape(resolveLogo(organization.logo))}" alt="">` : ""}
       <div><h1>${escape(organization.name)}</h1>${organization.document ? `<div class="muted">RNC ${escape(organization.document)}</div>` : ""}</div>
     </div>
     <div class="doc"><div class="kind">${kind}</div><div class="number">${escape(number)}</div><div class="muted">${escape(date)}</div></div>

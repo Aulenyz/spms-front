@@ -27,12 +27,17 @@ export const ListReceiptPage = () => {
     const [searchParams] = useSearchParams();
     const linked = searchParams.get("q") ?? "";
     const [term, setTerm] = useState(linked);
-    useEffect(() => {
-        if (linked) setTerm(linked);
-    }, [linked]);
     const [method, setMethod] = useState<PaymentMethod | "">("");
-    const [status, setStatus] = useState<ReceiptStatus | "">(ReceiptStatus.PAID);
+    // Un enlace puede apuntar a un recibo anulado: en ese caso no se filtra por estado.
+    const [status, setStatus] = useState<ReceiptStatus | "">(linked ? "" : ReceiptStatus.PAID);
     const [pagination, setPagination] = useState<Pagination>(Pagination.ofSize(10));
+    useEffect(() => {
+        if (!linked) return;
+        setTerm(linked);
+        setMethod("");
+        setStatus("");
+        setPagination((current) => ({...current, page: 0}));
+    }, [linked]);
     const [paying, setPaying] = useState(false);
     const [openId, setOpenId] = useState<number | null>(null);
     const debouncedTerm = useDebouncedValue(term);
@@ -103,7 +108,7 @@ export const ListReceiptPage = () => {
                         <EmptyState title="No hay pagos para mostrar" icon="fa-hand-holding-dollar"
                                     description="Registra un pago con el botón «Registrar pago»."/>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto [container-type:inline-size]">
                         <div className="min-w-[600px]">
                         <ReceiptListHeader/>
                         <ul>

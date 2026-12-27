@@ -40,7 +40,7 @@
     }
 
     .page-header-eyebrow {
-        @apply inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em];
+        @apply inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em];
         width: fit-content;
         color: var(--accent);
         background: var(--surface);
@@ -70,7 +70,7 @@
     }
 
     .section-tab small {
-        @apply rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em];
+        @apply rounded-full px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em];
         color: var(--text-tertiary);
         background: color-mix(in srgb, var(--surface-soft) 96%, transparent);
     }
@@ -135,20 +135,19 @@
         color: var(--text-secondary);
     }
 
+    /* En teléfono se desplaza el contenedor, no la tabla: así encabezados y celdas comparten las mismas columnas. */
     @media (max-width: 767px) {
         .table-shell {
-            display: block;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
             white-space: nowrap;
         }
 
-        .table-shell thead,
-        .table-shell tbody {
-            display: table;
-            width: 100%;
-            min-width: 680px;
-            table-layout: auto;
+        .table-shell .empty-state {
+            white-space: normal;
+        }
+
+        :where(div):has(> .table-shell) {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
     }
 
@@ -393,14 +392,25 @@
 
     .btn-success {
         border-color: transparent;
-        background: #059669;
+        background: #047857;
         color: #ffffff;
-        box-shadow: 0 6px 16px rgba(5, 150, 105, 0.22);
+        box-shadow: 0 6px 16px rgba(4, 120, 87, 0.22);
     }
 
     .btn-success:hover {
         border-color: transparent;
-        background: #047857;
+        background: #065f46;
+    }
+
+    .btn-danger {
+        border-color: transparent;
+        background: var(--danger);
+        color: #ffffff;
+    }
+
+    .btn-danger:hover {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--danger) 85%, #000000);
     }
 
     .btn-light {
@@ -487,12 +497,6 @@
         color: var(--text-secondary);
     }
 
-    .notification-dot {
-        @apply absolute right-2 top-2 h-2.5 w-2.5 rounded-full;
-        background: linear-gradient(135deg, #fb7185, #ef4444);
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--surface) 90%, transparent);
-    }
-
     .floating-panel {
         @apply absolute overflow-hidden rounded-[18px] border;
         border-color: var(--border-soft);
@@ -504,22 +508,6 @@
         @apply border-b px-4 py-3 text-sm font-semibold;
         border-color: var(--border-soft);
         color: var(--text-primary);
-    }
-
-    .notification-card {
-        @apply rounded-[18px] border p-3;
-        border-color: var(--border-soft);
-        background: var(--surface-muted);
-    }
-
-    .notification-card strong {
-        @apply mb-1 block text-sm;
-        color: var(--text-primary);
-    }
-
-    .notification-card p {
-        @apply text-xs leading-5;
-        color: var(--text-secondary);
     }
 
     .profile-button {
@@ -612,7 +600,7 @@
     }
 
     .app-brand small {
-        @apply block truncate text-[10px] font-semibold uppercase tracking-[0.12em];
+        @apply block truncate text-[11px] font-semibold uppercase tracking-[0.12em];
         color: var(--text-tertiary);
         line-height: 1.1;
     }
@@ -627,7 +615,7 @@
     }
 
     .sidebar-section-title {
-        @apply mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em];
+        @apply mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.16em];
         color: var(--text-tertiary);
     }
 
@@ -741,7 +729,7 @@
     }
 
     .sidebar-badge {
-        @apply rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em];
+        @apply rounded-full px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em];
         color: var(--accent);
         background: var(--accent-soft);
     }
@@ -1040,7 +1028,7 @@
     }
 
     .auth-erp-topbar-chip {
-        @apply hidden rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] sm:inline-flex;
+        @apply hidden rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] sm:inline-flex;
         border-color: color-mix(in srgb, var(--auth-accent) 18%, transparent);
         background: color-mix(in srgb, var(--auth-accent) 10%, transparent);
         color: var(--auth-accent);
@@ -1189,7 +1177,7 @@
     }
 
     .auth-erp-badge {
-        @apply inline-flex items-center rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em];
+        @apply inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em];
         width: fit-content;
         background: rgba(255, 255, 255, 0.12);
         color: rgba(255, 255, 255, 0.82);
@@ -1254,7 +1242,7 @@
     }
 
     .auth-erp-stat span {
-        @apply block text-[10px] font-semibold uppercase tracking-[0.18em];
+        @apply block text-[11px] font-semibold uppercase tracking-[0.18em];
         color: rgba(255, 255, 255, 0.68);
     }
 
@@ -1317,7 +1305,7 @@
     }
 
     .auth-shell-intro-badge {
-        @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em];
+        @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em];
         width: fit-content;
         border-color: var(--border-soft);
         color: var(--text-secondary);
@@ -1462,7 +1450,7 @@
 
 .spms-date-calendar .react-datepicker__day-name {
     color: var(--text-tertiary);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
 }

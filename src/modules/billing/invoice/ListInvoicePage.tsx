@@ -24,13 +24,17 @@ export const ListInvoicePage = () => {
     const [searchParams] = useSearchParams();
     const linked = searchParams.get("q") ?? "";
     const [term, setTerm] = useState(linked);
-    useEffect(() => {
-        if (linked) setTerm(linked);
-    }, [linked]);
     const [status, setStatus] = useState<InvoiceStatus | "">("");
     const [open, setOpen] = useState(false);
     const [pagination, setPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [openId, setOpenId] = useState<number | null>(null);
+    useEffect(() => {
+        if (!linked) return;
+        setTerm(linked);
+        setStatus("");
+        setOpen(false);
+        setPagination((current) => ({...current, page: 0}));
+    }, [linked]);
     const debouncedTerm = useDebouncedValue(term);
     const filters = {term: debouncedTerm, status: status || undefined, open: open || undefined};
 
@@ -93,9 +97,9 @@ export const ListInvoicePage = () => {
                         <LoadError title="No se pudieron cargar las facturas" error={invoicesQuery.error} onRetry={() => void invoicesQuery.refetch()}/>
                     ) : invoices.content.length === 0 ? (
                         <EmptyState title="No hay facturas para mostrar" icon="fa-file-invoice-dollar"
-                                    description="Las facturas se crean al inscribir, con los cobros automáticos o con «Nueva factura»."/>
+                                    description="Las facturas se crean al inscribir, al registrar un pago y con los cobros automáticos."/>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto [container-type:inline-size]">
                             <div className="min-w-[600px]">
                                 <InvoiceListHeader/>
                                 <ul>

@@ -64,7 +64,7 @@ export const Dashboard = () => {
                         </div>
 
                         {summary.pendingEnrollments > 0 && (
-                            <PermittedLink authority={AuthorityKey.ENROLLMENTS_VIEW} to="/enrollments/list" className="flex items-center gap-3 rounded-[18px] border px-4 py-3 text-sm"
+                            <PermittedLink authority={AuthorityKey.ENROLLMENTS_VIEW} to="/enrollments/list?status=PENDING" className="flex items-center gap-3 rounded-[18px] border px-4 py-3 text-sm"
                                   style={{borderColor: "var(--border-soft)", background: "var(--warning-soft)", color: "var(--warning)"}}>
                                 <i className="fa fa-user-clock"/>
                                 <span><strong>{summary.pendingEnrollments}</strong> {summary.pendingEnrollments === 1 ? "inscripción espera" : "inscripciones esperan"} el pago para confirmarse.</span>
