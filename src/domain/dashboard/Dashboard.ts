@@ -11,12 +11,18 @@ export const DashboardTagLabel: Record<DashboardTag, string> = {
 
 export type DateSpan = {from: string; to: string};
 
+export type PeriodRange = DateSpan & {name: string};
+
+/** Un año escolar con sus períodos de evaluación. */
+export type SchoolYear = PeriodRange & {current: boolean; evaluations: PeriodRange[]};
+
 export type DashboardFilters = {
     tags: DashboardTag[];
     today: string;
+    periods?: SchoolYear[];
 };
 
-export type DashboardUnit = "COUNT" | "MONEY" | "PERCENT" | "SCORE";
+export type DashboardUnit = "COUNT" | "MONEY" | "PERCENT" | "SCORE" | "NUMBER";
 
 export type DashboardKpi = {code: string; name: string; unit: DashboardUnit; value: number | null; previous: number | null};
 
@@ -27,8 +33,11 @@ export type DashboardChart = {
     unit: DashboardUnit;
     /** Ancho de cada punto en las gráficas en el tiempo; `null` en las que reparten un total. */
     step: "day" | "week" | "month" | null;
+    /** Barras de pie aunque las etiquetas no sean fechas: ya vienen escritas como tales. */
+    upright?: boolean;
     labels: string[];
-    series: {name: string; values: (number | null)[]}[];
+    /** `total` es la cifra de la serie entera cuando la trae el servidor. */
+    series: {name: string; values: (number | null)[]; total?: number | null}[];
 };
 
 export type DashboardData = DateSpan & {
@@ -39,7 +48,7 @@ export type DashboardData = DateSpan & {
     charts: DashboardChart[];
 };
 
-export type RangePreset = "today" | "yesterday" | "week" | "custom";
+export type RangePreset = "today" | "yesterday" | "week" | "period" | "custom";
 
 const two = (value: number) => String(value).padStart(2, "0");
 export const toIsoDate = (date: Date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
@@ -49,10 +58,21 @@ export const rangeOptions: {value: RangePreset; label: string}[] = [
     {value: "today", label: "Hoy"},
     {value: "yesterday", label: "Ayer"},
     {value: "week", label: "Semana"},
+    {value: "period", label: "Período"},
     {value: "custom", label: "Personalizado"},
 ];
 
-/** Las fechas de un atajo; la semana va del lunes a hoy. Un rango personalizado a medias da la semana. */
+/** El período que se muestra si no se elige otro: el de evaluación en curso o, sin él, el año escolar. */
+export const defaultPeriod = (years: SchoolYear[], today: string): PeriodRange | null => {
+    const year = years.find((value) => value.current) ?? years[0];
+    if (!year) return null;
+    return year.evaluations.find((value) => value.from <= today && today <= value.to) ?? year;
+};
+
+/**
+ * Las fechas de un atajo; la semana va del lunes a hoy. `custom` son las fechas elegidas para "Período" o
+ * "Personalizado"; sin ellas se muestra la semana.
+ */
 export const presetSpan = (preset: RangePreset, today: string, custom: DateSpan | null): DateSpan => {
     const date = fromIsoDate(today);
     const daysBack = (days: number) => toIsoDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() - days));
@@ -62,6 +82,7 @@ export const presetSpan = (preset: RangePreset, today: string, custom: DateSpan 
             return {from: today, to: today};
         case "yesterday":
             return {from: daysBack(1), to: daysBack(1)};
+        case "period":
         case "custom":
             return custom ?? week;
         default:
@@ -71,12 +92,14 @@ export const presetSpan = (preset: RangePreset, today: string, custom: DateSpan 
 
 const count = new Intl.NumberFormat("es-DO", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("es-DO", {maximumFractionDigits: 1});
+const exact = new Intl.NumberFormat("es-DO", {maximumFractionDigits: 2});
 const compact = new Intl.NumberFormat("es-DO", {notation: "compact", maximumFractionDigits: 1});
 
 export const formatFigure = (value: number | null, unit: DashboardUnit) => {
     if (value === null || value === undefined) return "—";
     if (unit === "MONEY") return money.format(value);
     if (unit === "PERCENT") return `${decimal.format(value)} %`;
+    if (unit === "NUMBER") return exact.format(value);
     return unit === "SCORE" ? decimal.format(value) : count.format(value);
 };
 

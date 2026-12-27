@@ -174,6 +174,7 @@ const buildBreadcrumbs = (pathname: string): Array<{label: string; to?: string}>
     }
     if (pathname.startsWith("/specializations")) return [{label: "Áreas especializadas", to: pathname}];
     if (pathname.startsWith("/home")) return [{label: "Inicio", to: pathname}];
+    if (pathname.startsWith("/dashboard-ia")) return [{label: "Dashboard IA", to: pathname}];
     if (pathname.startsWith("/dashboard")) return [{label: "Dashboard", to: pathname}];
 
     return [];

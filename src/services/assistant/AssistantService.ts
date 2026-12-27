@@ -18,12 +18,16 @@ export interface PaymentDraft {
     lines: {invoiceId: number; invoiceNumber: string; description?: string; amount: number}[];
 }
 
-/** Gráfica que Aula dibujó desde una consulta: cada serie trae un valor por etiqueta. */
+/** Gráfica que dibujó Aula: cada serie trae un valor por etiqueta; `null` cuando no hay dato. */
 export interface AssistantChart {
     type: "barras" | "lineas" | "torta";
     title: string;
     labels: string[];
-    series: {name: string; values: number[]}[];
+    /** `total` es la cifra de la serie entera, cuando no sale de sumar sus puntos. */
+    series: {name: string; values: (number | null)[]; total?: number | null}[];
+    unit?: "MONEY" | "PERCENT" | "COUNT" | "SCORE" | null;
+    /** Las etiquetas son fechas consecutivas. */
+    overTime?: boolean;
 }
 
 export interface ChatReply {
@@ -88,8 +92,9 @@ export class AssistantService extends BaseService<ChatReply> {
         return this.post<{description: string; code?: string | null}>("/describe", {kind, name, detail});
     }
 
-    chat(messages: ChatMessage[]): Promise<ChatReply> {
-        return this.post<ChatReply>("/chat", {messages});
+    /** `range` son las fechas elegidas en pantalla: las preguntas sin fechas se refieren a ellas. */
+    chat(messages: ChatMessage[], range?: {from: string; to: string}): Promise<ChatReply> {
+        return this.post<ChatReply>("/chat", {messages, range});
     }
 
     connector(): Promise<ConnectorInfo> {

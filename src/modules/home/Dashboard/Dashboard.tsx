@@ -20,7 +20,7 @@ const DashboardBoard = ({filters}: {filters: DashboardFilters}) => {
                         <Tabs.Trigger key={value} value={value} className="justify-center">{DashboardTagLabel[value]}</Tabs.Trigger>
                     ))}
                 </Tabs.List>
-                <RangeFilter preset={range.preset} span={range.span} choose={range.choose} pick={range.pick}/>
+                <RangeFilter range={range}/>
             </div>
             <Tabs.Content value={tag}>
                 <DashboardSection tag={tag} span={range.span}/>

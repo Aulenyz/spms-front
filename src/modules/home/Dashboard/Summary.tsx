@@ -27,7 +27,7 @@ const SummaryBoard = ({filters}: {filters: DashboardFilters}) => {
                     {spanText(span)}
                     {data && <span className="font-medium" style={{color: "var(--text-tertiary)"}}> · comparado con {spanText({from: data.previousFrom, to: data.previousTo})}</span>}
                 </p>
-                <RangeFilter preset={range.preset} span={span} choose={range.choose} pick={range.pick}/>
+                <RangeFilter range={range}/>
             </div>
 
             <div className={clsx("grid gap-3 sm:gap-4", HERO_GRID[filters.tags.length])}>

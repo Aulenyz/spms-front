@@ -4,6 +4,7 @@ import {AssistantChart} from "../../services/assistant/AssistantService.ts";
 const COLORS = ["#4f46e5", "#0f766e", "#b45309", "#be185d", "#0369a1", "#7c3aed", "#047857", "#be123c"];
 const number = new Intl.NumberFormat("es-DO", {maximumFractionDigits: 2});
 const color = (index: number) => COLORS[index % COLORS.length];
+const figure = (value: number | null) => value === null ? "—" : number.format(value);
 
 const Legend = ({names}: {names: string[]}) => names.length < 2 ? null : (
     <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs" style={{color: "var(--text-secondary)"}}>
@@ -17,7 +18,7 @@ const Legend = ({names}: {names: string[]}) => names.length < 2 ? null : (
 
 /** Barras horizontales: se leen bien con muchas categorías y etiquetas largas. */
 const Bars = ({chart}: {chart: AssistantChart}) => {
-    const max = Math.max(...chart.series.flatMap((series) => series.values), 0) || 1;
+    const max = Math.max(...chart.series.flatMap((series) => series.values.map((value) => value ?? 0)), 0) || 1;
     return (
         <div className="space-y-2">
             {chart.labels.map((label, row) => (
@@ -26,8 +27,8 @@ const Bars = ({chart}: {chart: AssistantChart}) => {
                     <div className="space-y-0.5">
                         {chart.series.map((series, index) => (
                             <div key={series.name} className="flex items-center gap-1.5">
-                                <div className="h-3.5 rounded-sm" style={{width: `${Math.max((series.values[row] / max) * 100, 1)}%`, background: color(index)}}/>
-                                <span className="shrink-0 tabular-nums" style={{color: "var(--text-primary)"}}>{number.format(series.values[row])}</span>
+                                <div className="h-3.5 rounded-sm" style={{width: `${Math.max(((series.values[row] ?? 0) / max) * 100, 1)}%`, background: color(index)}}/>
+                                <span className="shrink-0 tabular-nums" style={{color: "var(--text-primary)"}}>{figure(series.values[row])}</span>
                             </div>
                         ))}
                     </div>
@@ -39,7 +40,7 @@ const Bars = ({chart}: {chart: AssistantChart}) => {
 
 const Lines = ({chart}: {chart: AssistantChart}) => {
     const width = 360, height = 170, left = 44, right = 10, top = 10, bottom = 28;
-    const values = chart.series.flatMap((series) => series.values);
+    const values = chart.series.flatMap((series) => series.values.map((value) => value ?? 0));
     const max = Math.max(...values, 0) || 1;
     const min = Math.min(...values, 0);
     const span = max - min || 1;
@@ -63,8 +64,8 @@ const Lines = ({chart}: {chart: AssistantChart}) => {
             {chart.series.map((series, seriesIndex) => (
                 <g key={series.name}>
                     <polyline fill="none" stroke={color(seriesIndex)} strokeWidth="2" strokeLinejoin="round"
-                              points={series.values.map((value, index) => `${x(index)},${y(value)}`).join(" ")}/>
-                    {series.values.map((value, index) => (
+                              points={series.values.flatMap((value, index) => value === null ? [] : [`${x(index)},${y(value)}`]).join(" ")}/>
+                    {series.values.map((value, index) => value !== null && (
                         <circle key={index} cx={x(index)} cy={y(value)} r="3" fill={color(seriesIndex)}>
                             <title>{`${chart.labels[index]}: ${number.format(value)}`}</title>
                         </circle>
@@ -76,7 +77,7 @@ const Lines = ({chart}: {chart: AssistantChart}) => {
 };
 
 const Pie = ({chart}: {chart: AssistantChart}) => {
-    const values = chart.series[0].values;
+    const values = chart.series[0].values.map((value) => value ?? 0);
     const total = values.reduce((sum, value) => sum + Math.max(value, 0), 0) || 1;
     let angle = -Math.PI / 2;
     const slices = values.map((value, index) => {
@@ -124,7 +125,7 @@ export const AulaChart = ({chart}: {chart: AssistantChart}) => {
                         </thead>
                         <tbody>
                             {chart.labels.map((label, row) => (
-                                <tr key={row}><td>{label}</td>{chart.series.map((series) => <td key={series.name} className="text-right tabular-nums">{number.format(series.values[row])}</td>)}</tr>
+                                <tr key={row}><td>{label}</td>{chart.series.map((series) => <td key={series.name} className="text-right tabular-nums">{figure(series.values[row])}</td>)}</tr>
                             ))}
                         </tbody>
                     </table>

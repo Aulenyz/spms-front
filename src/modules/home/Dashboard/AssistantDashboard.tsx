@@ -1,0 +1,164 @@
+import {FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState} from "react";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
+import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
+import {useAuthContext} from "../../../contexts/AuthContext.tsx";
+import {DashboardChart, DashboardFilters, DashboardTag, DateSpan, spanText} from "../../../domain/dashboard/Dashboard.ts";
+import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {AssistantChart} from "../../../services/assistant/AssistantService.ts";
+import {AulaLogo} from "../../assistant/AulaLogo.tsx";
+import {ChatEntries} from "../../assistant/ChatEntries.tsx";
+import {useAssistantStatus} from "../../assistant/useAiAssistant.ts";
+import {useAulaChat} from "../../assistant/useAulaChat.ts";
+import {ChartCard} from "./ChartCard.tsx";
+import {RangeFilter} from "./RangeFilter.tsx";
+import {useDashboardFilters, useRange} from "./useDashboard.ts";
+
+const SUGGESTIONS: {icon: string; tag?: DashboardTag; text: string}[] = [
+    {icon: "fa-scale-balanced", tag: "finance", text: "Compara lo cobrado en estas fechas con el período anterior"},
+    {icon: "fa-chart-column", tag: "finance", text: "Gráfica de lo facturado contra lo cobrado del año escolar"},
+    {icon: "fa-user-check", tag: "attendance", text: "Compara la asistencia de esta semana con la semana pasada"},
+    {icon: "fa-graduation-cap", tag: "academic", text: "¿Qué cursos tienen el promedio más bajo? Hazme la gráfica"},
+    {icon: "fa-user-plus", tag: "enrollment", text: "¿Cuántas inscripciones y retiros hay frente al período anterior?"},
+    {icon: "fa-envelope-open-text", text: "Redacta un recordatorio de pago amable para las familias"},
+];
+
+const MAX_SLICES = 6;
+
+/** La gráfica de Aula con el mismo aspecto que las del dashboard. */
+const toDashboardChart = (chart: AssistantChart): DashboardChart => ({
+    code: "assistant",
+    title: chart.title,
+    // Con demasiadas partes una dona no se lee
+    type: chart.type === "lineas" ? "LINE" : chart.type === "torta" && chart.labels.length <= MAX_SLICES ? "DOUGHNUT" : "BAR",
+    unit: chart.unit ?? "NUMBER",
+    step: null,
+    upright: chart.overTime,
+    labels: chart.labels,
+    series: chart.series,
+});
+
+const Conversation = ({range, filter, tags}: {range?: DateSpan; filter?: ReactNode; tags?: DashboardTag[]}) => {
+    const {current} = useAuthContext();
+    const firstName = current?.info?.firstname?.trim().split(/\s+/)[0];
+    const chat = useAulaChat("dashboard", range);
+    const [input, setInput] = useState("");
+    const listRef = useRef<HTMLDivElement>(null);
+    const count = chat.entries.length;
+
+    // La última pregunta queda arriba, con su respuesta y sus gráficas debajo
+    useEffect(() => {
+        const questions = listRef.current?.querySelectorAll('[data-role="user"]');
+        questions?.[questions.length - 1]?.scrollIntoView({behavior: "smooth", block: "start"});
+    }, [count]);
+
+    const ask = (text: string) => {
+        if (chat.ask(text)) setInput("");
+    };
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        ask(input);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            ask(input);
+        }
+    };
+
+    return (
+        <div className="mx-auto flex min-h-[calc(100vh-200px)] w-full max-w-4xl flex-col gap-4">
+            <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+                <p className="text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
+                    {range && <>Si no dices fechas: {spanText(range)}</>}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    {count > 0 && (
+                        <button type="button" className="btn btn-sm" onClick={chat.reset} disabled={chat.pending}>
+                            <i className="fa fa-rotate-left" aria-hidden="true"/>Nueva conversación
+                        </button>
+                    )}
+                    {filter}
+                </div>
+            </div>
+
+            {count === 0 && (
+                <>
+                    <section data-tone="violet" className="flex flex-col items-center gap-3 rounded-[24px] p-6 text-center text-white sm:p-9"
+                             style={{background: "linear-gradient(135deg, var(--hero-from), var(--hero-to))"}}>
+                        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white">
+                            <AulaLogo size={56}/>
+                        </span>
+                        <h2 className="text-xl font-extrabold sm:text-2xl" style={{color: "inherit"}}>
+                            {firstName ? `${firstName}, ¿qué` : "¿Qué"} quieres comparar hoy?
+                        </h2>
+                        <p className="max-w-xl text-sm">
+                            Pregunta por cobros, inscripciones, asistencia o notas y la gráfica aparece aquí mismo.
+                            También explico cifras y redacto mensajes.
+                        </p>
+                    </section>
+                    <ul className="grid gap-3 sm:grid-cols-2" aria-label="Preguntas sugeridas">
+                        {SUGGESTIONS.filter((suggestion) => !suggestion.tag || !tags || tags.includes(suggestion.tag)).map((suggestion) => (
+                            <li key={suggestion.text} className="flex">
+                                <button type="button" onClick={() => ask(suggestion.text)}
+                                        className="surface-card flex w-full items-center gap-3 p-4 text-start transition-transform duration-200 hover:-translate-y-0.5">
+                                    <span className="dash-icon" aria-hidden="true"><i className={`fa ${suggestion.icon}`}/></span>
+                                    <span className="text-sm font-semibold" style={{color: "var(--text-primary)"}}>{suggestion.text}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+
+            <div ref={listRef} className="space-y-4 text-sm leading-6 [&_[data-role=user]]:scroll-mt-24" aria-live="polite">
+                <ChatEntries chat={chat} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
+            </div>
+
+            <div className="sticky bottom-3 z-10 mt-auto rounded-[22px] border border-line bg-surface p-2 shadow-soft">
+                <form onSubmit={onSubmit} className="flex items-end gap-2">
+                    <textarea rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
+                              onChange={(event) => setInput(event.target.value)} placeholder="Pregunta o pide una comparación…"
+                              className="textarea max-h-40 min-h-[44px] flex-1 resize-none border-0 bg-transparent text-sm" aria-label="Mensaje"/>
+                    <button type="submit" className="btn btn-primary h-11 w-11 rounded-full p-0" disabled={!input.trim() || chat.pending} aria-label="Enviar">
+                        <i className="fa fa-paper-plane" aria-hidden="true"/>
+                    </button>
+                </form>
+                <p className="px-3 text-center text-xs" style={{color: "var(--text-tertiary)"}}>
+                    Aula puede equivocarse: revisa sus respuestas antes de usarlas.
+                </p>
+            </div>
+        </div>
+    );
+};
+
+/** La conversación con el mismo filtro de fechas del dashboard. */
+const RangedConversation = ({filters}: {filters: DashboardFilters}) => {
+    const range = useRange(filters);
+    return <Conversation range={range.span} tags={filters.tags} filter={<RangeFilter range={range}/>}/>;
+};
+
+/** Dashboard IA: preguntas y comparativos en lenguaje corriente, con las gráficas dibujadas al momento. */
+export const AssistantDashboard = () => {
+    const {hasAuthority} = useAuthContext();
+    const status = useAssistantStatus();
+    // El filtro de fechas sale del dashboard, que pide su propio permiso
+    const filtered = hasAuthority(AuthorityKey.DASHBOARD_VIEW);
+    const filtersQuery = useDashboardFilters(filtered);
+    const filters = filtersQuery.data;
+
+    return (
+        <>
+            <h1 className="sr-only">Dashboard IA</h1>
+            {status.isPending || (filtered && filtersQuery.isPending) ? <SkeletonRows rows={3}/>
+                : status.isError ? (
+                    <LoadError title="No se pudo cargar el asistente" error={status.error} onRetry={() => void status.refetch()}/>
+                ) : !status.data.enabled ? (
+                    <EmptyState title="El asistente no está disponible" icon="fa-wand-magic-sparkles"
+                                description="La inteligencia artificial está apagada o sin configurar en este colegio."/>
+                ) : filters ? <RangedConversation filters={filters}/> : <Conversation/>}
+        </>
+    );
+};

@@ -11,6 +11,8 @@ import {useMountOnOpen} from "../../../hooks/useMountOnOpen.ts";
 import {SchoolCalendarControls} from "./SchoolCalendarControls.tsx";
 import {useBillingSettings} from "../../billing/useBillingSettings.ts";
 import {AuthContextValue, useAuthContext} from "../../../contexts/AuthContext.tsx";
+import {useAssistantStatus} from "../../assistant/useAiAssistant.ts";
+import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 
 // El modal de cobro (804 líneas y servicios de facturación) se descarga al abrirlo.
 const RegisterPaymentModal = lazyPage(() => import("../../billing/payment/RegisterPaymentModal.tsx"), "RegisterPaymentModal");
@@ -38,6 +40,7 @@ export const MainSidebar = ({
     ]);
 
     const {taxesEnabled} = useBillingSettings();
+    const assistantEnabled = Boolean(useAssistantStatus(hasAuthority(AuthorityKey.ASSISTANT_USE)).data?.enabled);
 
     const filteredSections = useMemo(() => {
         const normalizedQuery = query.trim().toLowerCase();
@@ -45,7 +48,8 @@ export const MainSidebar = ({
         const visibleSections = navigationSections
             .map((section) => ({
                 ...section,
-                items: section.items.filter((item) => hasAuthority(item.authority) && (item.feature !== "taxes" || taxesEnabled)),
+                items: section.items.filter((item) => hasAuthority(item.authority)
+                    && (item.feature !== "taxes" || taxesEnabled) && (item.feature !== "assistant" || assistantEnabled)),
             }))
             .filter((section) => section.items.length > 0);
 
@@ -59,7 +63,7 @@ export const MainSidebar = ({
                 items: section.items.filter((item) => item.label.toLowerCase().includes(normalizedQuery)),
             }))
             .filter((section) => section.items.length > 0);
-    }, [hasAuthority, query, taxesEnabled]);
+    }, [hasAuthority, query, taxesEnabled, assistantEnabled]);
 
     const visibleQuickLinks = useMemo(
         () => secondaryQuickLinks.filter((item) => hasAuthority(item.authority)),

@@ -1,29 +1,46 @@
 import clsx from "clsx";
 import {DateRangePicker} from "../../../components/io/DateRangePicker.tsx";
-import {DateSpan, fromIsoDate, rangeOptions, RangePreset, toIsoDate} from "../../../domain/dashboard/Dashboard.ts";
+import {fromIsoDate, SchoolYear, toIsoDate} from "../../../domain/dashboard/Dashboard.ts";
+import {useRange} from "./useDashboard.ts";
 
-type RangeFilterProps = {
-    preset: RangePreset;
-    span: DateSpan;
-    choose: (value: RangePreset) => void;
-    pick: (value: DateSpan) => void;
-};
-
-/** Hoy, ayer, semana o las fechas que se elijan. */
-export const RangeFilter = ({preset, span, choose, pick}: RangeFilterProps) => (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div role="group" aria-label="Rango de fechas" className="flex rounded-full border border-line bg-surface p-1 shadow-soft">
-            {rangeOptions.map((option) => (
-                <button key={option.value} type="button" aria-pressed={preset === option.value} onClick={() => choose(option.value)}
-                        className={clsx("h-9 flex-auto whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors duration-fast sm:px-4 sm:text-sm",
-                            preset === option.value ? "bg-accent text-white shadow-soft" : "text-fg-secondary hover:text-fg")}>
-                    {option.label}
-                </button>
-            ))}
-        </div>
-        {preset === "custom" && (
-            <DateRangePicker className="w-full sm:w-[250px]" start={fromIsoDate(span.from)} end={fromIsoDate(span.to)}
-                             onChange={(start, end) => pick({from: toIsoDate(start), to: toIsoDate(end)})}/>
-        )}
-    </div>
+/** Los períodos de cada año escolar; el valor de cada opción son sus fechas. */
+const PeriodOptions = ({year}: {year: SchoolYear}) => (
+    <optgroup label={year.name}>
+        <option value={`${year.from}_${year.to}`}>Año escolar {year.name}</option>
+        {year.evaluations.map((period) => (
+            <option key={period.name} value={`${period.from}_${period.to}`}>{period.name}{!year.current && ` · ${year.name}`}</option>
+        ))}
+    </optgroup>
 );
+
+/** Hoy, ayer, semana, un período escolar o las fechas que se elijan. */
+export const RangeFilter = ({range}: {range: ReturnType<typeof useRange>}) => {
+    const {preset, span, options, periods, choose, pick, choosePeriod} = range;
+    return (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div role="group" aria-label="Rango de fechas" className="flex rounded-full border border-line bg-surface p-1 shadow-soft">
+                {options.map((option) => (
+                    <button key={option.value} type="button" aria-pressed={preset === option.value} onClick={() => choose(option.value)}
+                            className={clsx("h-9 flex-auto whitespace-nowrap rounded-full px-2 text-xs font-bold transition-colors duration-fast sm:px-4 sm:text-sm",
+                                preset === option.value ? "bg-accent text-white shadow-soft" : "text-fg-secondary hover:text-fg")}>
+                        {option.label}
+                    </button>
+                ))}
+            </div>
+            {preset === "period" && (
+                <select className="select select-bordered select-sm h-11 w-full rounded-full sm:w-[220px]" aria-label="Período escolar"
+                        value={`${span.from}_${span.to}`}
+                        onChange={(event) => {
+                            const [from, to] = event.target.value.split("_");
+                            choosePeriod({from, to});
+                        }}>
+                    {periods.map((year) => <PeriodOptions key={year.name} year={year}/>)}
+                </select>
+            )}
+            {preset === "custom" && (
+                <DateRangePicker className="w-full sm:w-[250px]" start={fromIsoDate(span.from)} end={fromIsoDate(span.to)}
+                                 onChange={(start, end) => pick({from: toIsoDate(start), to: toIsoDate(end)})}/>
+            )}
+        </div>
+    );
+};
