@@ -1,3 +1,5 @@
+import {useQueryClient} from "@tanstack/react-query";
+import {queryKeys} from "../../../../app/query/queryKeys.ts";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {useLocation, useParams} from "react-router-dom";
 import clsx from "clsx";
@@ -55,6 +57,7 @@ export const RoleDetailsPage = () => {
     const [hasMoreAuthorities, setHasMoreAuthorities] = useState(true);
 
     const [updating, setUpdating] = useState(false);
+    const queryClient = useQueryClient();
     const dragIdRef = useRef<number | null>(null);
     const [dragOver, setDragOver] = useState<"assigned" | "unassigned" | null>(null);
     const [animPulse, setAnimPulse] = useState<{id: number; bucket: "assigned" | "unassigned"} | null>(null);
@@ -158,6 +161,7 @@ export const RoleDetailsPage = () => {
         try {
             if (target === "assigned") await roleService.assign(role.id, [authId]);
             else await roleService.unassign(role.id, [authId]);
+            void queryClient.invalidateQueries({queryKey: queryKeys.roles.all});
         } catch (error) {
             // Revert optimistic change
             setRole((prev) => {

@@ -1,3 +1,5 @@
+import {useQueryClient} from "@tanstack/react-query";
+import {queryKeys} from "../../../app/query/queryKeys.ts";
 import {useEffect, useMemo, useState} from "react";
 import {Link, useParams} from "react-router-dom";
 import clsx from "clsx";
@@ -53,6 +55,7 @@ const getApiErrorMessage = (error: unknown) => {
 export const UserDetailsPage = () => {
     const {hasAuthority} = useAuthContext();
     const {id} = useParams<{id: string}>();
+    const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
     const [user, setUser] = useState<User | null>(null);
     const [loadError, setLoadError] = useState<unknown>(null);
@@ -111,6 +114,7 @@ export const UserDetailsPage = () => {
             .then(() => {
                 toast.success("Estado actualizado.");
                 setConfirmStatus(null);
+                void queryClient.invalidateQueries({queryKey: queryKeys.users.all});
                 void refresh();
             })
             .catch((error) => toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el estado."))

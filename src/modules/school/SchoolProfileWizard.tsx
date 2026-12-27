@@ -1,3 +1,4 @@
+import {queryKeys} from "../../app/query/queryKeys.ts";
 import {ChangeEvent, useEffect, useRef, useState} from "react";
 import {FieldErrors, useForm} from "react-hook-form";
 import {yupResolver} from "@hookform/resolvers/yup";
@@ -137,6 +138,8 @@ export const SchoolProfileWizard = ({open, onClose, profile, shifts, shiftsPendi
         try {
             const saved = await service.save(toRequest(formValues, profile));
             queryClient.setQueryData(SCHOOL_PROFILE_KEY, saved);
+            // El logo también se ve en el selector de colegios de la barra superior.
+            void queryClient.invalidateQueries({queryKey: queryKeys.organizations.all});
             reset(toFormValues(saved));
             toast.success("Perfil del colegio guardado.");
             onClose();
