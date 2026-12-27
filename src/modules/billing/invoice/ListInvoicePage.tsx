@@ -24,13 +24,17 @@ export const ListInvoicePage = () => {
     const [searchParams] = useSearchParams();
     const linked = searchParams.get("q") ?? "";
     const [term, setTerm] = useState(linked);
-    useEffect(() => {
-        if (linked) setTerm(linked);
-    }, [linked]);
     const [status, setStatus] = useState<InvoiceStatus | "">("");
     const [open, setOpen] = useState(false);
     const [pagination, setPagination] = useState<Pagination>(Pagination.ofSize(10));
     const [openId, setOpenId] = useState<number | null>(null);
+    useEffect(() => {
+        if (!linked) return;
+        setTerm(linked);
+        setStatus("");
+        setOpen(false);
+        setPagination((current) => ({...current, page: 0}));
+    }, [linked]);
     const debouncedTerm = useDebouncedValue(term);
     const filters = {term: debouncedTerm, status: status || undefined, open: open || undefined};
 

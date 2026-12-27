@@ -1,4 +1,5 @@
 import {useCallback, useMemo, useState} from "react";
+import {useSearchParams} from "react-router-dom";
 import {keepPreviousData, useQuery} from "@tanstack/react-query";
 import {EnrollmentService} from "../../../services/student/enrollment/EnrollmentService.ts";
 import {useCurrentPeriod} from "../../../hooks/queries/useCurrentPeriod.ts";
@@ -25,6 +26,10 @@ const enrollmentService: EnrollmentService = EnrollmentService.instance;
 const EMPTY_PAGE: Page<Enrollment> = Pagination.empty<Enrollment>();
 
 export const ListEnrollmentPage = () => {
+    const [searchParams] = useSearchParams();
+    // ?status=PENDING llega desde el aviso de inscripciones pendientes del inicio.
+    const linkedStatus = searchParams.get("status") as EnrollmentStatus | null;
+    const initialStatus = linkedStatus && linkedStatus in EnrollmentStatus ? linkedStatus : undefined;
     const [pagination, setPagination] = useState<Pagination>(Pagination.first);
     const [filters, setFilters] = useState<{
         active: boolean;
@@ -33,7 +38,7 @@ export const ListEnrollmentPage = () => {
         status: EnrollmentStatus;
     }>({
         active: true,
-        status: EnrollmentStatus.ENROLLED,
+        status: initialStatus ?? EnrollmentStatus.ENROLLED,
     });
     const currentPeriod = useCurrentPeriod();
     // Mientras el usuario no elija otro periodo, se usa el periodo actual.
@@ -85,7 +90,7 @@ export const ListEnrollmentPage = () => {
                 title="Inscripciones"
                 description="Filtra por estado, curso o año escolar."
                 status={<EnrollmentStatusPill status={filters.status as EnrollmentStatus}/>}
-                filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""}/>}
+                filters={<EnrollmentFilter onFilter={handleFilterChange} selectedPeriodId={effectiveFilters.periodId || ""} initialStatus={initialStatus}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange} page={enrollments}/>}
             >
                 {isPageLoading && (
