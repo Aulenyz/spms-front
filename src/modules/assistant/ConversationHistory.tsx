@@ -12,10 +12,14 @@ import {conversationsKey, dropFromHistory} from "./historyCache.ts";
 
 const day = (value: string) => new Date(value).toLocaleDateString("es-DO", {day: "numeric", month: "short"});
 
-/** Las conversaciones guardadas de la persona; cada una se borra una semana después de empezar. */
-export const ConversationHistory = ({currentId, disabled, onOpen, onDeleted}: {
+/**
+ * El menú de chats: empezar uno nuevo y volver a los guardados, cada uno con su título. Cada conversación se borra una
+ * semana después de empezar.
+ */
+export const ConversationHistory = ({currentId, disabled, onNew, onOpen, onDeleted}: {
     currentId?: number;
     disabled: boolean;
+    onNew: VoidFunction;
     onOpen: (id: number) => void;
     onDeleted: (id: number) => void;
 }) => {
@@ -42,7 +46,7 @@ export const ConversationHistory = ({currentId, disabled, onOpen, onDeleted}: {
         if (!hasNextPage || isFetchingNextPage || isFetchNextPageError || !sentinel.current) return;
         const observer = new IntersectionObserver((entries) => {
             if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage();
-        }, {root: scroller.current, rootMargin: "120px 0px"});
+        }, {root: scroller.current, rootMargin: "40px 0px"});
         observer.observe(sentinel.current);
         return () => observer.disconnect();
     }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, loaded]);
@@ -65,23 +69,29 @@ export const ConversationHistory = ({currentId, disabled, onOpen, onDeleted}: {
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <button type="button" onClick={onNew} disabled={disabled}
+                    className="flex w-full items-center gap-3 rounded-xl bg-surface-muted px-3 py-2.5 text-start text-sm font-semibold hover:bg-accent-soft disabled:opacity-60"
+                    style={{color: "var(--text-primary)"}}>
+                <i className="fa fa-pen-to-square" aria-hidden="true"/>Chat nuevo
+            </button>
             {list.isPending ? <SkeletonRows rows={3}/>
                 : list.isError && !list.data ? <LoadError title="No se pudo cargar el historial" error={list.error} onRetry={() => void list.refetch()}/>
                     : conversations.length === 0 ? (
-                        <p className="text-sm" style={{color: "var(--text-secondary)"}}>Aún no hay conversaciones guardadas.</p>
+                        <p className="px-3 text-sm" style={{color: "var(--text-secondary)"}}>Aún no hay conversaciones guardadas.</p>
                     ) : (
-                        <ul ref={scroller} className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Conversaciones guardadas">
+                        <ul ref={scroller} className="min-h-0 flex-1 space-y-0.5 overflow-y-auto" aria-label="Conversaciones guardadas">
                             {conversations.map((conversation) => (
-                                <li key={conversation.id} className="flex items-center gap-1">
+                                <li key={conversation.id} className="group relative flex items-center">
                                     <button type="button" disabled={disabled} onClick={() => onOpen(conversation.id)}
+                                            title={`${conversation.title} · se borra el ${day(conversation.expiresAt)}`}
                                             aria-current={conversation.id === currentId ? "true" : undefined}
-                                            className="min-w-0 flex-1 rounded-xl px-3 py-2 text-start hover:bg-surface-muted aria-[current=true]:bg-accent-soft">
-                                        <span className="line-clamp-2 break-words text-sm font-semibold" style={{color: "var(--text-primary)"}}>{conversation.title}</span>
-                                        <span className="block text-xs" style={{color: "var(--text-tertiary)"}}>
-                                            {day(conversation.updatedAt)} · se borra el {day(conversation.expiresAt)}
-                                        </span>
+                                            className="min-w-0 flex-1 truncate rounded-xl py-2 pe-10 ps-3 text-start text-sm hover:bg-surface-muted aria-[current=true]:bg-accent-soft aria-[current=true]:font-semibold"
+                                            style={{color: "var(--text-primary)"}}>
+                                        {conversation.title}
                                     </button>
-                                    <IconButton icon="fa-trash" size="sm" label={`Borrar «${conversation.title}»`} className="shrink-0"
+                                    {/* A la vista al pasar el cursor o con el teclado; en pantallas táctiles, siempre */}
+                                    <IconButton icon="fa-trash" size="sm" label={`Borrar «${conversation.title}»`}
+                                                className="absolute end-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                 disabled={disabled} onClick={() => setRemoving(conversation)}/>
                                 </li>
                             ))}
@@ -94,7 +104,7 @@ export const ConversationHistory = ({currentId, disabled, onOpen, onDeleted}: {
                             )}
                         </ul>
                     )}
-            <p className="mt-auto pt-1 text-xs" style={{color: "var(--text-tertiary)"}}>Se guardan 7 días y solo tú las ves.</p>
+            <p className="mt-auto px-3 pt-1 text-xs" style={{color: "var(--text-tertiary)"}}>Se guardan 7 días y solo tú las ves.</p>
             <ConfirmDialog isOpen={removing !== null} title="Borrar conversación" confirmLabel="Borrar" loading={remove.isPending}
                            description={removing ? `Se borrará «${removing.title}» y no se puede recuperar.` : ""}
                            onConfirm={() => removing && remove.mutate(removing)} onCancel={() => setRemoving(null)}/>

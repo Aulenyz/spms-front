@@ -1,5 +1,6 @@
-import {FormEvent, KeyboardEvent, useEffect, useRef, useState} from "react";
+import {FormEvent, KeyboardEvent, lazy, Suspense, useEffect, useRef, useState} from "react";
 import {useLocation} from "react-router-dom";
+import {SkeletonRows} from "../../components/ui/Skeleton.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AulaLogo} from "./AulaLogo.tsx";
 import {AulaChart} from "./AulaChart.tsx";
@@ -7,6 +8,9 @@ import {ChatEntries} from "./ChatEntries.tsx";
 import {useAssistantStatus} from "./useAiAssistant.ts";
 import {useAulaChat} from "./useAulaChat.ts";
 import {ConnectAiPanel} from "./connector/ConnectAiPanel.tsx";
+
+// El menú de chats se descarga al abrirlo por primera vez
+const ConversationHistory = lazy(() => import("./ConversationHistory.tsx").then((module) => ({default: module.ConversationHistory})));
 
 /** Burbuja flotante con el asistente de la organización actual. */
 export const AssistantChat = () => {
@@ -16,12 +20,14 @@ export const AssistantChat = () => {
     const [open, setOpen] = useState(false);
     /** «connect» muestra, dentro del mismo panel, cómo conectar Aula a la IA propia de la persona. */
     const [view, setView] = useState<"chat" | "connect">("chat");
+    const [menu, setMenu] = useState(false);
     const [input, setInput] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const menuRef = useRef<HTMLElement>(null);
 
     const statusQuery = useAssistantStatus();
-    const chat = useAulaChat("bubble");
+    const chat = useAulaChat();
     const {entries} = chat;
 
     useEffect(() => {
@@ -32,8 +38,17 @@ export const AssistantChat = () => {
         if (open) inputRef.current?.focus();
     }, [open]);
 
+    useEffect(() => {
+        if (menu) menuRef.current?.focus();
+    }, [menu]);
+
     const ask = (text: string) => {
         if (chat.ask(text)) setInput("");
+    };
+
+    const closeMenu = () => {
+        setMenu(false);
+        inputRef.current?.focus();
     };
 
     const onSubmit = (event: FormEvent) => {
@@ -62,17 +77,25 @@ export const AssistantChat = () => {
                             <button type="button" className="row-action" title="Volver al chat" aria-label="Volver al chat" onClick={() => setView("chat")}>
                                 <i className="fa fa-arrow-left"/>
                             </button>
-                        ) : <AulaLogo size={36}/>}
+                        ) : (
+                            <>
+                                <button type="button" className="row-action" title="Historial" aria-label="Historial" aria-expanded={menu}
+                                        onClick={() => setMenu((value) => !value)}>
+                                    <i className="fa fa-table-columns" aria-hidden="true"/>
+                                </button>
+                                <AulaLogo size={36}/>
+                            </>
+                        )}
                         <div className="min-w-0 flex-1">
                             <strong className="block text-sm" style={{color: "var(--text-primary)"}}>
                                 {view === "connect" ? "Conecta Aula a tu IA" : "Aula IA"}
                             </strong>
                             {view === "connect" && <span className="text-xs" style={{color: "var(--text-tertiary)"}}>Conector MCP de Aulenyx</span>}
                         </div>
-                        {view === "chat" && entries.length > 0 && (
-                            <button type="button" className="row-action" title="Nueva conversación" aria-label="Nueva conversación"
-                                    onClick={chat.reset} disabled={chat.pending}>
-                                <i className="fa fa-rotate-left"/>
+                        {view === "chat" && entries.length > 0 && !menu && (
+                            <button type="button" className="row-action" title="Chat nuevo" aria-label="Chat nuevo"
+                                    onClick={chat.reset} disabled={chat.busy}>
+                                <i className="fa fa-pen-to-square" aria-hidden="true"/>
                             </button>
                         )}
                         <button type="button" className="row-action" title="Cerrar" aria-label="Cerrar Aula" onClick={() => setOpen(false)}>
@@ -80,48 +103,74 @@ export const AssistantChat = () => {
                         </button>
                     </header>
 
-                    {view === "chat" && (
-                        <button type="button" onClick={() => setView("connect")}
-                                className="flex items-center gap-2 border-b px-4 py-2 text-start text-xs font-semibold hover:bg-surface-soft"
-                                style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}>
-                            <i className="fa fa-plug" style={{color: "var(--accent)"}} aria-hidden="true"/>
-                            <span className="min-w-0 flex-1">Usa Aula desde Claude, ChatGPT y otras IA</span>
-                            <span style={{color: "var(--accent)"}}>Conectar <i className="fa fa-arrow-right ms-1" aria-hidden="true"/></span>
-                        </button>
-                    )}
+                    <div className="relative flex min-h-0 flex-1 flex-col">
+                        {view === "chat" && (
+                            <button type="button" onClick={() => setView("connect")}
+                                    className="flex items-center gap-2 border-b px-4 py-2 text-start text-xs font-semibold hover:bg-surface-soft"
+                                    style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}>
+                                <i className="fa fa-plug" style={{color: "var(--accent)"}} aria-hidden="true"/>
+                                <span className="min-w-0 flex-1">Usa Aula desde Claude, ChatGPT y otras IA</span>
+                                <span style={{color: "var(--accent)"}}>Conectar <i className="fa fa-arrow-right ms-1" aria-hidden="true"/></span>
+                            </button>
+                        )}
 
-                    {view === "connect" && (
-                        <div className="flex-1 overflow-y-auto px-4 py-4"><ConnectAiPanel/></div>
-                    )}
+                        {view === "connect" && (
+                            <div className="flex-1 overflow-y-auto px-4 py-4"><ConnectAiPanel/></div>
+                        )}
 
-                    {view === "chat" && (
-                        <>
-                            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
-                                {entries.length === 0 && (
-                                    <div className="space-y-1">
-                                        <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
-                                            Hola{firstName && `, ${firstName}`}
-                                        </p>
-                                        <p style={{color: "var(--text-secondary)"}}>¿En qué te ayudo hoy?</p>
-                                    </div>
-                                )}
+                        {view === "chat" && (
+                            <>
+                                <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
+                                    {entries.length === 0 && (
+                                        <div className="space-y-1">
+                                            <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
+                                                Hola{firstName && `, ${firstName}`}
+                                            </p>
+                                            <p style={{color: "var(--text-secondary)"}}>¿En qué te ayudo hoy?</p>
+                                        </div>
+                                    )}
 
-                                <ChatEntries chat={chat} renderChart={(chart) => <AulaChart chart={chart}/>}/>
+                                    <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => <AulaChart chart={chart}/>}/>
+                                </div>
+
+                                <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
+                                    <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
+                                              onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
+                                              className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
+                                    <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || chat.pending || chat.loading} aria-label="Enviar">
+                                        <i className="fa fa-paper-plane"/>
+                                    </button>
+                                </form>
+                                <p className="px-4 pb-2 text-xs" style={{color: "var(--text-tertiary)"}}>
+                                    Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
+                                </p>
+                            </>
+                        )}
+
+                        {menu && view === "chat" && (
+                            <div className="absolute inset-0 z-10 flex">
+                                {/* El diálogo de borrar ya atiende su Escape: ese no cierra el menú */}
+                                <aside ref={menuRef} tabIndex={-1} aria-label="Historial"
+                                       onKeyDown={(event) => event.key === "Escape" && !event.defaultPrevented && closeMenu()}
+                                       className="flex w-[85%] flex-col border-r p-3 outline-none animate-fade-in"
+                                       style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                                    <Suspense fallback={<SkeletonRows rows={3}/>}>
+                                        <ConversationHistory currentId={chat.conversationId} disabled={chat.busy}
+                                                             onNew={() => {
+                                                                 chat.reset();
+                                                                 closeMenu();
+                                                             }}
+                                                             onOpen={(id) => {
+                                                                 chat.load(id);
+                                                                 closeMenu();
+                                                             }}
+                                                             onDeleted={(id) => id === chat.conversationId && chat.reset()}/>
+                                    </Suspense>
+                                </aside>
+                                <button type="button" aria-label="Cerrar historial" tabIndex={-1} className="flex-1 bg-slate-950/30" onClick={closeMenu}/>
                             </div>
-
-                            <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
-                                <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
-                                          onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
-                                          className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
-                                <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || chat.pending} aria-label="Enviar">
-                                    <i className="fa fa-paper-plane"/>
-                                </button>
-                            </form>
-                            <p className="px-4 pb-2 text-xs" style={{color: "var(--text-tertiary)"}}>
-                                Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
-                            </p>
-                        </>
-                    )}
+                        )}
+                    </div>
                 </section>
             )}
 
