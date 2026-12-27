@@ -1,5 +1,4 @@
-import {Suspense, useCallback, useState} from "react";
-import {lazyPage} from "../../app/routing/lazyPage.ts";
+import {useCallback, useState} from "react";
 import {keepPreviousData, useQuery, useQueryClient} from "@tanstack/react-query";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {toast} from "react-toastify";
@@ -23,7 +22,6 @@ import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AuthorityKey} from "../../domain/model/user/authorities.ts";
 import {apiErrorMessage} from "../../utils/apiError.ts";
 
-const SubjectCompetenciesModal = lazyPage(() => import("./SubjectCompetenciesModal.tsx"), "SubjectCompetenciesModal");
 const subjectService = SubjectService.instance;
 const EMPTY_PAGE: Page<Subject> = Pagination.empty<Subject>();
 
@@ -33,7 +31,6 @@ export const ListSubjectPage = () => {
     const [filters, setFilters] = useState<Record<string, string>>({term: "", active: "true"});
     const [showCreate, setShowCreate] = useState(false);
     const [editing, setEditing] = useState<Subject | null>(null);
-    const [competenciesOf, setCompetenciesOf] = useState<Subject | null>(null);
     const [togglingId, setTogglingId] = useState<number | null>(null);
     const [deactivating, setDeactivating] = useState<Subject | null>(null);
 
@@ -49,7 +46,6 @@ export const ListSubjectPage = () => {
 
     const canEdit = hasAuthority(AuthorityKey.SUBJECT_EDIT);
     const canChangeStatus = hasAuthority(AuthorityKey.SUBJECT_STATUS_UPDATE);
-    const canViewCompetencies = hasAuthority(AuthorityKey.ACADEMIC_CONFIGURATION_VIEW);
 
     const handlePageChange = (page: number) => setPagination((prev) => ({...prev, page}));
 
@@ -97,7 +93,7 @@ export const ListSubjectPage = () => {
 
             <DataTableCard
                 title="Materias"
-                description="Materias del colegio y las competencias con las que se califican."
+                description="Materias que se imparten en el colegio."
                 filters={<SubjectFilter onFilter={handleFilters}/>}
                 footer={<Pager onChange={handlePageChange} onPageSizeChange={handlePageSizeChange}
                                pageSizeOptions={[3, 6, 9]} page={pagerPage}/>}
@@ -170,24 +166,12 @@ export const ListSubjectPage = () => {
                                    style={{color: "var(--text-secondary)"}}>
                                     {subject.description ?? "Sin descripción registrada."}
                                 </p>
-
-                                {canViewCompetencies && (
-                                    <button type="button" className="btn btn-xs" onClick={() => setCompetenciesOf(subject)}
-                                            aria-label={`Competencias de ${subject.name}`}>
-                                        <i className="fa fa-list-check me-1" aria-hidden="true"/>Competencias
-                                    </button>
-                                )}
                             </div>
                         </article>
                     ))}
                 </div>
             </DataTableCard>
 
-            {competenciesOf && (
-                <Suspense fallback={null}>
-                    <SubjectCompetenciesModal subject={competenciesOf} onClose={() => setCompetenciesOf(null)}/>
-                </Suspense>
-            )}
             <ConfirmDialog isOpen={deactivating !== null} title={`Inactivar ${deactivating?.name ?? "materia"}`}
                            description="Dejará de estar disponible para nuevas asignaciones. Puedes activarla de nuevo."
                            confirmLabel="Inactivar" loading={togglingId !== null}
