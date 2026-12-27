@@ -208,7 +208,7 @@ export const BulkUploadStudentPage = () => {
                         <input {...getInputProps()} aria-label="Archivo de estudiantes (.xlsx)" />
                         <i className="fa fa-folder-open text-2xl text-accent" />
                         <p className="text-sm text-fg-secondary">
-                            Arrastra un archivo .xlsx o haz{' '}
+                            Arrastra un archivo .xlsx o{' '}
                             <span className="text-accent underline cursor-pointer">haz clic para elegirlo</span>
                         </p>
                         <p className="text-xs text-fg-muted">

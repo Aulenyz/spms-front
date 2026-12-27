@@ -82,6 +82,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
     // Para descartar respuestas pedidas para un estudiante que ya no está elegido
+    const noteEdits = useRef(0);
     const studentId = useRef<number | undefined>(undefined);
     studentId.current = student?.id;
     const [payer, setPayer] = useState<Guardian | undefined>();
@@ -255,6 +256,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     };
 
     const close = () => {
+        // Cerrar a mitad de un cobro dejaría su resultado para el siguiente
+        if (checkout.isPending) return;
         reset();
         onClose();
     };
@@ -348,9 +351,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setWritingNote(true);
         clearAi();
         const requestedFor = studentId.current;
+        const editsBefore = noteEdits.current;
         try {
             const {note} = await AssistantService.instance.paymentNote({...noteInput, method});
-            if (studentId.current !== requestedFor) return;
+            // Lo escrito a mano mientras la IA respondía manda
+            if (studentId.current !== requestedFor || noteEdits.current !== editsBefore) return;
             setNotes(note);
             setNoteByHand(false);
             setNoteFor(noteKey);
@@ -380,6 +385,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         if (notEnrolled && !enrollCourse) return false;
         if (enrolling && (!enrollmentPreview || enrollmentPreview.problems.length > 0)) return false;
         if (cart.length > 0 && !settingsReady) return false;
+        // Sin conceptos ni inscripción no hay nada que crear: solo se cobra lo pendiente
+        if (cart.length === 0 && !enrolling && receivedAmount <= 0) return false;
         // Una inscripción sin costo se puede registrar aunque el total sea 0
         return (total > 0 || enrolling) && !needsReference && !overpaidByCard;
     };
@@ -506,7 +513,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             Agrega todos los conceptos que quieras y las facturas pendientes que se pagan; se cobra todo junto.
                         </p>
                     </div>
-                    <button type="button" onClick={close} aria-label="Cerrar" className="row-action"><i className="fa fa-times"/></button>
+                    <button type="button" onClick={close} disabled={checkout.isPending} aria-label="Cerrar" className="row-action"><i className="fa fa-times"/></button>
                 </header>
 
                 {result ? (
@@ -864,6 +871,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                         <textarea aria-label="Nota del recibo" className="input h-auto min-h-[5rem] min-w-0 flex-1 resize-none py-2.5 text-sm leading-relaxed" maxLength={500} rows={3}
                                                                   value={notes} placeholder={aiEnabled ? "La IA la escribe; puedes cambiarla" : "Opcional"}
                                                                   onChange={(event) => {
+                                                                      noteEdits.current += 1;
                                                                       setNotes(event.target.value);
                                                                       setNoteByHand(true);
                                                                   }}/>
