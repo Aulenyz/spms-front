@@ -9,6 +9,8 @@ import {
     formatTaxRate,
     frequencyLabel,
     limitLabel,
+    MAX_PRICE,
+    MAX_PRICE_MESSAGE,
     ProductDetails,
     ProductPriceHistory,
     ProductStatus,
@@ -27,6 +29,8 @@ import {DetailHeader} from "../../../components/ui/detail/DetailHeader.tsx";
 import {DetailSection} from "../../../components/ui/detail/DetailSection.tsx";
 import {InfoList} from "../../../components/ui/detail/InfoList.tsx";
 import {Badge, StatusBadge} from "../../../components/ui/detail/StatusBadge.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {apiErrorDetail, isNotFound} from "../../../utils/apiError.ts";
 
 const productService = ProductService.instance;
 
@@ -62,6 +66,8 @@ export const ProductDetailsPage = () => {
     const {id} = useParams<{id: string}>();
     const queryClient = useQueryClient();
     const [product, setProduct] = useState<ProductDetails | null>(null);
+    const [loadError, setLoadError] = useState<unknown>(null);
+    const [attempt, setAttempt] = useState(0);
     const [loading, setLoading] = useState(true);
     const [newPrice, setNewPrice] = useState("");
     const [changeReason, setChangeReason] = useState("");
@@ -96,15 +102,16 @@ export const ProductDetailsPage = () => {
     useEffect(() => {
         if (!id) return;
         setLoading(true);
+        setLoadError(null);
         productService
             .getProduct(id)
             .then(setProduct)
             .catch((error) => {
                 setProduct(null);
-                toast.error(getApiErrorMessage(error) ?? "No se pudo cargar el detalle del concepto.");
+                setLoadError(error);
             })
             .finally(() => setLoading(false));
-    }, [id]);
+    }, [id, attempt]);
 
     useEffect(() => {
         setNewPrice(product?.price != null ? String(product.price) : "");
@@ -128,6 +135,10 @@ export const ProductDetailsPage = () => {
             toast.error("Indica un precio válido mayor que cero.");
             return;
         }
+        if (price > MAX_PRICE) {
+            toast.error(MAX_PRICE_MESSAGE);
+            return;
+        }
 
         setSavingPrice(true);
         try {
@@ -140,7 +151,7 @@ export const ProductDetailsPage = () => {
             setShowPriceForm(false);
             toast.success("Precio actualizado correctamente.");
         } catch (error) {
-            toast.error(getApiErrorMessage(error) ?? "No se pudo actualizar el precio.");
+            toast.error(apiErrorDetail(error, "No se pudo actualizar el precio."));
         } finally {
             setSavingPrice(false);
         }
@@ -149,7 +160,9 @@ export const ProductDetailsPage = () => {
     if (loading) return <LoadingContent loading className="py-16"/>;
 
     if (!product) {
-        return <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
+        return loadError && !isNotFound(loadError)
+            ? <LoadError title="No se pudo cargar el concepto" error={loadError} onRetry={() => setAttempt((value) => value + 1)}/>
+            : <EmptyState title="Concepto no encontrado" description="Vuelve al listado e intenta nuevamente." icon="fa-box-open"/>;
     }
 
     const prices = sortPriceHistory(product.prices);
@@ -200,7 +213,7 @@ export const ProductDetailsPage = () => {
                         ? [{label: "Día de pago", value: product.rule?.billingDay ? `Día ${product.rule.billingDay} de cada mes` : undefined},
                             {label: "Facturación", value: product.rule?.autoCharge ? "Automática a todos los inscritos" : "Manual"}]
                         : []),
-                    {label: "Periodo de cobro", value: dateRangeLabel(product.rule)},
+                    {label: "Período de cobro", value: dateRangeLabel(product.rule)},
                     {label: "Límite por estudiante", value: limitLabel(product.rule)},
                 ]}/>
             </DetailSection>
@@ -263,6 +276,7 @@ export const ProductDetailsPage = () => {
                             <input
                                 autoFocus
                                 min="0.01"
+                                max={MAX_PRICE}
                                 step="0.01"
                                 type="number"
                                 value={newPrice}

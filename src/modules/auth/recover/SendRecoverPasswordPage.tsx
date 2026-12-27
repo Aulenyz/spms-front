@@ -6,7 +6,7 @@ export const SendRecoverPasswordPage = () => {
         <AuthShell
             title="Recuperar contraseña"
             description="Escribe tu usuario para recibir instrucciones de acceso."
-            accentTitle="Recupera tu acceso a Aulenyx sin salir del flujo principal del campus."
+            accentTitle="Recupera tu acceso a Aulenyx."
             variant="recover"
             backTo="/auth/login"
             backLabel="Volver"

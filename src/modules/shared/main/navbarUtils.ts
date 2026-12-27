@@ -1,10 +1,12 @@
 import {environment} from "../../../environment/environment.ts";
 import {joinURLParts} from "../../../utils/URIs.ts";
+import {parseDate} from "../../../utils/dateUtils.ts";
 import {OrganizationConfiguration} from "../../../services/configuration/OrganizationConfigurationService.ts";
 
 export const formatShortDate = (value?: string) => {
     if (!value) return null;
-    const date = new Date(value);
+    // parseDate lee yyyy-mm-dd como fecha local; new Date() la tomaría en UTC y mostraría el día anterior
+    const date = parseDate(value);
     if (Number.isNaN(date.getTime())) return null;
     return new Intl.DateTimeFormat("es", {day: "2-digit", month: "short", year: "numeric"}).format(date);
 };

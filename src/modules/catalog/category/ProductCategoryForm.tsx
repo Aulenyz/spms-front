@@ -6,6 +6,7 @@ import {ProductCategory, ProductCategoryFormValues} from "../../../domain/model/
 import {ProductCategorySchema} from "../../../schemas/ProductCategorySchema.ts";
 import {ProductCategoryService} from "../../../services/product/ProductCategoryService.ts";
 import {SimpleCheckbox} from "../../../components/io/Checkbox.tsx";
+import {apiErrorDetail} from "../../../utils/apiError.ts";
 
 const productCategoryService = ProductCategoryService.instance;
 
@@ -79,16 +80,15 @@ export const ProductCategoryForm = ({
                 await productCategoryService.updateCategory(initial.id, payload);
                 toast.success("Categoría actualizada correctamente.");
             } else {
-                const {active: _active, ...createPayload} = payload;
-                await productCategoryService.createCategory(createPayload);
+                const {code, name, description} = payload;
+                await productCategoryService.createCategory({code, name, description});
                 toast.success("Categoría creada correctamente.");
             }
 
             onSaved?.();
             onDone();
         } catch (error) {
-            const message = (error as { message?: string })?.message;
-            toast.error(message?.trim() || `No se pudo ${isEdit ? "actualizar" : "crear"} la categoría.`);
+            toast.error(apiErrorDetail(error, `No se pudo ${isEdit ? "actualizar" : "crear"} la categoría.`));
         } finally {
             setSubmitting(false);
         }

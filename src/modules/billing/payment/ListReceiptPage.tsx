@@ -17,6 +17,7 @@ import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
 import {FilterDropdown, ListToolbar} from "../components/ListToolbar.tsx";
 import {RegisterPaymentModal} from "./RegisterPaymentModal.tsx";
 import {ReceiptAccordionRow, ReceiptListHeader} from "./ReceiptAccordionRow.tsx";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 
 const EMPTY_PAGE: Page<Receipt> = Pagination.empty<Receipt>();
 
@@ -96,7 +97,9 @@ export const ListReceiptPage = () => {
                 ) : undefined}
             >
                 <LoadingContent loading={loading} className="min-h-[280px]">
-                    {receipts.content.length === 0 ? (
+                    {receiptsQuery.isError && !receiptsQuery.data ? (
+                        <LoadError title="No se pudieron cargar los pagos" error={receiptsQuery.error} onRetry={() => void receiptsQuery.refetch()}/>
+                    ) : receipts.content.length === 0 ? (
                         <EmptyState title="No hay pagos para mostrar" icon="fa-hand-holding-dollar"
                                     description="Registra un pago con el botón «Registrar pago»."/>
                     ) : (

@@ -43,9 +43,9 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                 queryClient.invalidateQueries({queryKey: queryKeys.period.all}),
             ]);
             onClose();
-            toast.success("El año académico fue iniciado correctamente.");
+            toast.success("Año escolar iniciado.");
         } catch (error) {
-            toast.error((error as { message?: string })?.message ?? "No se pudo generar el año académico.");
+            toast.error((error as { message?: string })?.message ?? "No se pudo iniciar el año escolar.");
         } finally {
             setGeneratingSchoolYear(false);
         }
@@ -86,7 +86,7 @@ export const SchoolYearModal = memo(({isOpen, onClose}: SchoolYearModalProps) =>
                 </div>
                 <div className="rounded-2xl border p-4 text-sm leading-6" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
                     <i className="fa fa-circle-info me-2" style={{color: "var(--accent)"}}/>
-                    Al iniciar, este período quedará activo y el anterior será cerrado.
+                    Al iniciar, este año escolar quedará activo y el anterior se cerrará.
                 </div>
                 <div className="flex justify-end gap-2">
                     <button type="button" className="btn btn-sm" onClick={onClose}>Cancelar</button>

@@ -89,7 +89,8 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
     const submit = handleSubmit(async (values) => {
         setFormError(null);
         try {
-            const saved = await service.save(scheme.id, toRequest(values));
+            // La validación no se edita en las secciones: se envía la que el esquema tiene ahora.
+            const saved = await service.save(scheme.id, toRequest({...values, validated: Boolean(scheme.validated)}));
             queryClient.setQueryData<EvaluationScheme[]>(EVALUATION_SCHEMES_KEY,
                 (current) => current?.map((item) => item.id === saved.id ? saved : item));
             reset(toFormValues(saved));
@@ -112,7 +113,7 @@ export const EvaluationSchemeForm = ({scheme, canEdit}: EvaluationSchemeFormProp
                     Solo lectura: tu rol no tiene permiso para editar los esquemas de evaluación.
                 </p>
             )}
-            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {setFormError(null); setEditing(key);}}
+            <SchemeOverview scheme={scheme} sections={sections} canEdit={canEdit} onEdit={(key) => {discard(); setEditing(key);}}
                             onValidate={(value) => void validate(value)} validating={validating}/>
 
             <LeftModal title={section ? `${canEdit ? "Editar" : "Ver"}: ${section.label}` : ""} isOpen={Boolean(section)} onClose={close}

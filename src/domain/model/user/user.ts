@@ -49,7 +49,7 @@ export const Genders: Record<keyof typeof Gender, string> = {
 }
 
 export const DocumentTypeLabel: Record<keyof typeof DocumentType, string> = {
-    ID_CARD: 'Cedula',
+    ID_CARD: 'Cédula',
     PASSPORT: 'Pasaporte',
 }
 

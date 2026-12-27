@@ -47,7 +47,7 @@ const variantTheme: Record<AuthVariant, {
     login: {
         accent: "#0f62fe",
         secondary: "#14b8a6",
-        badge: "Campus conectado",
+        badge: "Colegio conectado",
         copy: "",
         chips: ["Matrícula", "Tesorería", "Accesos"],
         stats: [
@@ -60,7 +60,7 @@ const variantTheme: Record<AuthVariant, {
         accent: "#12805c",
         secondary: "#0f62fe",
         badge: "Recuperación segura",
-        copy: "Recupera tu acceso institucional sin salir del flujo principal del campus.",
+        copy: "Recupera tu acceso al sistema del colegio.",
         chips: ["Cuenta", "Seguridad", "Soporte"],
         stats: [
             {label: "Paso", value: "1/2"},

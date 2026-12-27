@@ -1,5 +1,5 @@
 import {useEffect} from "react";
-import {toast} from "react-toastify";
+import {notifyError} from "../../utils/notify.ts";
 import {isNetworkLikeError, resolveErrorPath} from "./resolveErrorPath.ts";
 import {apiErrorMessage} from "../../app/query/queryClient.ts";
 
@@ -13,7 +13,7 @@ export const GlobalErrorGuard = () => {
     useEffect(() => {
         const notify = (reason: unknown) => {
             const message = apiErrorMessage(reason);
-            toast.error(message, {toastId: `unhandled-${message}`});
+            notifyError(message, {toastId: `unhandled-${message}`});
         };
 
         const handleUnhandledRejection = (event: PromiseRejectionEvent) => {

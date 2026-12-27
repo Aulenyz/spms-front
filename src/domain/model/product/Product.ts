@@ -134,7 +134,7 @@ export const RecurrenceTypeLabel: Record<RecurrenceType, string> = {
     [RecurrenceType.NONE]: "Pago único",
     [RecurrenceType.MONTHLY]: "Mensual",
     [RecurrenceType.EVERY_15_DAYS]: "Cada 15 días",
-    [RecurrenceType.CUSTOM_PERIOD]: "Periodo personalizado",
+    [RecurrenceType.CUSTOM_PERIOD]: "Período personalizado",
 };
 
 const INTERVAL_NAMES: Record<number, string> = {1: "Mensual", 2: "Cada 2 meses", 3: "Trimestral", 4: "Cada 4 meses", 6: "Semestral", 12: "Anual"};
@@ -164,3 +164,7 @@ export const formatTaxRate = (tax?: TaxCategory) => {
     if (!tax) return "Sin impuesto";
     return tax.name.includes("%") ? tax.name : `${tax.name} (${Number((tax.rate * 100).toFixed(2))}%)`;
 };
+
+/** Mayor precio que admite la API: ocho enteros y dos decimales. */
+export const MAX_PRICE = 99_999_999.99;
+export const MAX_PRICE_MESSAGE = "El precio no puede pasar de 99,999,999.99.";

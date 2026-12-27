@@ -53,7 +53,7 @@ export const RegisterInvitationPage = () => {
                         <div className="rounded-[22px] border p-5 text-sm font-semibold" style={{borderColor: "var(--border-soft)", background: "var(--surface-muted)", color: "var(--text-secondary)"}}>
                             <div className="flex items-center justify-center gap-3">
                                 <i className="fa fa-spinner fa-spin"/>
-                                <span>Validando token de invitación...</span>
+                                <span>Comprobando tu invitación…</span>
                             </div>
                         </div>
                     </div>
@@ -66,10 +66,10 @@ export const RegisterInvitationPage = () => {
 
     return (
         <AuthShell
-            accentTitle="Activa tu cuenta institucional, sube tu foto y configura tus credenciales para entrar al campus."
+            accentTitle="Activa tu cuenta institucional, sube tu foto y configura tus credenciales para entrar al sistema del colegio."
             variant="login"
-            title={details?.existingUser ? "Unirse a organización" : "Completar registro"}
-            description={details?.existingUser ? "Confirma para asociarla a la organización." : "Crea tu acceso con la invitación recibida."}
+            title={details?.existingUser ? "Unirse al colegio" : "Completar registro"}
+            description={details?.existingUser ? "Confirma para asociar tu cuenta al colegio." : "Crea tu acceso con la invitación recibida."}
             form={<RegisterInvitationForm token={token} existingUser={details?.existingUser ? details : undefined}/>} 
         />
     );

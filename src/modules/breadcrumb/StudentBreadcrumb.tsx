@@ -47,7 +47,7 @@ export const StudentBreadcrumb = ({onCreate}: { onCreate?: () => void }) => {
                         </Link>
                     </Button>
                     <Button size="sm" leadingIcon="fa-user-plus" onClick={onCreate}>
-                        Registrar
+                        Nuevo estudiante
                     </Button>
                 </div>
             )}

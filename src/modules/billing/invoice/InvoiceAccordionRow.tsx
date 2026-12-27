@@ -128,7 +128,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                         ) : details && (
                             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
                                 <Field label="Estudiante">{invoice.student?.name}</Field>
-                                <Field label="Documento">{invoice.student?.document}</Field>
+                                <Field label="Matrícula">{invoice.student?.document}</Field>
                                 <Field label="Facturada a">{invoice.guardian?.name}</Field>
                                 <Field label="Emitida">{formatDate(invoice.emittedAt)}</Field>
                                 <Field label="Pagado">{money.format(invoice.paid)}</Field>

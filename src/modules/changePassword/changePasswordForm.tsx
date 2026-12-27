@@ -27,11 +27,11 @@ export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
         changePasswordService
             .create('', params)
             .then(() => {
-                toast.success('Contrasena cambiada con exito');
+                toast.success('Contraseña actualizada.');
                 onSubmit?.();
                 navigate('/home');
             }, () => {
-                toast.error('Error cambiando la contrasena');
+                toast.error('No se pudo cambiar la contraseña. Revisa la actual e inténtalo de nuevo.');
             })
             .finally(() => setSaving(false));
     }
@@ -49,19 +49,19 @@ export const ChangePasswordForm = ({onSubmit}: { onSubmit?: () => void }) => {
 
             <div className="grid gap-4">
                 <PasswordInput
-                    label={'Contrasena actual'}
+                    label={'Contraseña actual'}
                     type="password"
                     {...register('currentPassword')}
                     error={errors.currentPassword?.message}
                 />
                 <PasswordInput
-                    label={'Nueva contrasena'}
+                    label={'Nueva contraseña'}
                     type="password"
                     {...register('newPassword')}
                     error={errors.newPassword?.message}
                 />
                 <PasswordInput
-                    label={'Confirmar contrasena'}
+                    label={'Confirmar contraseña'}
                     type="password"
                     {...register('confirmPassword')}
                     error={errors.confirmPassword?.message}

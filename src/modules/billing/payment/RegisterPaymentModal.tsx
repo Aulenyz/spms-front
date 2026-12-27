@@ -26,12 +26,13 @@ import {Course} from "../../../domain/model/course/Course.ts";
 import {EnrollmentService} from "../../../services/student/enrollment/EnrollmentService.ts";
 import {GuardiansStep} from "./GuardiansStep.tsx";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
+import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 
 const invoiceService = InvoiceService.instance;
 const SYSTEM_ONLY = ["ENROLLMENT", "RE_ENROLLMENT"];
 const today = localToday;
 const round = (value: number) => Math.round(value * 100) / 100;
-/** Concepto que se cobra cada periodo (mensualidad, transporte…): se paga por periodos, no por cantidad. */
+/** Concepto que se cobra cada período (mensualidad, transporte…): se paga por períodos, no por cantidad. */
 const isPeriodic = (product?: Product) => Boolean(product?.chargeMode && product.chargeMode !== RecurrenceType.NONE);
 
 type Step = "STUDENT" | "GUARDIAN" | "CONCEPTS" | "REVIEW";
@@ -42,10 +43,10 @@ const STEPS: {id: Step; label: string; icon: string}[] = [
     {id: "REVIEW", label: "Revisión", icon: "fa-clipboard-check"},
 ];
 
-/** Una línea del cobro. Si el concepto es periódico, `upcoming` son sus periodos por cobrar y `quantity` cuántos se pagan. */
+/** Una línea del cobro. Si el concepto es periódico, `upcoming` son sus períodos por cobrar y `quantity` cuántos se pagan. */
 type CartLine = {key: string; productId: number; name: string; quantity: number; unitPrice: number; upcoming?: UpcomingCharge[]};
 
-/** Lo que cubre cada línea, como se verá en la factura: "Mensualidad octubre 2026" por cada periodo. */
+/** Lo que cubre cada línea, como se verá en la factura: "Mensualidad octubre 2026" por cada período. */
 const lineDescriptions = (line: CartLine) => line.upcoming
     ? line.upcoming.slice(0, line.quantity).map((period) => period.description)
     : [line.quantity > 1 ? `${line.quantity} × ${line.name}` : line.name];
@@ -69,6 +70,8 @@ const Label = ({children}: {children: string}) => (
  */
 export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, invoiceId}: Props) => {
     const queryClient = useQueryClient();
+    const {hasAuthority} = useAuthContext();
+    const canDiscount = hasAuthority(AuthorityKey.INVOICE_VOID);
     const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
     const [student, setStudent] = useState<PersonRef | null>(null);
@@ -78,7 +81,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const [payer, setPayer] = useState<Guardian | undefined>();
     const [creatingStudent, setCreatingStudent] = useState(false);
     const [cart, setCart] = useState<CartLine[]>([]);
-    const [pending, setPending] = useState<number[]>([]);
+    // Facturas pendientes que se marcaron; las que se pagan están en `pending`
+    const [chosen, setChosen] = useState<number[]>([]);
     const [enrollCourse, setEnrollCourse] = useState<Course | null>(null);
     const [choosingCourse, setChoosingCourse] = useState(false);
     const [productId, setProductId] = useState("");
@@ -99,7 +103,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     useEffect(() => {
         if (!isOpen) return;
         setStudent(initialStudent ?? null);
-        setPending(invoiceId ? [invoiceId] : []);
+        setChosen(invoiceId ? [invoiceId] : []);
         setStep(initialStudent ? "GUARDIAN" : "STUDENT");
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, initialStudentId, invoiceId]);
@@ -123,7 +127,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? "")), [invoicesQuery.data]);
     const owedBefore = round(openInvoices.reduce((sum, invoice) => sum + invoice.due, 0));
 
-    // La inscripción va primero: sin inscripción en el periodo no se pueden agregar otros conceptos.
+    // La inscripción va primero: sin inscripción en el año escolar no se pueden agregar otros conceptos.
     const standingQuery = useQuery({
         queryKey: [...queryKeys.enrollments.all, "standing", student?.id ?? null],
         queryFn: ({signal}) => EnrollmentService.instance.withSignal(signal).standing(student!.id),
@@ -139,12 +143,12 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const enrolling = notEnrolled && Boolean(enrollCourse);
     const enrollmentPriceSet = standing?.conceptPrice != null && Number(standing.conceptPrice) >= 0;
     const enrollmentPriceLabel = Number(standing?.conceptPrice ?? 0) > 0 ? money.format(Number(standing?.conceptPrice)) : "Sin costo";
-    useEffect(() => {
-        if (pendingEnrollmentInvoice) setPending((current) => current.includes(pendingEnrollmentInvoice) ? current : [pendingEnrollmentInvoice, ...current]);
-    }, [pendingEnrollmentInvoice]);
+    // La factura de una inscripción pendiente se paga siempre, también al reabrir la caja
+    const pending = useMemo(() => pendingEnrollmentInvoice && !chosen.includes(pendingEnrollmentInvoice)
+        ? [pendingEnrollmentInvoice, ...chosen] : chosen, [chosen, pendingEnrollmentInvoice]);
 
     const subtotal = round(cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-    const discountAmount = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+    const discountAmount = canDiscount ? Math.min(subtotal, Math.max(0, Number(discount) || 0)) : 0;
     const pendingTotal = round(openInvoices.filter((invoice) => pending.includes(invoice.id)).reduce((sum, invoice) => sum + invoice.due, 0));
     const total = round(enrollmentAmount + subtotal - discountAmount + pendingTotal);
     const receivedAmount = received === null ? total : Math.max(0, Number(received) || 0);
@@ -165,12 +169,12 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         }),
         onSuccess: (saved) => {
             setResult(saved);
-            toast.success(saved.receipt ? `Cobro registrado. Recibo ${saved.receipt.receipt.number}.`
+            toast.success(saved.receipt ? `Pago registrado. Recibo ${saved.receipt.receipt.number}.`
                 : saved.invoice ? "Factura creada sin pago." : "Inscripción registrada sin costo.");
             [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all]
                 .forEach((queryKey) => void queryClient.invalidateQueries({queryKey}));
         },
-        onError: (error) => toast.error((error as {message?: string})?.message ?? "No se pudo registrar el cobro."),
+        onError: (error) => toast.error((error as {message?: string})?.message ?? "No se pudo registrar el pago."),
     });
 
     const reset = () => {
@@ -179,7 +183,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setPayer(undefined);
         setCreatingStudent(false);
         setCart([]);
-        setPending(invoiceId ? [invoiceId] : []);
+        setChosen(invoiceId ? [invoiceId] : []);
         setEnrollCourse(null);
         setChoosingCourse(false);
         setProductId("");
@@ -205,7 +209,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setStudent(value);
         setPayer(undefined);
         setCart([]);
-        setPending([]);
+        setChosen([]);
         setEnrollCourse(null);
         setChoosingCourse(false);
         setProductId("");
@@ -219,7 +223,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setReceived(null);
     };
 
-    // Un concepto periódico agrega el siguiente periodo por cobrar; uno único suma una unidad. El precio
+    // Un concepto periódico agrega el siguiente período por cobrar; uno único suma una unidad. El precio
     // es el del concepto: se cambia en Conceptos de pago, no en la caja.
     const addToCart = async (id: number) => {
         const product = products.find((item) => item.id === id);
@@ -237,11 +241,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                 upcoming = await invoiceService.upcoming(student.id, id);
                 if (studentId.current !== student.id) return;
             } catch {
-                toast.error(`No se pudieron consultar los periodos de ${product.name}.`);
+                toast.error(`No se pudieron consultar los períodos de ${product.name}.`);
                 return;
             }
             if (upcoming.length === 0) {
-                toast.info(`${product.name} ya está cobrado hasta el final del periodo.`);
+                toast.info(`${product.name} ya está cobrado hasta el final del año escolar.`);
                 return;
             }
             setCart((current) => [...current, {key: `${id}-${Date.now()}`, productId: id, name: product.name, quantity: 1, unitPrice: amount, upcoming}]);
@@ -253,10 +257,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         setReceived(null);
     };
 
-    // Cuántos periodos se pagan: de 1 hasta los que quedan en el periodo escolar.
+    // Cuántos períodos se pagan: de 1 hasta los que quedan en el año escolar.
     const changePeriods = (line: CartLine, periods: number) => {
         const max = line.upcoming?.length ?? 1;
-        if (periods > max) toast.info(`De ${line.name} solo ${max === 1 ? "queda 1 periodo" : `quedan ${max} periodos`} por cobrar.`);
+        if (periods > max) toast.info(`De ${line.name} solo ${max === 1 ? "queda 1 período" : `quedan ${max} períodos`} por cobrar.`);
         const value = Math.min(max, Math.max(1, periods));
         setCart((current) => current.map((item) => item.key === line.key ? {...item, quantity: value} : item));
         setReceived(null);
@@ -309,7 +313,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const canContinue = (target: Step) => {
         if (target === "STUDENT") return true;
         if (!student) return false;
-        // Sin inscripción en el periodo, el curso se elige en el paso 1 (inscripción y pago van juntos)
+        // Sin inscripción en el año escolar, el curso se elige en el paso 1 (inscripción y pago van juntos)
         if (standingQuery.isPending) return false;
         if (target === "GUARDIAN") return true;
         if (!payer) return false;
@@ -400,7 +404,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                         <span>Recibido</span><span className="font-semibold text-white">{money.format(receivedAmount)}</span>
                     </div>
                     <div className="mt-1 flex items-center justify-between text-xs text-white/70">
-                        <span>{balance > 0 ? "Queda pendiente" : balance < 0 ? "Devuelta" : "Balance"}</span>
+                        <span>{balance > 0 ? "Queda pendiente" : balance < 0 ? "Devuelta" : "Saldo"}</span>
                         <span className="font-semibold text-white">{money.format(Math.abs(balance))}</span>
                     </div>
                 </div>
@@ -452,7 +456,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                 )}
                             </div>
                             <div className="flex justify-center gap-2">
-                                <button type="button" className="btn btn-sm" onClick={reset}>Nuevo cobro</button>
+                                <button type="button" className="btn btn-sm" onClick={reset}>Nuevo pago</button>
                                 {result.receipt ? (
                                     <button type="button" className="btn btn-sm btn-primary" onClick={() => printHtml(receiptHtml(result.receipt!))}>
                                         <i className="fa fa-print"/>Imprimir recibo
@@ -642,15 +646,15 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                         </span>
                                                                     </span>
                                                                     {line.upcoming && (
-                                                                        <span className="flex items-center gap-1" title="Periodos que se pagan por adelantado">
-                                                                            <button type="button" className="row-action" aria-label={`Un periodo menos de ${line.name}`}
+                                                                        <span className="flex items-center gap-1" title="Períodos que se pagan por adelantado">
+                                                                            <button type="button" className="row-action" aria-label={`Un período menos de ${line.name}`}
                                                                                     disabled={line.quantity <= 1} onClick={() => changePeriods(line, line.quantity - 1)}>
                                                                                 <i className="fa fa-minus text-xs"/>
                                                                             </button>
                                                                             <span className="w-16 text-center text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
                                                                                 {line.quantity} de {line.upcoming.length}
                                                                             </span>
-                                                                            <button type="button" className="row-action" aria-label={`Un periodo más de ${line.name}`}
+                                                                            <button type="button" className="row-action" aria-label={`Un período más de ${line.name}`}
                                                                                     disabled={line.quantity >= line.upcoming.length} onClick={() => changePeriods(line, line.quantity + 1)}>
                                                                                 <i className="fa fa-plus text-xs"/>
                                                                             </button>
@@ -682,7 +686,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                                                disabled={invoice.id === pendingEnrollmentInvoice}
                                                                                title={invoice.id === pendingEnrollmentInvoice ? "La inscripción se cobra primero" : undefined}
                                                                                onChange={(event) => {
-                                                                                   setPending((current) => event.target.checked ? [...current, invoice.id] : current.filter((id) => id !== invoice.id));
+                                                                                   setChosen((current) => event.target.checked ? [...current, invoice.id] : current.filter((id) => id !== invoice.id));
                                                                                    setReceived(null);
                                                                                }}/>
                                                                         <span className="min-w-0 flex-1">
@@ -713,15 +717,17 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                             </button>
                                                         ))}
                                                     </div>
-                                                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                                                        <label className="block"><Label>Descuento</Label>
-                                                            <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
-                                                                   value={discount} disabled={cart.length === 0}
-                                                                   onChange={(event) => {
-                                                                       setDiscount(event.target.value);
-                                                                       setReceived(null);
-                                                                   }}/>
-                                                        </label>
+                                                    <div className={clsx("grid gap-3 sm:grid-cols-2", canDiscount ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+                                                        {canDiscount && (
+                                                            <label className="block"><Label>Descuento</Label>
+                                                                <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
+                                                                       value={discount} disabled={cart.length === 0}
+                                                                       onChange={(event) => {
+                                                                           setDiscount(event.target.value);
+                                                                           setReceived(null);
+                                                                       }}/>
+                                                            </label>
+                                                        )}
                                                         <label className="block"><Label>Recibido</Label>
                                                             <input type="number" min={0} step="0.01" className="input input-bordered input-sm w-full text-right"
                                                                    value={received ?? String(total)} onChange={(event) => setReceived(event.target.value)}/>

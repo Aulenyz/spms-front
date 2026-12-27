@@ -7,7 +7,6 @@ import {PasswordInput} from "../../components/io/PasswordInput.tsx";
 import {ErrorMessage} from "../../components/io/output/ErrorMessage.tsx";
 import {
     DocumentType,
-    DocumentTypeLabel,
     DocumentTypeOptions,
     Gender,
     GenderOptions,
@@ -62,8 +61,6 @@ export const RegisterInvitationForm = ({token, existingUser}: {
         document: "",
     });
 
-    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
-
     const canSubmit = useMemo(() => {
         const normalizedDocument = values.type === DocumentType.ID_CARD
             ? onlyDigits(values.document)
@@ -80,6 +77,8 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             && values.username.trim().length <= 32
             && values.password.trim().length <= 60;
     }, [values]);
+
+    if (existingUser) return <ExistingUserInvitationForm token={token} details={existingUser}/>;
 
     const setField = <K extends keyof PublicRegisterUserFormValues>(key: K, value: PublicRegisterUserFormValues[K]) => {
         setValues((prev) => ({...prev, [key]: value}));
@@ -145,12 +144,12 @@ export const RegisterInvitationForm = ({token, existingUser}: {
             : values.document.trim();
 
         if (await publicUserService.existsByUsername(username)) {
-            setErrors((prev) => ({...prev, username: "Ese nombre de usuario ya esta en uso."}));
+            setErrors((prev) => ({...prev, username: "Ese nombre de usuario ya está en uso. Prueba con otro."}));
             return false;
         }
 
         if (await publicUserService.existsByDocument(document, values.type, token)) {
-            setErrors((prev) => ({...prev, document: `Ese ${DocumentTypeLabel[values.type]} ya esta registrado.`}));
+            setErrors((prev) => ({...prev, document: "Ese documento ya está registrado."}));
             return false;
         }
 
@@ -308,7 +307,7 @@ export const RegisterInvitationForm = ({token, existingUser}: {
 
             <div className="space-y-1">
                 <label className="block text-xs font-semibold" style={{color: "var(--text-secondary)"}}>
-                    Genero*
+                    Género*
                 </label>
                 <DropdownSelect
                     text="Seleccionar género"
@@ -338,7 +337,7 @@ export const RegisterInvitationForm = ({token, existingUser}: {
 
             <div className="space-y-1">
                 <PasswordInput
-                    label="Contrasena*"
+                    label="Contraseña*"
                     name="password"
                     placeholder="Define tu contraseña"
                     value={values.password}
@@ -380,7 +379,7 @@ const ExistingUserInvitationForm = ({token, details}: {
         setMessage(undefined);
         try {
             await publicUserService.associateExisting(token);
-            toast.success("Usuario asociado a la organización.");
+            toast.success("Tu cuenta quedó asociada al colegio.");
             navigate("/auth/login", {replace: true});
         } catch (error) {
             setMessage(getApiErrorMessage(error) ?? "No se pudo asociar el usuario.");

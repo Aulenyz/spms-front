@@ -92,7 +92,7 @@ export const CourseGradesTab = ({courseId, assignments, canReopen, canEditDeadli
 
     const exportCsv = () => {
         if (!sheet) return;
-        const header = ["Documento", "Estudiante", ...sheet.competencies.map((competency) => competency.isDefault ? "General" : competency.code)];
+        const header = ["Matrícula", "Estudiante", ...sheet.competencies.map((competency) => competency.isDefault ? "General" : competency.code)];
         const rows = sheet.students.map((student) => {
             const cells = new Map(student.grades.map((cell) => [cell.competencyId, cell]));
             return [student.document, studentFullName(student), ...sheet.competencies.map((competency) => {

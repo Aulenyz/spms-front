@@ -27,3 +27,13 @@ export const rootURI = (...routes: Array<PlainValue>) => {
     return routeSeparator.concat(routes.join(routeSeparator));
 }
 
+
+
+/** La API rechaza estos caracteres dentro de la ruta, también codificados. */
+const UNSAFE_IN_PATH = /[/\\;%]|^\.{1,2}$/;
+
+/** Texto libre como segmento de una ruta; `undefined` si la API no lo admite ahí. */
+export const pathSegment = (value: string): string | undefined => {
+    const text = value.trim();
+    return UNSAFE_IN_PATH.test(text) ? undefined : encodeURIComponent(text);
+};

@@ -1,5 +1,5 @@
 import {QueryCache, QueryClient} from "@tanstack/react-query";
-import {toast} from "react-toastify";
+import {notifyError} from "../../utils/notify.ts";
 
 type ApiError = { status?: number, message?: string };
 
@@ -19,7 +19,7 @@ export const queryClient = new QueryClient({
             // 401 se gestiona en BaseService (redirige al login); `meta.silent` deja el manejo a la pantalla.
             if (statusOf(error) === 401 || query.meta?.silent) return;
             const message = apiErrorMessage(error, (query.meta?.errorMessage as string | undefined) ?? undefined);
-            toast.error(message, {toastId: `query-error-${statusOf(error)}-${message}`});
+            notifyError(message, {toastId: `query-error-${statusOf(error)}-${message}`});
         },
     }),
     defaultOptions: {

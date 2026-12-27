@@ -20,8 +20,8 @@ export const EnrollmentBreadcrumb = ({selectedPeriodId}: { selectedPeriodId?: nu
     });
     const status: Record<EnrollmentStatus, number> = totals.data ?? EMPTY_TOTALS;
     const error: string | null = currentPeriod.isError
-        ? "Error al obtener el periodo actual"
-        : totals.isError ? "Error al obtener los totales por estado" : null;
+        ? "No se pudo obtener el año escolar actual"
+        : totals.isError ? "No se pudieron obtener los totales por estado" : null;
 
     return (
         <div

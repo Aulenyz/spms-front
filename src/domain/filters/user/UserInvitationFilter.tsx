@@ -7,7 +7,7 @@ import {InvitationStatus} from "../../model/user/user.ts";
 import {DropdownSelect} from "../../../components/io/input/DropdownSelect.tsx";
 
 const placeholders: Record<string, string> = {
-    name: 'Ingrese el correo',
+    name: 'Escribe el correo',
 }
 
 const useStatusFilter: Array<SelectOption> = [

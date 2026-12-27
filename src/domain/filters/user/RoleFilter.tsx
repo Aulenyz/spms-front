@@ -3,7 +3,7 @@ import {useEffect, useRef} from "react";
 import {UseForm} from "../../types/steoreotype.ts";
 
 const placeholders: Record<string, string> = {
-    name: 'Ingrese el nombre',
+    name: 'Escribe el nombre',
 }
 
 export type UserFilterFormValue = {

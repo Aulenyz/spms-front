@@ -19,6 +19,9 @@ import {RegisterPaymentModal} from "../payment/RegisterPaymentModal.tsx";
 import {PermittedLink} from "../../../components/auth/PermittedLink.tsx";
 import {StudentService} from "../../../services/student/StudentService.ts";
 import {RelationshipLabel} from "../../../domain/student/Guardian.ts";
+import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../../utils/apiError.ts";
+import {isForbidden} from "../../../utils/apiError.ts";
 
 type Tab = "movements" | "invoices" | "receipts";
 const TABS: {key: Tab; label: string; icon: string}[] = [
@@ -32,7 +35,7 @@ const PAGE_SIZE = 10;
 const PagedSection = <T, >({title, description, query, empty, actions, onPage, children}: {
     title: string;
     description?: string;
-    query: {data?: Page<T>; isPending: boolean};
+    query: {data?: Page<T>; error: unknown; isPending: boolean; isError: boolean; refetch: () => unknown};
     empty: string;
     actions: ReactNode;
     onPage: (page: number) => void;
@@ -40,6 +43,7 @@ const PagedSection = <T, >({title, description, query, empty, actions, onPage, c
 }) => (
     <DetailSection title={title} description={description} actions={actions} flush>
         {query.isPending ? <LoadingContent loading className="py-12"><span/></LoadingContent>
+            : query.isError && !query.data ? <LoadError title="No se pudo cargar esta lista" error={query.error} onRetry={() => void query.refetch()} compact/>
             : !query.data || query.data.content.length === 0 ? (
                 <p className="p-5 text-sm" style={{color: "var(--text-tertiary)"}}>{empty}</p>
             ) : (
@@ -61,6 +65,8 @@ export const AccountStatementPage = () => {
     const {studentId = ""} = useParams();
     const navigate = useNavigate();
     const {hasAuthority} = useAuthContext();
+    const canSeeReceipts = hasAuthority(AuthorityKey.PAYMENTS_VIEW);
+    const tabs = TABS.filter((item) => item.key !== "receipts" || canSeeReceipts);
     const queryClient = useQueryClient();
     const [tab, setTab] = useState<Tab>("movements");
     const [paying, setPaying] = useState(false);
@@ -105,7 +111,11 @@ export const AccountStatementPage = () => {
     const statement = statementQuery.data;
 
     if (statementQuery.isPending) return <LoadingContent loading className="min-h-[320px]"><span/></LoadingContent>;
-    if (!statement) return <EmptyState title="Estudiante no encontrado" icon="fa-scale-balanced" description="Revisa el enlace."/>;
+    if (!statement) {
+        return isNotFound(statementQuery.error)
+            ? <EmptyState title="Estudiante no encontrado" icon="fa-scale-balanced" description="Revisa el enlace."/>
+            : <LoadError title="No se pudo cargar el estado de cuenta" error={statementQuery.error} onRetry={() => void statementQuery.refetch()}/>;
+    }
 
     const fileName = (list: string) => `${list}-${statement.student.name}`;
 
@@ -117,6 +127,14 @@ export const AccountStatementPage = () => {
                 subtitle={<>
                     <PermittedLink authority={AuthorityKey.STUDENTS_VIEW} to={`/students/${statement.student.id}`}
                                    className="hover:text-[var(--accent)] hover:underline">Matrícula {statement.student.document}</PermittedLink>
+                    {guardiansQuery.isError && !guardiansQuery.data && (
+                        <span className="block">
+                            {isForbidden(guardiansQuery.error) ? "Tu rol no permite ver los representantes." : (
+                                <>No se pudieron cargar los representantes.{" "}
+                                    <button type="button" className="table-link" onClick={() => void guardiansQuery.refetch()}>Reintentar</button></>
+                            )}
+                        </span>
+                    )}
                     {(guardiansQuery.data ?? []).length > 0 && (
                         <span className="block">
                             {(guardiansQuery.data ?? []).length === 1 ? "Representante: " : "Representantes: "}
@@ -152,7 +170,7 @@ export const AccountStatementPage = () => {
             </div>
 
             <div className="section-tabs">
-                {TABS.map((item) => (
+                {tabs.map((item) => (
                     <button key={item.key} type="button" onClick={() => setTab(item.key)}
                             className={clsx("section-tab", {"section-tab-active": tab === item.key})}>
                         <i className={`fa ${item.icon}`}/>{item.label}
@@ -175,8 +193,10 @@ export const AccountStatementPage = () => {
                                 <tr key={`${movement.type}-${movement.documentId}`}>
                                     <td className="whitespace-nowrap">{formatDate(movement.date)}</td>
                                     <td className="whitespace-nowrap">
-                                        <Link to={movement.type === "INVOICE" ? invoiceLink(movement.document) : receiptLink(movement.document)}
-                                              className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
+                                        {movement.type === "INVOICE"
+                                            ? <Link to={invoiceLink(movement.document)} className="font-semibold hover:text-[var(--accent)]">{movement.document}</Link>
+                                            : <PermittedLink authority={AuthorityKey.PAYMENTS_VIEW} to={receiptLink(movement.document)}
+                                                             className="font-semibold hover:text-[var(--accent)]">{movement.document}</PermittedLink>}
                                     </td>
                                     <td>{movement.description ?? "—"}</td>
                                     <td className="text-right">{movement.charge ? money.format(movement.charge) : ""}</td>

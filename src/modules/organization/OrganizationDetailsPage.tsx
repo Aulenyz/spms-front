@@ -18,6 +18,8 @@ import {OrganizationForm} from "./OrganizationForm.tsx";
 import {OrganizationUsersPanel} from "./OrganizationUsersPanel.tsx";
 import {OrganizationRolesPanel} from "./OrganizationRolesPanel.tsx";
 import {OrganizationInvitationsPanel} from "./OrganizationInvitationsPanel.tsx";
+import {LoadError} from "../../components/ui/feedback/LoadError.tsx";
+import {isNotFound} from "../../utils/apiError.ts";
 
 const service = OrganizationAdminService.instance;
 
@@ -60,8 +62,8 @@ export const OrganizationDetailsPage = () => {
     };
 
     if (organizationQuery.isPending) return <LoadingContent loading className="py-16"/>;
-    if (!organization) return organizationQuery.isError
-        ? <EmptyState title="No se pudo cargar la organización" description="Revisa tu conexión o tus permisos e intenta nuevamente." icon="fa-triangle-exclamation"/>
+    if (!organization) return organizationQuery.isError && !isNotFound(organizationQuery.error)
+        ? <LoadError title="No se pudo cargar la organización" error={organizationQuery.error} onRetry={() => void organizationQuery.refetch()}/>
         : <EmptyState title="No se encontró la organización" description="Vuelve al listado e intenta nuevamente." icon="fa-building"/>;
 
     const name = organization.name?.trim() || "Organización";

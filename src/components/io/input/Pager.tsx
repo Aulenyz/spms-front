@@ -52,7 +52,7 @@ export const Pager = ({
                         <span>Ver</span>
                         <div className="min-w-[120px]">
                             <DropdownSelect
-                                text="Tamano"
+                                text="Por página"
                                 hasError={false}
                                 value={pageSize}
                                 onSelect={(value) => onPageSizeChange(Number(value))}

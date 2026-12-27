@@ -174,7 +174,7 @@ export const BulkUploadStudentPage = () => {
         <div className="space-y-6">
             <PageHeader
                 title="Carga masiva"
-                description="Suba su archivo o descargue la plantilla para rellenarla y subirla."
+                description="Descarga la plantilla, complétala y súbela aquí."
             />
             <BulkLoadBreadcrumb
                 onDownload={handleDownloadTemplate}
@@ -188,7 +188,7 @@ export const BulkUploadStudentPage = () => {
                 <div className="flex items-center gap-2 mb-4">
                     <i className="fa fa-upload text-slate-500" />
                     <span className="text-sm font-medium text-slate-700">
-                        Cargar archivo de excel (.xlsx)
+                        Cargar archivo de Excel (.xlsx)
                     </span>
                 </div>
 
@@ -209,10 +209,10 @@ export const BulkUploadStudentPage = () => {
                         <i className="fa fa-folder-open text-2xl text-blue-400" />
                         <p className="text-sm text-slate-600">
                             Arrastra un archivo .xlsx o haz{' '}
-                            <span className="text-blue-500 underline cursor-pointer">click para cargar</span>
+                            <span className="text-blue-500 underline cursor-pointer">haz clic para elegirlo</span>
                         </p>
                         <p className="text-xs text-slate-400">
-                            Sólo se permite subir un archivo .xlsx de máximo 10MB.
+                            Solo se permite subir un archivo .xlsx de máximo 10 MB.
                         </p>
                     </div>
                 )}
@@ -329,7 +329,7 @@ export const BulkUploadStudentPage = () => {
                         onClick={() => void handleLoad()}
                     >
                         <i className={loading ? 'fa fa-spinner fa-spin me-1' : 'fa fa-arrow-right me-1'} aria-hidden="true" />
-                        {loading ? 'Cargando...' : 'Continuar'}
+                        {loading ? 'Registrando…' : 'Registrar estudiantes'}
                     </button>
                 </div>
             )}

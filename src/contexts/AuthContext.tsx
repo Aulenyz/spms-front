@@ -152,7 +152,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
                 navigate(errorPath, {replace: true});
                 return;
             }
-            setMessage('Usuario o contraseña incorrecto.');
+            setMessage('Usuario o contraseña incorrectos.');
         }).finally((): void => {
             setLoading(false);
         });

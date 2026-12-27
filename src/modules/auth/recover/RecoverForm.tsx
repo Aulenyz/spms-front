@@ -45,12 +45,12 @@ export const RecoverPasswordSchema = () => {
     return (
         <Form className="auth-minimal-form" name="Login Form" submit={handleSubmit(doRecoverPassword)}>
             <div className="flex flex-col">
-                <Input label={'Nueva contrasena'} type="password"
+                <Input label={'Nueva contraseña'} type="password"
                        {...register('password')}
                        error={errors.password?.message}/>
             </div>
             <div className="flex flex-col mt-2">
-                <Input label={'Repetir contrasena'} type="password"
+                <Input label={'Repetir contraseña'} type="password"
                        {...register('repeated')}
                        error={errors.repeated?.message}/>
             </div>

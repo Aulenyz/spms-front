@@ -1,5 +1,6 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
 import {DocumentType, PublicRegisterUserFormValues} from "../../domain/model/user/user.ts";
+import {pathSegment} from "../../utils/URIs.ts";
 
 const jsonHeaders = {
     "Content-Type": "application/json",
@@ -84,8 +85,11 @@ export class PublicUserService {
     }
 
     async existsByUsername(username: string): Promise<boolean> {
+        const segment = pathSegment(username);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
         try {
-            const response = await fetch(`${this.baseURL}/username/${encodeURIComponent(username)}/exists`, {
+            const response = await fetch(`${this.baseURL}/username/${segment}/exists`, {
                 method: "GET",
                 headers: jsonHeaders,
             });
@@ -96,9 +100,12 @@ export class PublicUserService {
     }
 
     async existsByDocument(document: string, type: DocumentType, token: string): Promise<boolean> {
+        const segment = pathSegment(document);
+        // Si el valor no puede viajar en la ruta, la API detecta el duplicado al guardar.
+        if (segment === undefined) return false;
         try {
             const response = await fetch(
-                `${this.baseURL}/document/${encodeURIComponent(document)}/type/${encodeURIComponent(type)}/exists?token=${encodeURIComponent(token)}`,
+                `${this.baseURL}/document/${segment}/type/${encodeURIComponent(type)}/exists?token=${encodeURIComponent(token)}`,
                 {
                     method: "GET",
                     headers: jsonHeaders,

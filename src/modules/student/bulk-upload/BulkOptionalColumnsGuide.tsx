@@ -1,5 +1,5 @@
 const COLUMNS: {header: string; description: string}[] = [
-    {header: "RNE", description: "6 a 20 letras, números o guiones. No puede repetirse dentro de la organización."},
+    {header: "RNE", description: "6 a 20 letras, números o guiones. No puede repetirse dentro del colegio."},
     {header: "Libro del acta", description: "Hasta 20 caracteres: letras, números, espacios, punto, barra y guion."},
     {header: "Folio del acta", description: "Hasta 20 caracteres: letras, números, espacios, punto, barra y guion."},
     {header: "Condición inicial", description: "Promovido, Repitente, Reingreso o Aplazado."},

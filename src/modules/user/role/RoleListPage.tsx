@@ -13,6 +13,7 @@ import {DataTableCard} from "../../../components/ui/data/DataTableCard.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {RoleBreadcrumb} from "../../breadcrumb/RoleBreadcrumb.tsx";
 import {TableDetailAction} from "../../../components/ui/data/TableDetailAction.tsx";
+import {queryFallback} from "../../../components/ui/feedback/queryFallback.tsx";
 
 const roleService: RoleService = RoleService.instance;
 const EMPTY_PAGE: Page<UserRole> = Pagination.empty<UserRole>();
@@ -25,11 +26,13 @@ export const RoleListPage = () => {
     });
 
     const queryClient = useQueryClient();
-    const {data: roles = EMPTY_PAGE} = useQuery({
+    const rolesQuery = useQuery({
         queryKey: queryKeys.roles.list({filters, pagination}),
         queryFn: ({signal}) => roleService.withSignal(signal).getAll(filters, pagination),
         placeholderData: keepPreviousData,
     });
+    const roles = rolesQuery.data ?? EMPTY_PAGE;
+    const fallback = queryFallback(rolesQuery, "No se pudieron cargar los roles");
 
     const handlePageChange = (page: number) => {
         setPagination((prev) => ({...prev, page}));
@@ -64,7 +67,8 @@ export const RoleListPage = () => {
                     </tr>
                     </thead>
                     <tbody>
-                    {roles.content.length === 0 && (
+                    {fallback && <tr><td colSpan={4}>{fallback}</td></tr>}
+                    {!fallback && roles.content.length === 0 && (
                         <tr>
                             <td colSpan={4}>
                                 <EmptyState
@@ -91,7 +95,7 @@ export const RoleListPage = () => {
             </DataTableCard>
 
             <LeftModal
-                title="Agregar rol"
+                title="Nuevo rol"
                 isOpen={showModal}
                 onClose={() => setShowModal(false)}
                 className="w-[400px] h-full z-[9999]"
