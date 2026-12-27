@@ -136,7 +136,7 @@ export const AssistantChat = () => {
                 allocations: draft.lines.map((line) => ({invoiceId: line.invoiceId, amount: line.amount})),
             });
             updateDraft(entryId, index, {status: "done", receiptId: saved.receipt.id, receiptNumber: saved.receipt.number});
-            [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all]
+            [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all, queryKeys.dashboard.all]
                 .forEach((queryKey) => void queryClient.invalidateQueries({queryKey}));
         } catch (error) {
             updateDraft(entryId, index, {status: "error", error: (error as {message?: string})?.message ?? "No se pudo registrar el pago."});

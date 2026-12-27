@@ -76,6 +76,11 @@ export const queryKeys = {
         open: (studentId?: number) => ['invoices', 'open', studentId ?? null] as const,
         details: (id: number | string) => ['invoices', 'details', String(id)] as const,
     },
+    dashboard: {
+        all: ['dashboard'] as const,
+        filters: ['dashboard', 'filters'] as const,
+        section: (tag: string, from: string, to: string) => ['dashboard', 'section', tag, from, to] as const,
+    },
     accounts: {
         all: ['accounts'] as const,
         list: (params: unknown) => ['accounts', 'list', params] as const,
