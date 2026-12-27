@@ -108,7 +108,7 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
     };
 
     return (
-        <LeftModal isOpen={open} onClose={onClose} title="Permisos del rol" className="w-[35%] flex flex-col">
+        <LeftModal isOpen={open} onClose={onClose} title="Permisos del rol" className="w-full flex flex-col sm:w-[480px]">
             {isLoading && (
                 <div className="absolute inset-0 bg-white bg-opacity-70 flex justify-center items-center z-50">
                     <LoadingContent loading className="text-blue-600 fa-4x text-9xl"/>
@@ -123,7 +123,7 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
                 <div className="relative flex-1">
                     <i className="fa fa-search absolute left-3 top-2.5 text-gray-400 text-sm"></i>
                     <input type="text" value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-                           onKeyDown={handleKeyDown} placeholder="Buscar permisos..."
+                           onKeyDown={handleKeyDown} placeholder="Buscar permisos..." aria-label="Buscar permisos"
                            className="w-full rounded-md border border-gray-300 pl-9 pr-3 py-2 text-sm focus:ring-1 focus:ring-blue-200 outline-none transition-all"
                     />
                 </div>
@@ -183,7 +183,8 @@ export const AuthoritiesModal = ({open, onClose, roleName, roleId, initialAuthor
                 {hasMore && !isLoading && authorities.content.length > 0 && <div className="py-3 text-center text-xs font-semibold" style={{color: "var(--text-tertiary)"}}>Desplázate para cargar más permisos</div>}
             </div>
 
-            <div className="flex justify-end mt-2">
+            <p className="mt-2 text-xs md:hidden" style={{color: "var(--text-tertiary)"}}>En el teléfono solo puedes consultar los permisos.</p>
+            <div className="flex justify-end mt-2 max-md:hidden">
                 <button onClick={handleSave} className="btn btn-sm btn-primary flex items-center gap-2">
                     Guardar <i className="fa fa-save"/>
                 </button>
