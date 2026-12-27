@@ -5,7 +5,7 @@ import {useCompany} from "../../contexts/CompanyContext.tsx";
 export const billingSettingsKey = (rnc?: string) => ["billing", "settings", rnc ?? null] as const;
 
 /** Ajustes de facturación de la organización actual (impuestos, NCF). Mientras carga, impuestos apagados. */
-export const useBillingSettings = (): BillingSettings => {
+export const useBillingSettings = (): BillingSettings & {ready: boolean} => {
     const {rnc} = useCompany();
     const {data} = useQuery({
         queryKey: billingSettingsKey(rnc),
@@ -14,5 +14,5 @@ export const useBillingSettings = (): BillingSettings => {
         staleTime: 5 * 60 * 1000,
         meta: {silent: true},
     });
-    return data ?? {taxesEnabled: false, requiresNcf: false};
+    return data ? {...data, ready: true} : {taxesEnabled: false, requiresNcf: false, ready: false};
 };

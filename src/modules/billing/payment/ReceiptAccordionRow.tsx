@@ -47,6 +47,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
         meta: {errorMessage: "No se pudo cargar el pago."},
     });
     const details = detailsQuery.data;
+    const discounted = Boolean(details?.concepts.some((concept) => Number(concept.discountAmount ?? 0) > 0));
 
     const printReceipt = async () => {
         setPrinting(true);
@@ -138,6 +139,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                                 <th className="px-3 py-2 text-left font-semibold">Factura</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Cant.</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Precio</th>
+                                                {discounted && <th className="px-3 py-2 text-right font-semibold">Descuento</th>}
                                                 <th className="px-3 py-2 text-right font-semibold">Importe</th>
                                             </tr>
                                             </thead>
@@ -153,6 +155,7 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                                     </td>
                                                     <td className="px-3 py-1.5 text-right">{Number(concept.quantity)}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(concept.unitPrice)}</td>
+                                                    {discounted && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(concept.discountAmount ?? 0)}</td>}
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold" style={{color: "var(--text-primary)"}}>{money.format(concept.amount)}</td>
                                                 </tr>
                                             ))}
@@ -167,7 +170,9 @@ export const ReceiptAccordionRow = ({receipt, open, onToggle}: {receipt: Receipt
                                 </div>
                                 {details.voidReason ? (
                                     <Field label="Anulado" wide>
-                                        <span style={{color: "var(--danger)"}}>{formatDate(details.voidedAt)} · {details.voidReason}</span>
+                                        <span style={{color: "var(--danger)"}}>
+                                            {[formatDate(details.voidedAt), details.voidedBy && `por ${details.voidedBy}`, details.voidReason].filter(Boolean).join(" · ")}
+                                        </span>
                                     </Field>
                                 ) : (
                                     <Field label="Nota" wide>{details.notes}</Field>

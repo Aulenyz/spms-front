@@ -1,7 +1,7 @@
 import {BaseService} from "../../BaseService.ts";
 import {Enrollment, EnrollmentStatus} from "../../../domain/student/Enrollment.ts";
 import {Page, Pagination} from "../../../domain/filters/Page.ts";
-import {EnrollmentStanding} from "../../../domain/billing/Invoice.ts";
+import {EnrollmentPreview, EnrollmentStanding} from "../../../domain/billing/Invoice.ts";
 
 export class EnrollmentService extends BaseService<Enrollment> {
 
@@ -23,6 +23,11 @@ export class EnrollmentService extends BaseService<Enrollment> {
     /** Si el estudiante está inscrito en el periodo actual (la caja lo exige antes de otros conceptos). */
     standing(studentId: number): Promise<EnrollmentStanding> {
         return this.get<EnrollmentStanding>("/standing", {studentId});
+    }
+
+    /** Lo que cobraría inscribirlo en ese curso y lo que hay que resolver antes. */
+    preview(studentId: number, courseId: number): Promise<EnrollmentPreview> {
+        return this.get<EnrollmentPreview>("/preview", {studentId, courseId});
     }
 
     /** Retira la inscripción: fecha (primer día fuera) y motivo obligatorios. */

@@ -57,6 +57,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
     const details = detailsQuery.data;
     const isOpen = OPEN.includes(invoice.status);
     const hasPayments = Boolean(details?.payments.some((payment) => payment.status === ReceiptStatus.PAID));
+    const discounted = Number(details?.discountAmount ?? 0) > 0;
 
     const print = async () => {
         setPrinting(true);
@@ -132,6 +133,8 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                 <Field label="Facturada a">{invoice.guardian?.name}</Field>
                                 <Field label="Emitida">{formatDate(invoice.emittedAt)}</Field>
                                 <Field label="Pagado">{money.format(invoice.paid)}</Field>
+                                {discounted && <Field label="Descuento">{money.format(details.discountAmount!)}</Field>}
+                                {details.createdBy && <Field label="Creada por">{details.createdBy}</Field>}
                                 <Field label="Origen">{invoice.manual ? "Factura manual" : "Inscripción o cobro automático"}</Field>
                                 {requiresNcf && <Field label="Comprobante fiscal">{invoice.ncf ?? "Sin NCF"}</Field>}
 
@@ -144,6 +147,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                                 <th className="px-3 py-2 text-left font-semibold">Concepto</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Cant.</th>
                                                 <th className="px-3 py-2 text-right font-semibold">Precio</th>
+                                                {discounted && <th className="px-3 py-2 text-right font-semibold">Descuento</th>}
                                                 {taxesEnabled && <th className="px-3 py-2 text-right font-semibold">Impuesto</th>}
                                                 <th className="px-3 py-2 text-right font-semibold">Importe</th>
                                             </tr>
@@ -154,6 +158,7 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                                     <td className="px-3 py-1.5 font-semibold" style={{color: "var(--text-primary)"}}>{item.description}</td>
                                                     <td className="px-3 py-1.5 text-right">{Number(item.quantity)}</td>
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.unitPrice)}</td>
+                                                    {discounted && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.discountAmount ?? 0)}</td>}
                                                     {taxesEnabled && <td className="whitespace-nowrap px-3 py-1.5 text-right">{money.format(item.taxAmount)}</td>}
                                                     <td className="whitespace-nowrap px-3 py-1.5 text-right font-semibold" style={{color: "var(--text-primary)"}}>{money.format(item.amount)}</td>
                                                 </tr>
@@ -186,7 +191,11 @@ export const InvoiceAccordionRow = ({invoice, open, onToggle}: {invoice: Invoice
                                 </div>
 
                                 {details.voidReason && (
-                                    <Field label="Anulada" wide><span style={{color: "var(--danger)"}}>{details.voidReason}</span></Field>
+                                    <Field label="Anulada" wide>
+                                        <span style={{color: "var(--danger)"}}>
+                                            {[details.voidedAt && formatDate(details.voidedAt), details.voidedBy && `por ${details.voidedBy}`, details.voidReason].filter(Boolean).join(" · ")}
+                                        </span>
+                                    </Field>
                                 )}
 
                                 {isOpen && (

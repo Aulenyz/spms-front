@@ -27,10 +27,15 @@ import {EnrollmentService} from "../../../services/student/enrollment/Enrollment
 import {GuardiansStep} from "./GuardiansStep.tsx";
 import {DatePicker} from "../../../components/io/DatePicker.tsx";
 import {useAuthContext} from "../../../contexts/AuthContext.tsx";
+import {useBillingSettings} from "../useBillingSettings.ts";
+import {saleTotals} from "./saleTotals.ts";
+import {apiErrorCode, apiErrorMessage} from "../../../utils/apiError.ts";
 
 const invoiceService = InvoiceService.instance;
 const SYSTEM_ONLY = ["ENROLLMENT", "RE_ENROLLMENT"];
 const today = localToday;
+/** La API no admite pagos con más de un año de antigüedad. */
+const oneYearAgo = () => `${Number(today().slice(0, 4)) - 1}${today().slice(4)}`;
 const round = (value: number) => Math.round(value * 100) / 100;
 /** Concepto que se cobra cada período (mensualidad, transporte…): se paga por períodos, no por cantidad. */
 const isPeriodic = (product?: Product) => Boolean(product?.chargeMode && product.chargeMode !== RecurrenceType.NONE);
@@ -71,6 +76,7 @@ const Label = ({children}: {children: string}) => (
 export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, invoiceId}: Props) => {
     const queryClient = useQueryClient();
     const {hasAuthority} = useAuthContext();
+    const {taxesEnabled, ready: settingsReady} = useBillingSettings();
     const canDiscount = hasAuthority(AuthorityKey.INVOICE_VOID);
     const onCloseAutoFocus = useRestoreFocus(isOpen);
     const [step, setStep] = useState<Step>("STUDENT");
@@ -138,31 +144,73 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
     const notEnrolled = standing?.state === "NOT_ENROLLED";
     const pendingEnrollmentInvoice = standing?.state === "PENDING" ? standing.invoiceId : undefined;
     const conceptsLocked = notEnrolled && !enrollCourse;
-    const enrollmentAmount = notEnrolled && enrollCourse ? round(Number(standing?.conceptPrice ?? 0)) : 0;
     // La inscripción puede costar 0: se inscribe igual, sin cobro.
     const enrolling = notEnrolled && Boolean(enrollCourse);
+    // Lo que cobrará la inscripción en ese curso, con su ITBIS
+    const previewQuery = useQuery({
+        queryKey: [...queryKeys.enrollments.all, "preview", student?.id ?? null, enrollCourse?.id ?? null],
+        queryFn: ({signal}) => EnrollmentService.instance.withSignal(signal).preview(student!.id, enrollCourse!.id),
+        enabled: isOpen && enrolling,
+        meta: {errorMessage: "No se pudo calcular el cobro de la inscripción."},
+    });
+    const enrollmentPreview = enrolling ? previewQuery.data : undefined;
+    const enrollmentAmount = round(Number(enrollmentPreview?.total ?? 0));
     const enrollmentPriceSet = standing?.conceptPrice != null && Number(standing.conceptPrice) >= 0;
-    const enrollmentPriceLabel = Number(standing?.conceptPrice ?? 0) > 0 ? money.format(Number(standing?.conceptPrice)) : "Sin costo";
+    const enrollmentPrice = enrollmentPreview ? enrollmentAmount : Number(standing?.conceptPrice ?? 0);
+    const enrollmentPriceLabel = enrollmentPrice > 0 ? money.format(enrollmentPrice) : "Sin costo";
     // La factura de una inscripción pendiente se paga siempre, también al reabrir la caja
     const pending = useMemo(() => pendingEnrollmentInvoice && !chosen.includes(pendingEnrollmentInvoice)
         ? [pendingEnrollmentInvoice, ...chosen] : chosen, [chosen, pendingEnrollmentInvoice]);
 
     const subtotal = round(cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-    const discountAmount = canDiscount ? Math.min(subtotal, Math.max(0, Number(discount) || 0)) : 0;
+    const discountAmount = canDiscount ? round(Math.min(subtotal, Math.max(0, Number(discount) || 0))) : 0;
+    // Como en la factura: un concepto periódico es una línea por período
+    const sale = saleTotals(cart.flatMap((line) => {
+        const taxRate = taxesEnabled ? Number(products.find((item) => item.id === line.productId)?.taxCategory?.rate ?? 0) : 0;
+        return line.upcoming
+            ? Array.from({length: line.quantity}, () => ({amount: line.unitPrice, taxRate}))
+            : [{amount: line.unitPrice * line.quantity, taxRate}];
+    }), discountAmount);
     const pendingTotal = round(openInvoices.filter((invoice) => pending.includes(invoice.id)).reduce((sum, invoice) => sum + invoice.due, 0));
-    const total = round(enrollmentAmount + subtotal - discountAmount + pendingTotal);
-    const receivedAmount = received === null ? total : Math.max(0, Number(received) || 0);
+    const total = round(enrollmentAmount + sale.total + pendingTotal);
+    const receivedAmount = received === null ? total : round(Math.max(0, Number(received) || 0));
     const balance = round(total - receivedAmount);
     const guardian = payer;
     const needsReference = NEEDS_REFERENCE.includes(method) && receivedAmount > 0 && !reference.trim();
     const overpaidByCard = balance < 0 && method !== PaymentMethod.CASH;
+    // Con una inscripción de fecha anterior los períodos empiezan antes que los consultados hoy
+    const backdatedEnrollment = enrolling && date !== today();
+
+    /** Otro cobro avanzó los períodos: se vuelven a consultar para que el cajero revise qué se paga. */
+    const reloadPeriods = async () => {
+        const requestedFor = student!.id;
+        setStep("CONCEPTS");
+        void queryClient.invalidateQueries({queryKey: queryKeys.invoices.open(requestedFor)});
+        const periodic = cart.filter((line) => line.upcoming);
+        try {
+            const lists = await Promise.all(periodic.map((line) => invoiceService.upcoming(requestedFor, line.productId)));
+            if (studentId.current !== requestedFor) return;
+            const fresh = new Map(periodic.map((line, index) => [line.key, lists[index]]));
+            setCart((current) => current.flatMap((line) => {
+                const upcoming = fresh.get(line.key);
+                if (!upcoming) return [line];
+                return upcoming.length ? [{...line, upcoming, quantity: Math.min(line.quantity, upcoming.length)}] : [];
+            }));
+            setReceived(null);
+        } catch {
+            toast.error("No se pudieron actualizar los períodos. Quita el concepto y agrégalo de nuevo.");
+        }
+    };
 
     const checkout = useMutation({
         mutationFn: () => ReceiptService.instance.checkout({
             studentId: student!.id, guardianId: payer!.id, method, date,
             reference: reference.trim() || undefined, notes: notes.trim() || undefined,
             discount: discountAmount || undefined,
-            items: cart.map((line) => ({productId: line.productId, quantity: line.quantity})),
+            items: cart.map((line) => ({
+                productId: line.productId, quantity: line.quantity,
+                firstChargeDate: backdatedEnrollment ? undefined : line.upcoming?.[0]?.date,
+            })),
             invoiceIds: openInvoices.filter((invoice) => pending.includes(invoice.id)).map((invoice) => invoice.id),
             enrollCourseId: notEnrolled && enrollCourse ? enrollCourse.id : undefined,
             received: receivedAmount,
@@ -174,7 +222,10 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
             [queryKeys.invoices.all, queryKeys.payments.all, queryKeys.accounts.all, queryKeys.enrollments.all]
                 .forEach((queryKey) => void queryClient.invalidateQueries({queryKey}));
         },
-        onError: (error) => toast.error((error as {message?: string})?.message ?? "No se pudo registrar el pago."),
+        onError: (error) => {
+            toast.error(apiErrorMessage(error, "No se pudo registrar el pago."));
+            if (apiErrorCode(error) === "CHARGE_PERIOD_CHANGED") void reloadPeriods();
+        },
     });
 
     const reset = () => {
@@ -233,7 +284,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
             toast.info(`${product.name} no tiene precio. Configúralo en Conceptos de pago.`);
             return;
         }
-        const existing = cart.find((line) => line.productId === id && line.unitPrice === amount);
+        const existing = cart.find((line) => line.productId === id);
         if (isPeriodic(product)) {
             if (existing?.upcoming) return changePeriods(existing, existing.quantity + 1);
             let upcoming: UpcomingCharge[];
@@ -245,7 +296,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                 return;
             }
             if (upcoming.length === 0) {
-                toast.info(`${product.name} ya está cobrado hasta el final del año escolar.`);
+                toast.info(notEnrolled
+                    ? `No hay períodos de ${product.name} por cobrar. Si el estudiante vuelve tras un retiro, inscríbelo primero y cóbralo aparte.`
+                    : `${product.name} ya está cobrado hasta el final del año escolar.`);
                 return;
             }
             setCart((current) => [...current, {key: `${id}-${Date.now()}`, productId: id, name: product.name, quantity: 1, unitPrice: amount, upcoming}]);
@@ -320,6 +373,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
         if (target === "CONCEPTS") return true;
         // Sin inscripción, el curso se elige en Conceptos y la inscripción entra como primera línea
         if (notEnrolled && !enrollCourse) return false;
+        if (enrolling && (!enrollmentPreview || enrollmentPreview.problems.length > 0)) return false;
+        if (cart.length > 0 && !settingsReady) return false;
         // Una inscripción sin costo se puede registrar aunque el total sea 0
         return (total > 0 || enrolling) && !needsReference && !overpaidByCard;
     };
@@ -390,6 +445,11 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                             {discountAmount > 0 && (
                                 <div className="flex justify-between gap-3" style={{color: "var(--success)"}}>
                                     <span>Descuento</span><span>−{money.format(discountAmount)}</span>
+                                </div>
+                            )}
+                            {sale.tax > 0 && (
+                                <div className="flex justify-between gap-3" style={{color: "var(--text-secondary)"}}>
+                                    <span>ITBIS</span><span>{money.format(sale.tax)}</span>
                                 </div>
                             )}
                         </div>
@@ -740,7 +800,7 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                             </label>
                                                         ) : null}
                                                         <div><Label>Fecha</Label>
-                                                            <DatePicker value={date} max={today()} onChange={setDate}/>
+                                                            <DatePicker value={date} min={oneYearAgo()} max={today()} onChange={setDate}/>
                                                         </div>
                                                     </div>
                                                     {overpaidByCard && (
@@ -763,7 +823,8 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
                                                 <ul className="space-y-2 text-sm" style={{color: "var(--text-secondary)"}}>
                                                     <li><i className="fa fa-id-card me-2"/>{student?.name}{guardian && ` · paga ${guardian.firstname} ${guardian.lastname}`}</li>
                                                     {notEnrolled && enrollCourse && <li><i className="fa fa-user-check me-2"/>Se inscribe en {[enrollCourse.name, enrollCourse.division].filter(Boolean).join(" ")} con {standing?.conceptName} {enrollmentAmount > 0 ? `por ${money.format(enrollmentAmount)}` : "sin costo"}.</li>}
-                                                    {cart.length > 0 && <li><i className="fa fa-file-invoice-dollar me-2"/>Se crea una factura por {money.format(subtotal - discountAmount)} con {cart.length} {cart.length === 1 ? "concepto" : "conceptos"}{discountAmount > 0 && ` (descuento ${money.format(discountAmount)})`}.</li>}
+                                                    {cart.length > 0 && <li><i className="fa fa-file-invoice-dollar me-2"/>Se crea una factura por {money.format(sale.total)} con {cart.length} {cart.length === 1 ? "concepto" : "conceptos"}{discountAmount > 0 && ` (descuento ${money.format(discountAmount)})`}{sale.tax > 0 && `, ITBIS incluido ${money.format(sale.tax)}`}.</li>}
+                                                    {backdatedEnrollment && cart.some((line) => line.upcoming) && <li><i className="fa fa-calendar me-2"/>Con la inscripción fechada antes de hoy, los períodos se cobran desde esa fecha.</li>}
                                                     {pending.length > 0 && <li><i className="fa fa-clock-rotate-left me-2"/>Se pagan {pending.length} {pending.length === 1 ? "factura pendiente" : "facturas pendientes"} por {money.format(pendingTotal)}.</li>}
                                                     <li><i className={`fa ${PaymentMethodIcon[method]} me-2`}/>{receivedAmount > 0 ? `Se reciben ${money.format(receivedAmount)} en ${PaymentMethodLabel[method].toLowerCase()}.` : total === 0 ? "No hay nada que cobrar." : "No se recibe dinero: todo queda pendiente."}</li>
                                                     {balance > 0 && receivedAmount > 0 && <li style={{color: "var(--warning)"}}><i className="fa fa-hourglass-half me-2"/>Quedan {money.format(balance)} pendientes.</li>}
@@ -803,6 +864,9 @@ export const RegisterPaymentModal = ({isOpen, onClose, student: initialStudent, 
 
                         <footer className="flex items-center justify-end gap-3 border-t px-5 py-3 lg:px-6"
                                 style={{borderColor: "var(--border-soft)", background: "var(--surface)"}}>
+                            {step !== "STUDENT" && cart.length > 0 && !settingsReady && (
+                                <span className="me-auto text-xs" style={{color: "var(--danger)"}}>No se cargaron los ajustes de facturación; sin ellos no se puede calcular el ITBIS.</span>
+                            )}
                             {step === "GUARDIAN" && !payer && (
                                 <span className="me-auto text-xs" style={{color: "var(--text-tertiary)"}}>Agrega o elige el representante que paga para continuar.</span>
                             )}
