@@ -114,7 +114,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
     const max = Number(values.maxPerStudent);
     const datesValid = !values.startDate || !values.endDate || values.endDate >= values.startDate;
     const valid = Boolean(values.name.trim() && values.categoryId && values.taxCategoryId)
-        && (editing || (values.price !== "" && price >= 0 && price <= MAX_PRICE))
+        && (editing || (price > 0 && price <= MAX_PRICE))
         && (!values.recurring || (Number.isInteger(day) && day >= 1 && day <= 28))
         && (values.limitMode !== "custom" || (Number.isInteger(max) && max >= 1))
         && datesValid;
@@ -192,6 +192,7 @@ export const ProductForm = ({product, onDone, onSaved}: {
                                 <span className="form-label">Precio *</span>
                                 <input className="input input-sm" type="number" min={0} max={MAX_PRICE} step="0.01" value={values.price}
                                        onChange={(event) => set("price", event.target.value)} placeholder="0.00"/>
+                                {values.price !== "" && !(price > 0) && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">El precio debe ser mayor que cero.</span>}
                                 {price > MAX_PRICE && <span role="alert" className="mt-1 block text-xs text-[var(--danger)]">{MAX_PRICE_MESSAGE}</span>}
                             </label>
                         )}

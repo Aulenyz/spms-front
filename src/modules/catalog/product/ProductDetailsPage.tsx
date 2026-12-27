@@ -140,6 +140,11 @@ export const ProductDetailsPage = () => {
             return;
         }
 
+        if (price === Number(product.price)) {
+            toast.info("Es el mismo precio que ya tiene; no hay cambios que guardar.");
+            return;
+        }
+
         setSavingPrice(true);
         try {
             const updated = await productService.updatePrice(product.id, {
