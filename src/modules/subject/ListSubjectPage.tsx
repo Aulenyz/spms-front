@@ -93,9 +93,8 @@ export const ListSubjectPage = () => {
                 eyebrow="Gestión académica"
                 title="Materias"
                 description="Consulta materias por nombre, código o descripción y controla su estado."
+                actions={<SubjectBreadcrumb onCreate={() => setShowCreate(true)}/>}
             />
-
-            <SubjectBreadcrumb onCreate={() => setShowCreate(true)}/>
 
             <DataTableCard
                 title="Listado"

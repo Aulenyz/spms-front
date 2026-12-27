@@ -45,11 +45,11 @@ export const ListTaxPage = () => {
     return (
         <div className="space-y-4">
             <PageHeader title="Impuestos"
-                        description="Los impuestos que se aplican a cada concepto de pago. La educación suele estar exenta de ITBIS."/>
-            <DetailSection title="Impuestos registrados" description="Los que tienen candado son del sistema: solo se les puede cambiar el nombre." flush
-                           actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(null)}>
-                               <i className="fa fa-plus"/>Nuevo impuesto
-                           </button>}>
+                        description="Los impuestos que se aplican a cada concepto de pago. La educación suele estar exenta de ITBIS."
+                        actions={canEdit && <button type="button" className="btn btn-sm btn-primary" onClick={() => setEditing(null)}>
+                            <i className="fa fa-plus"/>Nuevo impuesto
+                        </button>}/>
+            <DetailSection title="Impuestos registrados" description="Los que tienen candado son del sistema: solo se les puede cambiar el nombre." flush>
                 <LoadingContent loading={taxesQuery.isLoading} className="py-10">
                     {taxesQuery.isError && !taxesQuery.data ? (
                         <LoadError title="No se pudieron cargar los impuestos" error={taxesQuery.error} onRetry={() => void taxesQuery.refetch()}/>
