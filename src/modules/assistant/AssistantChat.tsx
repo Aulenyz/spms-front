@@ -48,8 +48,8 @@ export const AssistantChat = () => {
         }
     };
 
-    // En Dashboard IA la conversación ya ocupa la pantalla
-    if (!statusQuery.data?.enabled || pathname.startsWith("/dashboard-ia")) return null;
+    // En la pantalla de Aula IA la conversación ya ocupa todo
+    if (!statusQuery.data?.enabled || pathname.startsWith("/aula-ia")) return null;
 
     return (
         <div className="no-print fixed bottom-5 right-5 z-sidebar flex flex-col items-end gap-3">

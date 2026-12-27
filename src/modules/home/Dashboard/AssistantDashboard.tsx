@@ -140,7 +140,7 @@ const RangedConversation = ({filters}: {filters: DashboardFilters}) => {
     return <Conversation range={range.span} tags={filters.tags} filter={<RangeFilter range={range}/>}/>;
 };
 
-/** Dashboard IA: preguntas y comparativos en lenguaje corriente, con las gráficas dibujadas al momento. */
+/** Aula IA: preguntas y comparativos en lenguaje corriente, con las gráficas dibujadas al momento. */
 export const AssistantDashboard = () => {
     const {hasAuthority} = useAuthContext();
     const status = useAssistantStatus();
@@ -151,7 +151,7 @@ export const AssistantDashboard = () => {
 
     return (
         <>
-            <h1 className="sr-only">Dashboard IA</h1>
+            <h1 className="sr-only">Aula IA</h1>
             {status.isPending || (filtered && filtersQuery.isPending) ? <SkeletonRows rows={3}/>
                 : status.isError ? (
                     <LoadError title="No se pudo cargar el asistente" error={status.error} onRetry={() => void status.refetch()}/>

@@ -55,7 +55,7 @@ export const AppRouting = () => {
             <Route path="/" element={<MainLayout/>}>
                 <Route path="home/*" element={<HomeRouting/>}/>
                 <Route path="dashboard" element={<RequireAuthority authority={AuthorityKey.DASHBOARD_VIEW}><DashboardPage/></RequireAuthority>}/>
-                <Route path="dashboard-ia" element={<RequireAuthority authority={AuthorityKey.ASSISTANT_USE}><AssistantDashboardPage/></RequireAuthority>}/>
+                <Route path="aula-ia" element={<RequireAuthority authority={AuthorityKey.ASSISTANT_USE}><AssistantDashboardPage/></RequireAuthority>}/>
                 <Route path="students/*" element={<RequireAuthority authority={AuthorityKey.STUDENTS_VIEW}><StudentRouting/></RequireAuthority>}/>
                 <Route path="enrollments/*" element={<RequireAuthority authority={AuthorityKey.ENROLLMENTS_VIEW}><EnrollmentRouting/></RequireAuthority>}/>
                 <Route path="payments/*" element={<RequireAuthority authority={AuthorityKey.PAYMENTS_VIEW}><ReceiptRouting/></RequireAuthority>}/>

@@ -38,9 +38,9 @@ export const navigationSections: NavigationSection[] = [
                 authority: AuthorityKey.DASHBOARD_VIEW,
             },
             {
-                label: "Dashboard IA",
+                label: "Aula IA",
                 icon: "fa-wand-magic-sparkles",
-                to: "/dashboard-ia",
+                to: "/aula-ia",
                 authority: AuthorityKey.ASSISTANT_USE,
                 feature: "assistant",
             },

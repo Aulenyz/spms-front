@@ -29,24 +29,26 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
     });
     const setEntries = (update: (current: Entry[]) => Entry[]) => queryClient.setQueryData<Entry[]>(key, (current) => update(current ?? []));
 
+    // Una respuesta tardía solo entra si su pregunta sigue en la conversación: no tras borrarla, salir o cambiar de colegio
+    const answer = (history: Entry[], entry: Entry) => setEntries((current) =>
+        current.some(({id}) => id === history[history.length - 1]?.id) ? [...current, entry] : current);
+
     const send = useMutation({
         mutationKey: key,
-        mutationFn: (history: Entry[]) => AssistantService.instance.chat(
+        mutationFn: ({history, range}: {history: Entry[]; range?: {from: string; to: string}}) => AssistantService.instance.chat(
             history.filter((entry) => !entry.failed).slice(-MAX_HISTORY).map(({role, content}) => ({role, content: content.slice(0, MAX_LENGTH)})), range),
-        onSuccess: (reply) => setEntries((current) => [...current, {
+        onSuccess: (reply, {history}) => answer(history, {
             id: Date.now(), role: "assistant", content: reply.reply,
             drafts: reply.drafts, charts: reply.charts, draftStates: reply.drafts.map(() => ({status: "pending"})),
-        }]),
-        onError: (error) => {
+        }),
+        onError: (error, {history}) => {
             const notice = describeAiError(error, "No pude responder. Intenta de nuevo.");
             // Con la IA apagada el asistente desaparece sin esperar a recargar la página.
             if (notice.code === "AI_DISABLED") {
                 queryClient.setQueryData<AssistantStatus>(ASSISTANT_STATUS_KEY, {enabled: false, providers: []});
                 return;
             }
-            setEntries((current) => [...current, {
-                id: Date.now(), role: "assistant", failed: true, retryable: notice.retryable, content: notice.message,
-            }]);
+            answer(history, {id: Date.now(), role: "assistant", failed: true, retryable: notice.retryable, content: notice.message});
         },
     });
     // La respuesta puede llegar después de salir de la pantalla y volver
@@ -57,7 +59,7 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         if (!content || pending) return false;
         const next: Entry[] = [...entries, {id: Date.now(), role: "user", content}];
         setEntries(() => next);
-        send.mutate(next);
+        send.mutate({history: next, range});
         return true;
     };
 
@@ -66,7 +68,7 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
         if (pending) return;
         const history = entries.filter((entry) => !entry.failed);
         setEntries(() => history);
-        send.mutate(history);
+        send.mutate({history, range});
     };
 
     const reset = () => setEntries(() => []);
