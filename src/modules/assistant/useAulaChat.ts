@@ -4,6 +4,7 @@ import {ReceiptService} from "../../services/billing/BillingService.ts";
 import {queryKeys} from "../../app/query/queryKeys.ts";
 import {useCompany} from "../../contexts/CompanyContext.tsx";
 import {describeAiError} from "./aiErrors.ts";
+import {refreshHistory} from "./historyCache.ts";
 import {ASSISTANT_STATUS_KEY} from "./useAiAssistant.ts";
 
 export type DraftState = {status: "pending" | "saving" | "done" | "discarded" | "error"; receiptId?: number; receiptNumber?: string; error?: string};
@@ -13,8 +14,6 @@ export type Entry = ChatMessage & {
     /** Venía del historial y había dejado un pago por confirmar, que no se guarda. */
     unkeptDraft?: boolean;
 };
-
-export const conversationsKey = (rnc: string | undefined) => ["assistant", "conversations", rnc] as const;
 
 const MAX_HISTORY = 30;
 const MAX_LENGTH = 4000;
@@ -55,7 +54,7 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
                 id: Date.now(), role: "assistant", content: reply.reply, conversationId: reply.conversationId,
                 drafts: reply.drafts, charts: reply.charts, draftStates: reply.drafts.map(() => ({status: "pending"})),
             });
-            if (kept) void queryClient.invalidateQueries({queryKey: conversationsKey(rnc)});
+            if (kept) void refreshHistory(queryClient, rnc);
         },
         onError: (error, {history}) => {
             const notice = describeAiError(error, "No pude responder. Intenta de nuevo.");
@@ -89,11 +88,16 @@ export const useAulaChat = (name: "bubble" | "dashboard", range?: {from: string;
 
     const reset = () => setEntries(() => []);
 
-    /** Muestra una conversación del historial para seguirla. */
-    const open = (conversation: Conversation) => setEntries(() => conversation.entries.map((entry, index) => ({
-        id: -1 - index, role: entry.role, content: entry.content, charts: entry.charts ?? undefined,
-        unkeptDraft: entry.draft, conversationId: conversation.id,
-    })));
+    /**
+     * Muestra una conversación del historial para seguirla. `seen` es lo último que había a la vista al pedirla: si ya
+     * hay otra cosa (una pregunta nueva mientras cargaba), no se pisa.
+     */
+    const open = (conversation: Conversation, seen?: Entry) => setEntries((current) => current[current.length - 1]?.id !== seen?.id
+        ? current
+        : conversation.entries.map((entry, index) => ({
+            id: -(conversation.id * 1000 + index), role: entry.role, content: entry.content, charts: entry.charts ?? undefined,
+            unkeptDraft: entry.draft, conversationId: conversation.id,
+        })));
     // Con un pago registrándose no se cambia de conversación: su resultado se perdería de vista
     const saving = entries.some((entry) => entry.draftStates?.some((state) => state.status === "saving"));
 

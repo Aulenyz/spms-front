@@ -48,6 +48,12 @@ export interface ConversationSummary {
     expiresAt: string;
 }
 
+/** Un tramo de la lista, de la más reciente hacia atrás; `last` indica que no quedan más antiguas. */
+export interface ConversationPage {
+    content: ConversationSummary[];
+    last: boolean;
+}
+
 export interface Conversation {
     id: number;
     title: string;
@@ -117,8 +123,9 @@ export class AssistantService extends BaseService<ChatReply> {
         return this.post<ChatReply>("/chat", {messages, range, keep: history ? true : undefined, conversationId: history?.conversationId});
     }
 
-    conversations(): Promise<ConversationSummary[]> {
-        return this.get<ConversationSummary[]>("/conversations");
+    /** `before` es la última conversación ya recibida; sin ella, la primera página. */
+    conversations(before?: ConversationSummary): Promise<ConversationPage> {
+        return this.get<ConversationPage>("/conversations", {beforeAt: before?.updatedAt, beforeId: before?.id});
     }
 
     conversation(id: number): Promise<Conversation> {

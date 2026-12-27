@@ -534,6 +534,17 @@
         padding: 1rem;
     }
 
+    /* Menú lateral derecho de una pantalla (el historial de Aula IA): de arriba abajo, sin tapar la página */
+    .app-side-panel {
+        @apply fixed bottom-0 right-0 top-0 z-30 flex w-72 flex-col gap-3 border-l p-4;
+        border-color: var(--border-soft);
+        background: var(--surface);
+    }
+
+    body:has(.app-side-panel) .app-shell-main {
+        padding-right: 18rem;
+    }
+
     .app-shell-content-inner {
         @apply mx-auto w-full max-w-[1480px] space-y-4 pb-4;
     }

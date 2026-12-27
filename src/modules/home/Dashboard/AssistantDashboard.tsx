@@ -1,6 +1,9 @@
-import {FormEvent, KeyboardEvent, useEffect, useRef, useState} from "react";
+import {FormEvent, KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore} from "react";
+import {createPortal} from "react-dom";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {currentTone} from "../../../components/overlay/currentTone.ts";
 import {Drawer} from "../../../components/overlay/Drawer.tsx";
+import {IconButton} from "../../../components/ui/Button.tsx";
 import {LoadError} from "../../../components/ui/feedback/LoadError.tsx";
 import {EmptyState} from "../../../components/ui/feedback/EmptyState.tsx";
 import {SkeletonRows} from "../../../components/ui/Skeleton.tsx";
@@ -8,14 +11,17 @@ import {useAuthContext} from "../../../contexts/AuthContext.tsx";
 import {useCompany} from "../../../contexts/CompanyContext.tsx";
 import {DashboardChart, DashboardTag, DateSpan, defaultPeriod, spanText} from "../../../domain/dashboard/Dashboard.ts";
 import {AuthorityKey} from "../../../domain/model/user/authorities.ts";
+import {StorageItem} from "../../../domain/types/StorageItem.ts";
 import {AssistantChart, AssistantService} from "../../../services/assistant/AssistantService.ts";
-import {apiErrorMessage} from "../../../utils/apiError.ts";
+import {apiErrorMessage, isNotFound} from "../../../utils/apiError.ts";
+import {LocalStorage} from "../../../utils/LocalStorage.ts";
 import {notifyError} from "../../../utils/notify.ts";
 import {AulaLogo} from "../../assistant/AulaLogo.tsx";
 import {ChatEntries} from "../../assistant/ChatEntries.tsx";
 import {ConversationHistory} from "../../assistant/ConversationHistory.tsx";
 import {useAssistantStatus} from "../../assistant/useAiAssistant.ts";
-import {conversationsKey, useAulaChat} from "../../assistant/useAulaChat.ts";
+import {dropFromHistory} from "../../assistant/historyCache.ts";
+import {useAulaChat} from "../../assistant/useAulaChat.ts";
 import {ChartCard} from "./ChartCard.tsx";
 import {useDashboardFilters} from "./useDashboard.ts";
 
@@ -43,6 +49,18 @@ const toDashboardChart = (chart: AssistantChart): DashboardChart => ({
     series: chart.series,
 });
 
+const WIDE_SCREEN = "(min-width: 1280px)";
+
+/** En pantallas anchas el historial es un menú al lado; montar una sola vista evita pedir lo que no se ve. */
+const useWideScreen = () => useSyncExternalStore(
+    (notify) => {
+        const media = window.matchMedia(WIDE_SCREEN);
+        media.addEventListener("change", notify);
+        return () => media.removeEventListener("change", notify);
+    },
+    () => window.matchMedia(WIDE_SCREEN).matches,
+);
+
 /** La conversación y su historial. `period` es el período escolar actual, al que se refiere lo que no diga fechas. */
 const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}) => {
     const {current} = useAuthContext();
@@ -50,13 +68,23 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     const queryClient = useQueryClient();
     const firstName = current?.info?.firstname?.trim().split(/\s+/)[0];
     const chat = useAulaChat("dashboard", period);
-    const [showHistory, setShowHistory] = useState(false);
+    const wide = useWideScreen();
+    // El menú del historial abre al lado y se recuerda cómo quedó; el panel del teléfono empieza siempre cerrado
+    const [docked, setDocked] = useState(() => !LocalStorage.getOr(StorageItem.AssistantHistoryClosed, false));
+    const [showDrawer, setShowDrawer] = useState(false);
+    const historyOpen = wide ? docked : showDrawer;
+    const showHistory = (open: boolean) => {
+        if (!wide) return setShowDrawer(open);
+        setDocked(open);
+        LocalStorage.set(StorageItem.AssistantHistoryClosed, !open);
+    };
     const opening = useMutation({
         mutationFn: (id: number) => AssistantService.instance.conversation(id),
-        onSuccess: chat.open,
-        onError: (error) => {
+        onMutate: () => chat.entries[chat.entries.length - 1],
+        onSuccess: (conversation, _, seen) => chat.open(conversation, seen),
+        onError: (error, id) => {
             notifyError(apiErrorMessage(error, "No se pudo abrir la conversación."));
-            void queryClient.invalidateQueries({queryKey: conversationsKey(rnc)});
+            if (isNotFound(error)) dropFromHistory(queryClient, rnc, id);
         },
     });
     const busy = chat.pending || chat.saving || opening.isPending;
@@ -75,7 +103,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     };
 
     const openConversation = (id: number) => {
-        setShowHistory(false);
+        setShowDrawer(false);
         // La que está a la vista no se vuelve a cargar: conserva sus pagos por confirmar
         if (id !== chat.conversationId) opening.mutate(id);
     };
@@ -98,8 +126,8 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
     };
 
     return (
-        <div className="mx-auto flex w-full max-w-[1200px] items-stretch gap-4">
-            <div className="mx-auto flex min-h-[calc(100vh-200px)] w-full min-w-0 max-w-4xl flex-1 flex-col gap-4">
+        <>
+            <div className="mx-auto flex min-h-[calc(100vh-200px)] w-full max-w-4xl flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold" style={{color: "var(--text-secondary)"}}>
                         {period && <>Período actual: {spanText(period)}</>}
@@ -110,7 +138,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                                 <i className="fa fa-rotate-left" aria-hidden="true"/>Nueva conversación
                             </button>
                         )}
-                        <button type="button" className="btn btn-sm xl:hidden" onClick={() => setShowHistory(true)}>
+                        <button type="button" className="btn btn-sm" aria-expanded={historyOpen} onClick={() => showHistory(!historyOpen)}>
                             <i className="fa fa-clock-rotate-left" aria-hidden="true"/>Historial
                         </button>
                     </div>
@@ -146,7 +174,7 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                 )}
 
                 <div ref={listRef} className="space-y-4 text-sm leading-6 [&_[data-role=user]]:scroll-mt-24" aria-live="polite">
-                    <ChatEntries chat={chat} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
+                    <ChatEntries chat={chat} locked={opening.isPending} renderChart={(chart) => chart.labels.length > 0 && <ChartCard chart={toDashboardChart(chart)}/>}/>
                 </div>
 
                 <div className="sticky bottom-3 z-10 mt-auto rounded-[22px] border border-line bg-surface p-2 shadow-soft">
@@ -164,14 +192,18 @@ const Conversation = ({period, tags}: {period?: DateSpan; tags?: DashboardTag[]}
                     </p>
                 </div>
             </div>
-            <aside aria-label="Historial" className="hidden w-72 shrink-0 xl:block">
-                <div className="surface-card sticky top-24 flex max-h-[calc(100vh-130px)] flex-col gap-3 p-3">
-                    <h2 className="text-sm font-extrabold" style={{color: "var(--text-primary)"}}>Historial</h2>
+            {wide ? docked && createPortal(
+                // Fuera del contenido para ocupar la ventana de arriba abajo; la página le deja sitio (ver index.css)
+                <aside aria-label="Historial" data-tone={currentTone()} className="app-side-panel">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-base font-extrabold" style={{color: "var(--text-primary)"}}>Historial</h2>
+                        <IconButton icon="fa-xmark" size="sm" label="Cerrar historial" onClick={() => showHistory(false)}/>
+                    </div>
                     {history}
-                </div>
-            </aside>
-            <Drawer open={showHistory} onOpenChange={setShowHistory} title="Historial" className="w-[360px]">{history}</Drawer>
-        </div>
+                </aside>,
+                document.body,
+            ) : <Drawer open={showDrawer} onOpenChange={setShowDrawer} title="Historial" className="w-[360px]">{history}</Drawer>}
+        </>
     );
 };
 

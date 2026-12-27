@@ -49,7 +49,12 @@ const RichText = ({text}: {text: string}) => {
 };
 
 /** Los mensajes de una conversación, con sus gráficas y los pagos que Aula dejó por confirmar. */
-export const ChatEntries = ({chat, renderChart}: {chat: ReturnType<typeof useAulaChat>; renderChart: (chart: AssistantChart) => ReactNode}) => {
+export const ChatEntries = ({chat, renderChart, locked}: {
+    chat: ReturnType<typeof useAulaChat>;
+    renderChart: (chart: AssistantChart) => ReactNode;
+    /** Mientras se abre otra conversación no se actúa sobre la que está a la vista. */
+    locked?: boolean;
+}) => {
     const {entries} = chat;
     return (
         <>
@@ -60,7 +65,7 @@ export const ChatEntries = ({chat, renderChart}: {chat: ReturnType<typeof useAul
                         {entry.role === "user" ? <p className="whitespace-pre-wrap">{entry.content}</p> : <RichText text={entry.content}/>}
                     </div>
                     {entry.failed && entry.retryable && entry === entries[entries.length - 1] && (
-                        <button type="button" className="btn btn-xs" onClick={chat.retry} disabled={chat.pending}>
+                        <button type="button" className="btn btn-xs" onClick={chat.retry} disabled={chat.pending || locked}>
                             <i className="fa fa-rotate-right me-1" aria-hidden="true"/>Reintentar
                         </button>
                     )}
@@ -102,9 +107,9 @@ export const ChatEntries = ({chat, renderChart}: {chat: ReturnType<typeof useAul
                                     ) : (
                                         <>
                                             {state.status === "error" && <span className="me-auto text-xs" style={{color: "var(--danger)"}}>{state.error}</span>}
-                                            <button type="button" className="btn btn-xs" disabled={state.status === "saving"}
+                                            <button type="button" className="btn btn-xs" disabled={locked || state.status === "saving"}
                                                     onClick={() => chat.updateDraft(entry.id, index, {status: "discarded"})}>Descartar</button>
-                                            <button type="button" className="btn btn-xs btn-primary" disabled={state.status === "saving"}
+                                            <button type="button" className="btn btn-xs btn-primary" disabled={locked || state.status === "saving"}
                                                     onClick={() => void chat.confirmDraft(entry.id, index, draft)}>
                                                 {state.status === "saving" ? <i className="fa fa-spinner fa-spin"/> : <i className="fa fa-check"/>}
                                                 Confirmar pago
