@@ -1,9 +1,6 @@
-import {lazy, Suspense, useEffect, useState} from "react";
+import {useEffect, useState} from "react";
 import {sessionChange} from "../../services/BaseService.ts";
-
-const SessionChangedDialog = lazy(() => import("./SessionChangedDialog.tsx")
-    .then((module) => ({default: module.SessionChangedDialog}))
-    .catch(() => ({default: () => <p role="alert" className="fixed inset-x-0 top-0 z-toast bg-surface p-3 text-center text-status-danger">La sesión cambió en otra pestaña. Recarga la página.</p>})));
+import type {SessionChangedDialog} from "./SessionChangedDialog.tsx";
 
 /**
  * Bloquea la pestaña cuando en otra se cambia de colegio, se cierra la sesión o entra otro usuario. No recarga sola
@@ -11,8 +8,14 @@ const SessionChangedDialog = lazy(() => import("./SessionChangedDialog.tsx")
  */
 export const SessionChangeGate = () => {
     const [change, setChange] = useState(sessionChange);
+    const [Dialog, setDialog] = useState<typeof SessionChangedDialog>();
 
     useEffect(() => {
+        // El aviso se descarga al abrir la página: pedirlo cuando cambia la sesión, sin red o tras publicar una
+        // versión, la recargaría y se perdería lo escrito
+        import("./SessionChangedDialog.tsx")
+            .then((module) => setDialog(() => module.SessionChangedDialog))
+            .catch(() => undefined);
         const check = () => setChange(sessionChange());
         window.addEventListener("storage", check);
         // Una página restaurada con «atrás» no recibió los eventos ocurridos mientras estaba guardada.
@@ -23,10 +26,5 @@ export const SessionChangeGate = () => {
         };
     }, []);
 
-    if (!change) return null;
-    return (
-        <Suspense fallback={null}>
-            <SessionChangedDialog change={change}/>
-        </Suspense>
-    );
+    return change && Dialog ? <Dialog change={change}/> : null;
 };

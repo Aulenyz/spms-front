@@ -7,7 +7,7 @@ import {State, VOID} from '../domain/types/steoreotype.ts';
 import {LocalStorage} from '../utils/LocalStorage.ts';
 import {StorageItem} from '../domain/types/StorageItem.ts';
 import {AuthService} from "../services/auth/AuthService.ts";
-import {BaseService, readCompanyId, sessionChange} from "../services/BaseService.ts";
+import {adoptTabSession, assertTabSession, BaseService, readCompanyId, sessionChange} from "../services/BaseService.ts";
 import {TokenInfo} from "../domain/model/auth/Token.ts";
 import {useCompany} from "./CompanyContext.tsx";
 import {resolveErrorPath} from "../modules/errors/resolveErrorPath.ts";
@@ -103,6 +103,7 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
         if (validatedToken.current === storedToken) return;
         validatedToken.current = storedToken;
         setValidating(true);
+        adoptTabSession();
 
         authService.currentUser().then(async (user): Promise<void> => {
             setCurrent(user);
@@ -170,6 +171,8 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
 
     const switchOrganization = useCallback(async (organizationId: string): Promise<TokenInfo> => {
         await queryClient.cancelQueries();
+        // Elegir colegio escribe en el almacenamiento común: con la sesión cambiada en otra pestaña, no se toca
+        assertTabSession();
         const previousId = readCompanyId();
         setRnc(organizationId);
         let refreshed: TokenInfo;
@@ -203,6 +206,11 @@ export const AuthProvider: FC<AuthProviderParam> = ({children}: AuthProviderPara
     }, [authorities]);
 
     const logout = useCallback((): void => {
+        // La sesión guardada ya es la de otra pestaña: esta solo se vuelve a cargar, sin borrarle nada
+        if (sessionChange()) {
+            window.location.reload();
+            return;
+        }
         authService.logout();
         clearRnc();
         queryClient.clear();

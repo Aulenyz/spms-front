@@ -206,6 +206,17 @@ export const bindTabSession = (): void => {
 };
 bindTabSession();
 
+/** Una pestaña que aún no tenía sesión hace suya la que va a usar. */
+export const adoptTabSession = (): void => {
+    if (!tabUser) bindTabSession();
+};
+
+/** La sesión guardada es de un usuario que esta pestaña no conoce: no le toca cerrarla. */
+export const openedElsewhere = (): boolean => {
+    const user: Nullable<string> = readStoredToken()?.info?.id;
+    return !!user && user !== tabUser;
+};
+
 export type SessionChange = 'signed-out' | 'user' | 'company';
 
 /** Qué cambió en otra pestaña respecto a la sesión de esta, si algo cambió. */

@@ -28,6 +28,8 @@ export const queryClient = new QueryClient({
         queries: {
             staleTime: 30_000,
             refetchOnWindowFocus: false,
+            // Con la sesión cambiada en otra pestaña la petición fallaría y la pantalla cambiaría los datos por el error
+            refetchOnReconnect: () => !sessionChange(),
             // Un reintento solo para fallos de red/5xx; nunca para errores 4xx.
             retry: (failureCount, error) => {
                 const status = statusOf(error);

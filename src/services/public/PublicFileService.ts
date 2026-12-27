@@ -1,5 +1,5 @@
 import {channelHeaders, environment} from "../../environment/environment.ts";
-import {readStoredToken} from "../BaseService.ts";
+import {assertTabSession, readStoredToken} from "../BaseService.ts";
 import {responseError} from "./responseError.ts";
 
 type ResultResponse<T> = {
@@ -21,6 +21,7 @@ export class PublicFileService {
         const formData = new FormData();
         formData.append("file", file);
         if (invitationToken) formData.append("token", invitationToken);
+        else assertTabSession();
         const sessionToken = readStoredToken()?.token;
 
         try {
