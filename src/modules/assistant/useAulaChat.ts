@@ -38,6 +38,9 @@ export const useAulaChat = (range?: {from: string; to: string}) => {
     });
     const setEntries = (update: (current: Entry[]) => Entry[]) => queryClient.setQueryData<Entry[]>(key, (current) => update(current ?? []));
     const conversationId = entries.reduce<number | undefined>((id, entry) => entry.conversationId ?? id, undefined);
+    // Con un pago registrándose no se cambia de conversación: su resultado se perdería de vista
+    const registering = (current: Entry[]) => current.some((entry) => entry.draftStates?.some((state) => state.status === "saving"));
+    const openingKey = ["assistant", "opening", rnc] as const;
 
     // Una respuesta tardía solo entra si su pregunta sigue en la conversación: no tras borrarla, salir o cambiar de colegio
     const answer = (history: Entry[], entry: Entry) => setEntries((current) =>
@@ -71,15 +74,16 @@ export const useAulaChat = (range?: {from: string; to: string}) => {
 
     /**
      * Muestra una conversación del historial para seguirla. `seen` es lo último que había a la vista al pedirla: si ya
-     * hay otra cosa (una pregunta nueva mientras cargaba), no se pisa.
+     * hay otra cosa (una pregunta nueva mientras cargaba) o un pago registrándose, no se pisa.
      */
-    const open = (conversation: Conversation, seen?: Entry) => setEntries((current) => current[current.length - 1]?.id !== seen?.id
+    const open = (conversation: Conversation, seen?: Entry) => setEntries((current) => current[current.length - 1]?.id !== seen?.id || registering(current)
         ? current
         : conversation.entries.map((entry, index) => ({
             id: -(conversation.id * 1000 + index), role: entry.role, content: entry.content, charts: entry.charts ?? undefined,
             unkeptDraft: entry.draft, conversationId: conversation.id,
         })));
     const opening = useMutation({
+        mutationKey: openingKey,
         mutationFn: (id: number) => AssistantService.instance.conversation(id),
         onMutate: () => entries[entries.length - 1],
         onSuccess: (conversation, _, seen) => open(conversation, seen),
@@ -88,10 +92,12 @@ export const useAulaChat = (range?: {from: string; to: string}) => {
             if (isNotFound(error)) dropFromHistory(queryClient, rnc, id);
         },
     });
+    // La apertura se pidió quizá desde la otra vista (flotante o pantalla): las dos esperan
+    const loading = useIsMutating({mutationKey: openingKey}) > 0;
 
     const ask = (text: string) => {
         const content = text.trim();
-        if (!content || pending || opening.isPending) return false;
+        if (!content || pending || loading) return false;
         const next: Entry[] = [...entries, {id: Date.now(), role: "user", content}];
         setEntries(() => next);
         send.mutate({history: next, range, conversationId});
@@ -113,9 +119,6 @@ export const useAulaChat = (range?: {from: string; to: string}) => {
         if (id !== conversationId) opening.mutate(id);
     };
 
-    // Con un pago registrándose no se cambia de conversación: su resultado se perdería de vista
-    const saving = entries.some((entry) => entry.draftStates?.some((state) => state.status === "saving"));
-
     const updateDraft = (entryId: number, index: number, state: DraftState) => setEntries((current) => current.map((entry) =>
         entry.id === entryId ? {...entry, draftStates: entry.draftStates?.map((value, position) => position === index ? state : value)} : entry));
 
@@ -134,8 +137,7 @@ export const useAulaChat = (range?: {from: string; to: string}) => {
         }
     };
 
-    const loading = opening.isPending;
-    const busy = pending || saving || loading;
+    const busy = pending || loading || registering(entries);
 
     return {entries, conversationId, pending, loading, busy, ask, retry, reset, load, updateDraft, confirmDraft};
 };

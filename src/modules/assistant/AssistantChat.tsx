@@ -1,5 +1,7 @@
-import {FormEvent, KeyboardEvent, lazy, Suspense, useEffect, useRef, useState} from "react";
+import {FormEvent, KeyboardEvent, Suspense, useEffect, useRef, useState} from "react";
+import {flushSync} from "react-dom";
 import {useLocation} from "react-router-dom";
+import {lazyPage} from "../../app/routing/lazyPage.ts";
 import {SkeletonRows} from "../../components/ui/Skeleton.tsx";
 import {useAuthContext} from "../../contexts/AuthContext.tsx";
 import {AulaLogo} from "./AulaLogo.tsx";
@@ -10,7 +12,7 @@ import {useAulaChat} from "./useAulaChat.ts";
 import {ConnectAiPanel} from "./connector/ConnectAiPanel.tsx";
 
 // El menú de chats se descarga al abrirlo por primera vez
-const ConversationHistory = lazy(() => import("./ConversationHistory.tsx").then((module) => ({default: module.ConversationHistory})));
+const ConversationHistory = lazyPage(() => import("./ConversationHistory.tsx"), "ConversationHistory");
 
 /** Burbuja flotante con el asistente de la organización actual. */
 export const AssistantChat = () => {
@@ -36,6 +38,7 @@ export const AssistantChat = () => {
 
     useEffect(() => {
         if (open) inputRef.current?.focus();
+        else setMenu(false);
     }, [open]);
 
     useEffect(() => {
@@ -47,7 +50,8 @@ export const AssistantChat = () => {
     };
 
     const closeMenu = () => {
-        setMenu(false);
+        // Hasta que el menú no se quita, el cuadro de texto está inerte y no admite el foco
+        flushSync(() => setMenu(false));
         inputRef.current?.focus();
     };
 
@@ -104,48 +108,51 @@ export const AssistantChat = () => {
                     </header>
 
                     <div className="relative flex min-h-0 flex-1 flex-col">
-                        {view === "chat" && (
-                            <button type="button" onClick={() => setView("connect")}
-                                    className="flex items-center gap-2 border-b px-4 py-2 text-start text-xs font-semibold hover:bg-surface-soft"
-                                    style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}>
-                                <i className="fa fa-plug" style={{color: "var(--accent)"}} aria-hidden="true"/>
-                                <span className="min-w-0 flex-1">Usa Aula desde Claude, ChatGPT y otras IA</span>
-                                <span style={{color: "var(--accent)"}}>Conectar <i className="fa fa-arrow-right ms-1" aria-hidden="true"/></span>
-                            </button>
-                        )}
+                        {/* Con el menú abierto, lo que tapa no recibe el foco ni el teclado */}
+                        <div className="flex min-h-0 flex-1 flex-col" {...(menu && view === "chat" ? {inert: ""} : {})}>
+                            {view === "chat" && (
+                                <button type="button" onClick={() => setView("connect")}
+                                        className="flex items-center gap-2 border-b px-4 py-2 text-start text-xs font-semibold hover:bg-surface-soft"
+                                        style={{borderColor: "var(--border-soft)", color: "var(--text-secondary)"}}>
+                                    <i className="fa fa-plug" style={{color: "var(--accent)"}} aria-hidden="true"/>
+                                    <span className="min-w-0 flex-1">Usa Aula desde Claude, ChatGPT y otras IA</span>
+                                    <span style={{color: "var(--accent)"}}>Conectar <i className="fa fa-arrow-right ms-1" aria-hidden="true"/></span>
+                                </button>
+                            )}
 
-                        {view === "connect" && (
-                            <div className="flex-1 overflow-y-auto px-4 py-4"><ConnectAiPanel/></div>
-                        )}
+                            {view === "connect" && (
+                                <div className="flex-1 overflow-y-auto px-4 py-4"><ConnectAiPanel/></div>
+                            )}
 
-                        {view === "chat" && (
-                            <>
-                                <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
-                                    {entries.length === 0 && (
-                                        <div className="space-y-1">
-                                            <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
-                                                Hola{firstName && `, ${firstName}`}
-                                            </p>
-                                            <p style={{color: "var(--text-secondary)"}}>¿En qué te ayudo hoy?</p>
-                                        </div>
-                                    )}
+                            {view === "chat" && (
+                                <>
+                                    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-6" aria-live="polite">
+                                        {entries.length === 0 && (
+                                            <div className="space-y-1">
+                                                <p className="text-base font-semibold" style={{color: "var(--text-primary)"}}>
+                                                    Hola{firstName && `, ${firstName}`}
+                                                </p>
+                                                <p style={{color: "var(--text-secondary)"}}>¿En qué te ayudo hoy?</p>
+                                            </div>
+                                        )}
 
-                                    <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => <AulaChart chart={chart}/>}/>
-                                </div>
+                                        <ChatEntries chat={chat} locked={chat.loading} renderChart={(chart) => <AulaChart chart={chart}/>}/>
+                                    </div>
 
-                                <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
-                                    <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
-                                              onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
-                                              className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
-                                    <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || chat.pending || chat.loading} aria-label="Enviar">
-                                        <i className="fa fa-paper-plane"/>
-                                    </button>
-                                </form>
-                                <p className="px-4 pb-2 text-xs" style={{color: "var(--text-tertiary)"}}>
-                                    Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
-                                </p>
-                            </>
-                        )}
+                                    <form onSubmit={onSubmit} className="flex items-end gap-2 border-t p-3" style={{borderColor: "var(--border-soft)"}}>
+                                        <textarea ref={inputRef} rows={1} maxLength={4000} value={input} onKeyDown={onKeyDown}
+                                                  onChange={(event) => setInput(event.target.value)} placeholder="Escribe tu pregunta…"
+                                                  className="textarea textarea-bordered max-h-32 min-h-[40px] flex-1 resize-none text-sm" aria-label="Mensaje"/>
+                                        <button type="submit" className="btn btn-primary btn-sm h-10 w-10 p-0" disabled={!input.trim() || chat.pending || chat.loading} aria-label="Enviar">
+                                            <i className="fa fa-paper-plane"/>
+                                        </button>
+                                    </form>
+                                    <p className="px-4 pb-2 text-xs" style={{color: "var(--text-tertiary)"}}>
+                                        Aula puede equivocarse: revisa siempre sus respuestas antes de usarlas, porque no siempre son correctas.
+                                    </p>
+                                </>
+                            )}
+                        </div>
 
                         {menu && view === "chat" && (
                             <div className="absolute inset-0 z-10 flex">
