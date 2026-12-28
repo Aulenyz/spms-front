@@ -33,13 +33,13 @@ export const useRange = (filters: DashboardFilters) => {
     const periods = filters.periods ?? [];
     const [from, to] = [params.get("desde") ?? "", params.get("hasta") ?? ""];
     const dates: DateSpan | null = ISO_DATE.test(from) && ISO_DATE.test(to) && from <= to ? {from, to} : null;
-    // El período escolar es un filtro aparte de los atajos; sin nada elegido la pantalla abre en él
-    const period = defaultPeriod(periods, filters.today);
+    // El período escolar es un filtro aparte de los atajos; sin nada elegido la pantalla muestra hoy
     const asked = params.get("rango");
-    const chosen: RangePreset | undefined = asked === "period" && periods.length > 0 && dates ? "period"
-        : rangeOptions.find((option) => option.value === asked)?.value;
-    const preset: RangePreset = chosen ?? (period ? "period" : "week");
-    const span = presetSpan(preset, filters.today, chosen ? dates : period);
+    const preset: RangePreset = (asked === "period" && periods.length > 0 && dates ? "period"
+        : rangeOptions.find((option) => option.value === asked)?.value) ?? "today";
+    const span = presetSpan(preset, filters.today, dates);
+    // El selector muestra el período elegido y, con un atajo, el período en curso
+    const period = preset === "period" ? span : defaultPeriod(periods, filters.today);
     // Al pasar a "Personalizado" el calendario parte del rango que se estaba viendo
     const [picked, setPicked] = useState<DateSpan | null>(preset === "custom" ? dates : null);
 
@@ -59,12 +59,11 @@ export const useRange = (filters: DashboardFilters) => {
         set({desde: value.from, hasta: value.to});
     };
 
-    /** Un período escolar pone sus fechas; sin él se vuelve a la semana. */
-    const choosePeriod = (value: DateSpan | null) =>
-        set(value ? {rango: "period", desde: value.from, hasta: value.to} : {rango: "week"});
+    /** Un período escolar pone sus fechas. */
+    const choosePeriod = (value: DateSpan) => set({rango: "period", desde: value.from, hasta: value.to});
 
     /** Los parámetros del rango, para enlazar otra pantalla con las mismas fechas. */
     const search = preset === "custom" || preset === "period" ? `rango=${preset}&desde=${span.from}&hasta=${span.to}` : `rango=${preset}`;
 
-    return {preset, span, periods, choose, pick, choosePeriod, set, search, params};
+    return {preset, span, period, periods, choose, pick, choosePeriod, set, search, params};
 };

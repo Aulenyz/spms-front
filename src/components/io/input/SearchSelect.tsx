@@ -19,11 +19,16 @@ interface SearchableSelectProps {
     describedBy?: string;
     /** Milisegundos de espera antes de invocar `onSearch` (evita una petición por tecla). */
     searchDelay?: number;
+    /**
+     * Para filtros que siempre tienen una opción elegida: al cerrar la lista el texto vuelve a la opción de `value`
+     * (aunque cambie desde fuera o quede una búsqueda a medias), Tab la cierra y las flechas la desplazan.
+     */
+    keepSelection?: boolean;
 }
 
 export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
     (props: SearchableSelectProps, inputRef) => {
-        const {options, onSelect, onSearch, value, hasError, className, text, portal = false, searchDelay = 300, id, describedBy} = props;
+        const {options, onSelect, onSearch, value, hasError, className, text, portal = false, searchDelay = 300, id, describedBy, keepSelection = false} = props;
         const [isFirst, setIsFirst]: State<boolean> = useState(true);
         const [isOpen, setIsOpen]: State<boolean> = useState(false);
         const listId = useId();
@@ -43,8 +48,23 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
 
         useEffect(() => () => window.clearTimeout(searchTimeout.current), []);
 
+        const selectedText = options.find((option) => String(option.value) === String(value))?.description ?? '';
+
+        useEffect(() => {
+            if (!keepSelection || isOpen) return;
+            window.clearTimeout(searchTimeout.current);
+            onSearchRef.current?.('');
+            setSearchTerm(selectedText);
+        }, [keepSelection, isOpen, selectedText]);
+
+        useEffect(() => {
+            if (!keepSelection || !isOpen || highlightedIndex < 0) return;
+            document.getElementById(`${listId}-option-${highlightedIndex}`)?.scrollIntoView({block: "nearest"});
+        }, [keepSelection, isOpen, highlightedIndex, listId]);
+
         const handleSearch = (event: ChangeEvent<HTMLInputElement>) => {
             const term = event.target.value;
+            if (keepSelection) setIsOpen(true);
             setIsFirst(false);
             setSearchTerm(term);
             window.clearTimeout(searchTimeout.current);
@@ -106,6 +126,11 @@ export const SearchSelect = forwardRef<HTMLInputElement, SearchableSelectProps>(
         }, [portal, isOpen]);
 
         const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+            if (keepSelection && event.key === "Tab") {
+                setIsOpen(false);
+                return;
+            }
+
             if (!isOpen) {
                 setIsOpen(true);
                 return;
