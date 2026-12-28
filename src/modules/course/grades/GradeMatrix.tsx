@@ -86,6 +86,7 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                         const score = effectiveScore(cells?.get(competency.id), scheme);
                         return cellResult(score, scheme.minPassing) === "FAILED";
                     }).length;
+                    const graded = competencies.some((competency) => effectiveScore(cells?.get(competency.id), scheme) != null);
                     return (
                         <tr key={student.enrollmentId} aria-rowindex={windowing.start + offset + 2} style={{height: ROW_HEIGHT}}>
                             <th scope="row" className={`${TD} ${TD_STICKY} ${TH_ROW} text-left`}>
@@ -101,7 +102,9 @@ export const GradeMatrix = ({sheet}: { sheet: CompetencySheet }) => {
                                 <td className={`${TD} text-center text-xs`}>
                                     {scheme.minPassing == null ? "-" : failed > 0
                                         ? <span className="font-semibold text-status-danger">{failed} {failed === 1 ? "CE reprobada" : "CE reprobadas"}</span>
-                                        : <span className="text-status-success">Sin reprobadas</span>}
+                                        : graded
+                                            ? <span className="text-status-success">Sin reprobadas</span>
+                                            : <span className="text-fg-muted">Sin notas</span>}
                                 </td>
                             )}
                         </tr>
